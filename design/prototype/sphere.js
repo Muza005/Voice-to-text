@@ -1,0 +1,221 @@
+// Thinking Sphere, ported from DesignBookmark (design/motion/thinking-sphere.html).
+// The drawing, springs, depth of field, hover push, drag spin and the "Ready." flight are the
+// original code. Added for Voice to text: phases "thinking" (same motion as idle, only the
+// colour comes from CSS) and "burst" (dots scatter outward and fade before the result appears).
+// Usage: VTSphere.mount(canvas, { onTap }) -> { setPhase(p) }, p = idle | thinking | burst.
+(function () {
+  if (window.VTSphere) return;
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const Sp = (x, k, c) => ({ x, v: 0, t: x, k, c });
+  const st = (s, dt) => { s.v += (-s.k * (s.x - s.t) - s.c * s.v) * dt; s.x += s.v * dt; };
+
+  function mount(cv, opts) {
+    opts = opts || {};
+    if (cv.__vt) return cv.__vt;
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const gl = cv.getContext('webgl2', { premultipliedAlpha: true, antialias: false });
+    if (!gl) { cv.__vt = { setPhase() {} }; return cv.__vt; }
+
+    const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; };
+    const prog = gl.createProgram();
+    gl.attachShader(prog, sh(gl.VERTEX_SHADER, `#version 300 es
+in vec4 a; in float b; uniform vec2 uRes; out float vA; out float vS;
+void main(){ vec2 c = a.xy/uRes*2. - 1.; gl_Position = vec4(c.x, -c.y, 0., 1.); gl_PointSize = a.z; vA = a.w; vS = max(b, 1.8/a.z); }`));
+    gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, `#version 300 es
+precision highp float; in float vA; in float vS; uniform vec3 uCol; out vec4 o;
+void main(){ float r = length(gl_PointCoord - .5)*2.; float e = (1. - smoothstep(1. - vS, 1., r))*vA; o = vec4(uCol*e, e); }`));
+    gl.linkProgram(prog);
+    const uRes = gl.getUniformLocation(prog, 'uRes'), uCol = gl.getUniformLocation(prog, 'uCol');
+
+    const N = 1600, STRIDE = 5, buf = new Float32Array(N * STRIDE);
+    const vbo = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, vbo); gl.bufferData(gl.ARRAY_BUFFER, buf.byteLength, gl.DYNAMIC_DRAW);
+    const vao = gl.createVertexArray(); gl.bindVertexArray(vao);
+    const la = gl.getAttribLocation(prog, 'a'), lb = gl.getAttribLocation(prog, 'b');
+    gl.enableVertexAttribArray(la); gl.vertexAttribPointer(la, 4, gl.FLOAT, false, STRIDE * 4, 0);
+    gl.enableVertexAttribArray(lb); gl.vertexAttribPointer(lb, 1, gl.FLOAT, false, STRIDE * 4, 16);
+    gl.bindVertexArray(null);
+
+    const bx = new Float32Array(N), by = new Float32Array(N), bz = new Float32Array(N);
+    const s = new Float32Array(N), v = new Float32Array(N), dl = new Float32Array(N), tx = new Float32Array(N), ty = new Float32Array(N);
+    const jx = new Float32Array(N), jy = new Float32Array(N), sw = new Float32Array(N), bd = new Float32Array(N);
+    const GA = Math.PI * (3 - Math.sqrt(5));
+    for (let i = 0; i < N; i++) {
+      const y = 1 - (i / (N - 1)) * 2, r = Math.sqrt(1 - y * y), th = GA * i;
+      bx[i] = Math.cos(th) * r; by[i] = y; bz[i] = Math.sin(th) * r;
+      jx[i] = (Math.random() - .5) * 70; jy[i] = 40 + Math.random() * 60; sw[i] = .7 + Math.random() * .6;
+      bd[i] = 1.6 + Math.random() * 2.4;
+    }
+
+    let W = 0, H = 0, dpr = 1, minx = 0, maxx = 1;
+    function targets() {
+      if (!W) return;
+      const o = document.createElement('canvas'); o.width = Math.ceil(W); o.height = Math.ceil(H);
+      const x = o.getContext('2d');
+      const fs = Math.round(clamp(W * .19, 52, 70));
+      x.fillStyle = 'white'; x.font = `600 ${fs}px Onest, Inter, system-ui, sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle';
+      if ('letterSpacing' in x) x.letterSpacing = `${-fs * .036}px`;
+      x.fillText('Ready.', W / 2, H / 2 + 2);
+      const img = x.getImageData(0, 0, o.width, o.height).data; let list = [];
+      for (let g = 1.2; g < 4; g += .08) {
+        list = [];
+        for (let y = 0; y < o.height; y += g) for (let xx = 0; xx < o.width; xx += g) { const k = ((y | 0) * o.width + (xx | 0)) * 4 + 3; if (img[k] > 140) list.push(xx, y); }
+        if (list.length / 2 <= N) break;
+      }
+      const M = list.length / 2; if (!M) return;
+      const idx = Array.from({ length: M }, (_, i) => i);
+      for (let i = M - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [idx[i], idx[j]] = [idx[j], idx[i]]; }
+      minx = 1e9; maxx = -1e9;
+      for (let i = 0; i < N; i++) { const k = idx[i % M]; tx[i] = list[k * 2]; ty[i] = list[k * 2 + 1]; minx = Math.min(minx, tx[i]); maxx = Math.max(maxx, tx[i]); }
+    }
+    function resize() {
+      const r = cv.getBoundingClientRect(); if (!r.width) return;
+      W = r.width; H = r.height; dpr = Math.min(2, devicePixelRatio || 1);
+      cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); targets();
+    }
+    new ResizeObserver(resize).observe(cv); resize();
+    if (document.fonts) document.fonts.ready.then(targets);
+
+    let col = [1, 1, 1], tcol = null, colAt = -1;
+    const readCol = () => { const m = getComputedStyle(cv).color.match(/[\d.]+/g); if (m) tcol = m.slice(0, 3).map(n => +n / 255); if (!colAt || colAt < 0) col = tcol.slice(); };
+
+    let t = 0, mode = 0, modeAt = -10, yaw = 0, yawV = .38, drag = null, hoverOn = false, mx = 0, my = 0, userAt = -100;
+    let phase = 'idle', speed = Sp(1, 60, 14), amp = Sp(1, 60, 14), burst = 0;
+    const pitch = Sp(.32, 90, 14), hx = Sp(0, 120, 16), hy = Sp(0, 120, 16), hov = Sp(0, 200, 26);
+    function setMode(m) {
+      mode = m; modeAt = t; const span = Math.max(1, maxx - minx);
+      for (let i = 0; i < N; i++) dl[i] = m ? t + .12 + (tx[i] - minx) / span * .85 + Math.random() * .16 : t + Math.random() * .42;
+    }
+    const touch = () => { userAt = t; };
+    const local = e => { const b = cv.getBoundingClientRect(); return [(e.clientX - b.left) * W / b.width, (e.clientY - b.top) * H / b.height]; };
+    cv.addEventListener('pointerdown', e => { touch(); cv.setPointerCapture(e.pointerId); const [x, y] = local(e); drag = { x0: x, y0: y, x, y, t, moved: false, vx: 0 }; });
+    cv.addEventListener('pointermove', e => {
+      const [x, y] = local(e); mx = x; my = y;
+      if (e.pointerType === 'mouse') hoverOn = true;
+      if (!drag) return;
+      const dx = x - drag.x, dy = y - drag.y, dt = Math.max(1 / 240, t - drag.t);
+      if (Math.hypot(x - drag.x0, y - drag.y0) > 6) drag.moved = true;
+      if (drag.moved) { yaw += dx * .011; drag.vx = lerp(drag.vx, dx * .011 / dt, .5); yawV = drag.vx; pitch.t = clamp(pitch.t + dy * .006, -.6, 1.1); }
+      drag.x = x; drag.y = y; drag.t = t;
+    });
+    const end = () => {
+      if (!drag) return;
+      if (!drag.moved) { if (opts.onTap && phase === 'idle') { if (mode) setMode(0); opts.onTap(); } else if (phase === 'idle') setMode(mode ? 0 : 1); }
+      else pitch.t = clamp(pitch.t, -.2, .8);
+      drag = null; touch();
+    };
+    cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
+    cv.addEventListener('pointerleave', () => { hoverOn = false; });
+    cv.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); touch(); if (opts.onTap && phase === 'idle') opts.onTap(); else setMode(mode ? 0 : 1); } });
+
+    let wasAuto = false, aStart = 0;
+    function draw(dt) {
+      if (!W) return;
+      const idle = phase === 'idle';
+      const auto = idle && !reduce && t - userAt > 8;
+      if (auto) {
+        if (!wasAuto) { aStart = t; if (mode) setMode(0); }
+        const p = (t - aStart) % 7.6;
+        if (p > 3.2 && p < 5.6 && !mode) setMode(1);
+        if ((p < 3.2 || p >= 5.6) && mode && t - modeAt > 1) setMode(0);
+      }
+      wasAuto = auto;
+      if (!idle && mode) setMode(0);
+
+      speed.t = 1; amp.t = 1; // processing changes colour only (user, 27 Nov)
+      st(speed, dt); st(amp, dt);
+      if (phase === 'burst') burst = Math.min(1, burst + dt / .75); else burst = Math.max(0, burst - dt / .4);
+
+      const base = (reduce ? .06 : .38) * speed.x;
+      if (!drag) { yawV += (base - yawV) * (1 - Math.exp(-dt * 1.4)); pitch.t += (.32 - pitch.t) * (1 - Math.exp(-dt * .8)); }
+      yaw += yawV * dt;
+      const cx = W / 2, cy = H / 2, R = Math.min(92, W * .24, H * .26);
+      hov.t = hoverOn && !drag ? 1 : 0; st(hov, dt);
+      hx.t = hoverOn ? clamp((mx - cx) / W, -.5, .5) : 0; hy.t = hoverOn ? clamp((my - cy) / H, -.5, .5) : 0;
+      st(hx, dt); st(hy, dt); st(pitch, dt);
+      const ry = yaw + hx.x * .5, rx = pitch.x + hy.x * .4;
+      const cyw = Math.cos(ry), syw = Math.sin(ry), cxp = Math.cos(rx), sxp = Math.sin(rx);
+      const tsp = 1 + (speed.x - 1) * .45;
+      const tt = reduce ? 0 : t * tsp, gb = reduce ? 0 : .025 * amp.x * Math.sin(t * 1.7 * tsp);
+      const F = 520, zf = R * .75, k = 72, c = 11;
+      const be = burst * burst * (3 - 2 * burst);
+      for (let i = 0; i < N; i++) {
+        const px = bx[i], py = by[i], pz = bz[i];
+        const nz = (.1 * Math.sin(px * 2.3 + tt * .9) * Math.sin(py * 2.9 - tt * .7 + 1.3) * Math.sin(pz * 2.1 + tt * 1.1 + .5)
+                 + .018 * Math.sin(px * 5.1 - tt * 1.3 + py * 3.7)) * amp.x;
+        const r = R * (1 + nz + gb);
+        let x = (px * cyw - pz * syw) * r, z = (px * syw + pz * cyw) * r, y = py * r;
+        const y2 = y * cxp - z * sxp; z = y * sxp + z * cxp; y = y2;
+        const sc = F / (F - z); let sx = cx + x * sc, sy = cy + y * sc;
+        const front = clamp((z / R + 1) / 2, 0, 1);
+        if (hov.x > .01) { const dx = sx - mx, dy = sy - my, d = Math.hypot(dx, dy) + .001; if (d < 64) { const f = (1 - d / 64) ** 2 * 18 * hov.x * (.3 + .7 * front) * (1 - s[i]); sx += dx / d * f; sy += dy / d * f; } }
+        const blur = clamp(Math.abs(z - zf) / (R * 1.5), 0, 1);
+        let size = (1.35 + .7 * front) * sc + blur * blur * 6.5;
+        let al = (.16 + .84 * front) * (1 - blur * .45) / (1 + blur * blur * 2.2);
+        let soft = blur;
+        const tg = t >= dl[i] ? mode : 1 - mode;
+        if (s[i] !== tg || v[i] !== 0) {
+          const h = dt / 2;
+          for (let n = 0; n < 2; n++) { v[i] += (-k * (s[i] - tg) - c * v[i]) * h; s[i] += v[i] * h; }
+          if (Math.abs(s[i] - tg) < 1e-4 && Math.abs(v[i]) < 1e-3) { s[i] = tg; v[i] = 0; }
+        }
+        let X = sx, Y = sy; const u = clamp(s[i], 0, 1);
+        if (s[i] > 0) {
+          const ox = sx - cx, oy = sy - cy, ol = Math.hypot(ox, oy) + .001;
+          const p1x = sx - oy / ol * 80 * sw[i], p1y = sy + ox / ol * 80 * sw[i] - 20;
+          const p2x = tx[i] + jx[i], p2y = ty[i] - jy[i];
+          const e = 1 - u, b0 = e * e * e, b1 = 3 * e * e * u, b2 = 3 * e * u * u, b3 = u * u * u;
+          X = b0 * sx + b1 * p1x + b2 * p2x + b3 * tx[i]; Y = b0 * sy + b1 * p1y + b2 * p2y + b3 * ty[i];
+          if (s[i] > 1) { const o = (s[i] - 1) * 1.2; X += (tx[i] - p2x) * o; Y += (ty[i] - p2y) * o; }
+          const fly = Math.sin(u * Math.PI);
+          size = lerp(size, 2.1, u) + fly * .6; al = lerp(al, 1, u); soft = lerp(soft, 0, Math.min(1, u * 1.6));
+        }
+        if (be > 0) {
+          const ox = X - cx, oy = Y - cy;
+          X = cx + ox * (1 + be * bd[i]) + jx[i] * be * .6; Y = cy + oy * (1 + be * bd[i]) - jy[i] * be * .3;
+          al *= 1 - be; size *= 1 + be * .8; soft = lerp(soft, 1, be);
+        }
+        const q = i * STRIDE; buf[q] = X * dpr; buf[q + 1] = Y * dpr; buf[q + 2] = size * dpr; buf[q + 3] = clamp(al, 0, 1); buf[q + 4] = soft * .85;
+      }
+      if (t - colAt > .1) { readCol(); colAt = t; }
+      if (tcol) for (let j = 0; j < 3; j++) col[j] += (tcol[j] - col[j]) * (1 - Math.exp(-dt * 6));
+      gl.viewport(0, 0, cv.width, cv.height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+      gl.useProgram(prog); gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, vbo); gl.bufferSubData(gl.ARRAY_BUFFER, 0, buf);
+      gl.uniform2f(uRes, cv.width, cv.height); gl.uniform3f(uCol, col[0], col[1], col[2]);
+      gl.drawArrays(gl.POINTS, 0, N);
+    }
+
+    let last = performance.now();
+    function loop(now) {
+      if (!cv.isConnected) return;
+      const dt = Math.min((now - last) / 1000, 1 / 30); last = now;
+      t += dt; draw(dt);
+      requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+
+    const api = {
+      setPhase(p) {
+        if (p === phase) return;
+        if (p === 'idle') { burst = 0; userAt = t; }
+        phase = p;
+      },
+      get phase() { return phase; }
+    };
+    cv.__vt = api;
+    return api;
+  }
+
+  // Mount every sphere canvas on the page (including later renders).
+  function scan() {
+    document.querySelectorAll('canvas[data-vt-sphere]').forEach((cv) => {
+      if (!cv.__vt) mount(cv, { onTap: () => { const b = document.querySelector('[data-vt-run]'); if (b) b.click(); } });
+      const want = cv.getAttribute('data-phase') || 'idle';
+      cv.__vt.setPhase(want);
+    });
+  }
+  new MutationObserver(scan).observe(document.documentElement, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-phase'] });
+  document.addEventListener('DOMContentLoaded', scan);
+  window.VTSphere = { mount, scan };
+})();

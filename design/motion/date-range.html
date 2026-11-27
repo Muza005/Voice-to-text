@@ -1,0 +1,635 @@
+<!-- Date Range, by DesignBookmark (https://designbookmark.com/motion#db-date-range). One file: open it in a browser. -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Date Range</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Motion Studies design tokens.
+   Single source of truth for color, type, radius and motion.
+   Edit here (or in Claude Design) and every component follows. */
+:root{
+  /* ---------- color ---------- */
+  --stage:#000;                         /* page background */
+  --card:#171717;                       /* component stage card (= white 9% on black) */
+  --surface:#262626;                    /* component body */
+  --fill-1:rgba(255,255,255,.05);       /* tiles, fields */
+  --fill-2:rgba(255,255,255,.09);       /* chips, badges */
+  --fill-3:rgba(255,255,255,.14);       /* tracks, avatars, bars */
+  --line:rgba(255,255,255,.12);
+  --text:#fff;
+  --text-2:rgba(255,255,255,.78);
+  --muted:#9a9a9a;
+  --muted-2:#828282;
+  --chip-text:#b4b4b4;
+  --white:#fff;
+  --black:#000;
+  --green:#34d17a;
+  --green-text:#3ce085;
+  --orange:#ff9f0a;
+  --orange-text:#ff9f0a;                /* orange used as text: darker in light */
+  --red:#ff5a5f;
+  --yellow:#ffd23f;
+  --blue:#3ec9ff;
+  --purple:#c69bff;
+  --pink:#ff6ad5;
+  --heart:#ff4d6d;                      /* like, favourite */
+  --green-soft:rgba(52,209,122,.14);    /* tinted chip behind green text */
+  --on-green:#04140a;                   /* text and checks on --green, same in both themes */
+  --object:#2c2c2c;                     /* a free-standing grey object with no card under it: island, goo bubbles */
+  --inverse:#fff;                       /* primary pills, thumbs, drops */
+  --on-inverse:#000;                    /* content on top of --inverse */
+  --rim:transparent;          /* no strokes anywhere (Noah, 9 Nov 2026) */ /* 1px inner edge on surfaces */
+  --focus-rim:transparent;
+  --glow:rgba(255,255,255,.16);         /* cursor light on tiles */
+  --sh:0;                               /* drop shadow strength multiplier; 0 = no shadows anywhere (Noah, 9 Nov 2026) */
+  color-scheme:dark;
+
+  /* ---------- type ---------- */
+  --font:Inter,"Helvetica Neue",Helvetica,Arial,sans-serif;
+  --fs-2xs:11px;
+  --fs-xs:12px;
+  --fs-sm:13px;
+  --fs-md:14px;
+  --fs-base:15px;
+  --fs-lg:16px;
+  --fs-xl:17px;
+  --fw-regular:400;
+  --fw-medium:500;
+  --fw-bold:600;
+
+  /* ---------- radius ---------- */
+  --r-card:28px;
+  --r-tile:14px;
+  --r-bar:5px;
+  --r-pill:999px;
+  /* inner radius = outer radius - the padding between them. Usual steps: */
+  --r-xs:6px;                           /* keys, tiny chips */
+  --r-row:12px;                         /* rows, icon buttons, highlights inside a panel */
+  --r-panel:18px;                       /* bars, menus, small panels */
+  --r-sheet:24px;                       /* large panels */
+
+  /* ---------- motion: springs are "stiffness damping" ---------- */
+  /* Shared presets. A new component starts from these and only adds its own token when it truly needs a different feel. */
+  --spring-follow:900 50;      /* something held by the pointer: no overshoot, no lag */
+  --spring-settle:280 22;      /* letting go, landing on a value: one small overshoot */
+  --spring-soft:260 24;        /* large moves: panels, sheets, the whole component shifting */
+  --spring-lead:620 36;        /* stretchy highlight: the edge facing the move */
+  --spring-trail:190 19;       /* stretchy highlight: the edge that lags, this makes the stretch */
+  --spring-pop:520 16;         /* icon or number pop on select */
+  --spring-fade:420 32;        /* opacity and small slides */
+  --stagger:45;                /* ms between items entering one after another */
+  /* Rubber Dock */
+  --dock-lead:640 38;          /* edge of the pill that leads the move */
+  --dock-trail:150 16;         /* edge that lags behind: lower = more stretch */
+  --dock-drag-lead:1100 56;
+  --dock-drag-trail:320 26;
+  --dock-open-w:340 21;        /* dock -> card, width */
+  --dock-open-h:230 21;        /* dock -> card, height */
+  --dock-close:420 30;
+  --dock-pop:520 16;           /* icon pop on select */
+  --dock-expanded-w:340;       /* px */
+
+  /* Goo Menu */
+  --goo-out:230 15;            /* bubbles flying out */
+  --goo-in:520 34;             /* bubbles returning */
+  --goo-release:300 12;        /* snap back after a drag */
+  --goo-toast:260 17;          /* + morphing into the toast pill */
+  --goo-radius:112;            /* px, distance of bubbles from + */
+  --goo-stagger:45;            /* ms between bubbles */
+  --goo-toast-ms:2600;         /* how long the toast stays */
+  --goo-blur:10;               /* goo strength: higher = bubbles fuse from further away */
+
+  /* Morph Island */
+  --island-w:380 24;           /* width morph */
+  --island-h:300 22;           /* height morph, a bit softer so it lands after the width */
+  --island-radius:32;          /* px, max corner radius when tall */
+  --island-cycle-ms:2800;      /* autoplay step until the viewer interacts */
+
+  /* Hold Button */
+  --hold-ms:1200;              /* how long to hold */
+  --hold-release:260 14;       /* fill springing back when let go early */
+  --hold-morph:320 20;         /* pill <-> circle */
+  --hold-done-ms:1700;         /* how long the done state stays */
+
+  /* Jelly Slider */
+  --slider-follow:900 50;      /* thumb following the pointer */
+  --slider-bubble:420 22;      /* value bubble rising out of the thumb */
+  --slider-release:300 14;     /* snap back after over-drag */
+  --slider-blur:8;             /* goo strength between thumb and bubble */
+
+  /* Swipe Deck */
+  --deck-drag:900 50;          /* top card following the pointer */
+  --deck-return:280 16;        /* snapping back when not thrown far enough */
+  --deck-threshold:110;        /* px of drag that counts as a decision */
+
+  /* Springy Input */
+  --input-caret:700 32;        /* caret travel; it stretches with speed */
+  --input-morph:300 20;        /* field <-> success pill */
+
+  /* Pull to Refresh */
+  --pull-threshold:88;         /* px of pull that triggers a refresh */
+  --pull-return:260 18;        /* list springing back */
+  --pull-hold-ms:1300;         /* how long the spinner runs */
+
+  /* Magnetic Tiles */
+  --tile-pull:12;              /* px a tile moves toward the cursor */
+  --tile-tilt:12;              /* deg of 3D tilt */
+  --tile-open:300 24;          /* tile -> card morph */
+
+  /* Glass Lens */
+  --lens-follow:180 17;        /* lens chasing the cursor, a little lazy like a drop of water */
+  --lens-zoom:1.7;             /* magnification at rest */
+  --lens-zoom-press:2.4;       /* magnification while pressed */
+  --lens-size:150;             /* px */
+
+  /* Morph Select */
+  --select-open:360 24;        /* trigger <-> menu */
+  --select-hl:620 34;          /* highlight pill edges (leading edge) */
+  --select-reorder:260 21;     /* rows sliding to their new place */
+
+  /* Parallax Ticket */
+  --ticket-tilt:14;            /* deg */
+  --ticket-depth:12;           /* px of parallax for the front layer */
+  --ticket-flip:170 15;        /* flip spring, a little overshoot */
+
+  /* Wheel Picker */
+  --wheel-snap:240 24;         /* settling on the nearest value */
+  --wheel-decay:5;             /* momentum decay per second: lower = spins longer */
+
+  /* Trends */
+  --trend-menu:330 25;         /* "..." button growing into the menu */
+  --trend-fly:260 20;          /* the three dots flying into the menu icons */
+  --trend-row:300 28;          /* row height: dismiss, undo, show more */
+  --trend-live-ms:2200;        /* how often a post count rolls */
+  --trend-tick-ms:1100;        /* how often the charts get a new point */
+  --trend-expand:280 24;       /* row opening into the big chart */
+  --trend-rank:260 22;         /* rows swapping places when the ranking changes */
+
+  /* Side Nav */
+  --nav-lead:560 34;           /* hover pill: edge moving toward the new item */
+  --nav-trail:220 21;          /* hover pill: edge catching up, this makes it stretch */
+
+  /* Rolling Counter */
+  --count-roll:320 24;         /* each digit column rolling to its value: lower damping = more bounce */
+  --count-width:380 22;        /* columns growing in and folding away, this stretches the pill */
+  --count-press:600 18;        /* button squash, number pop and lean */
+  --count-stagger:45;          /* ms each higher column waits, so a carry ripples left */
+  --count-blur:1;              /* motion blur strength, 0 = off */
+  --count-decay:3.5;           /* fling decay per second: lower = coasts longer */
+  --count-snap:260 24;         /* ruler settling on the nearest tick */
+  --count-gap:14;              /* ruler: px between ticks */
+  --count-fisheye:60;          /* ruler: how much ticks swell near the marker, 0..100 */
+  --count-flip:140;            /* split flap: ms per fold */
+}
+
+/* ---------- light mode ---------- */
+:root[data-theme="light"]{
+  --stage:#fff;
+  --card:#f7f7f6;
+  --surface:#fff;
+  --fill-1:rgba(23,24,26,.04);
+  --fill-2:rgba(23,24,26,.07);
+  --fill-3:rgba(23,24,26,.12);
+  --line:rgba(23,24,26,.16);
+  --text:#17181a;
+  --text-2:#3c3b37;
+  --muted:#6f6e68;
+  --muted-2:#85847e;
+  --chip-text:#5c5b56;
+  --green-text:#15803d;
+  --orange-text:#c2660a;
+  --object:#e6e5e2;
+  --inverse:#0e0f11;
+  --on-inverse:#f4f3f1;
+  --rim:transparent;
+  --focus-rim:transparent;
+  --glow:rgba(23,24,26,.06);
+  --sh:0;
+  color-scheme:light;
+}
+
+/* ---------- both themes at once ----------
+   For a component that shows the dark and the light look side by side (Pull cord:
+   the light floods out of the bulb). Same values as the two blocks above, colour only. */
+.theme-dark{
+  --card:#171717;--surface:#262626;--object:#2c2c2c;
+  --fill-1:rgba(255,255,255,.05);--fill-2:rgba(255,255,255,.09);--fill-3:rgba(255,255,255,.14);
+  --text:#fff;--text-2:rgba(255,255,255,.78);--muted:#9a9a9a;--muted-2:#828282;
+  --inverse:#fff;--on-inverse:#000;color-scheme:dark;
+}
+.theme-light{
+  --card:#f7f7f6;--surface:#fff;--object:#e6e5e2;
+  --fill-1:rgba(23,24,26,.04);--fill-2:rgba(23,24,26,.07);--fill-3:rgba(23,24,26,.12);
+  --text:#17181a;--text-2:#3c3b37;--muted:#6f6e68;--muted-2:#85847e;
+  --inverse:#0e0f11;--on-inverse:#f4f3f1;color-scheme:light;
+}
+
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  background:var(--card);color:var(--text);overflow:hidden;
+  font-family:var(--font);-webkit-font-smoothing:antialiased;
+  user-select:none;-webkit-user-select:none;
+}
+.badge{
+  position:absolute;left:14px;top:14px;z-index:3;
+  font-size:var(--fs-xs);font-weight:var(--fw-medium);color:var(--text);
+  background:var(--fill-2);border-radius:var(--r-pill);padding:4px 10px;
+}
+
+/* Avatars and card art: grainy mesh, mixed (Noah, 12 Nov 2026).
+   Three soft spots of colour melt over a main colour, under a fine grain.
+   Each family is turned a different way (--p1..3), so the light spot and the deep spot
+   never sit in the same corner twice and a row of them does not read as one recipe. */
+[data-av]{background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='140' height='140'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .6 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"),radial-gradient(70% 70% at var(--p1),var(--av-l) 0,transparent 70%),radial-gradient(60% 60% at var(--p2),var(--av-p) 0,transparent 70%),radial-gradient(75% 75% at var(--p3),var(--av-b) 0,transparent 72%),var(--av-a)!important;background-blend-mode:overlay,normal,normal,normal,normal!important}
+[data-av="1"]{--av-l:#ff8fd0;--av-a:#ff3fa6;--av-b:#6a35ff;--av-p:#ffd3ec;--p1:12.0% 10.0%;--p2:92.0% 8.0%;--p3:88.0% 96.0%}
+[data-av="2"]{--av-l:#7fe3ff;--av-a:#2b8cff;--av-b:#5a35ff;--av-p:#cdf3ff;--p1:102.9% 65.6%;--p2:34.6% 107.4%;--p3:-5.9% 29.2%}
+[data-av="3"]{--av-l:#d6ff5a;--av-a:#22d39a;--av-b:#0a8a8f;--av-p:#efffb0;--p1:65.6% -2.9%;--p2:107.4% 65.4%;--p3:29.2% 105.9%}
+[data-av="4"]{--av-l:#ffb866;--av-a:#ff4a5e;--av-b:#c31f86;--av-p:#ffe0b8;--p1:34.4% 102.9%;--p2:-7.4% 34.6%;--p3:70.8% -5.9%}
+[data-av="5"]{--av-l:#fff27a;--av-a:#ffa51f;--av-b:#ff4a2e;--av-p:#fff3bf;--p1:-3.6% 62.9%;--p2:34.6% -7.4%;--p3:108.8% 40.1%}
+[data-av="6"]{--av-l:#7dffea;--av-a:#1fa8ff;--av-b:#3a3cff;--av-p:#c9fff5;--p1:90.0% 12.0%;--p2:92.0% 92.0%;--p3:4.0% 88.0%}
+[data-av="7"]{--av-l:#ffd3f1;--av-a:#c07bff;--av-b:#ff4f9a;--av-p:#f0dcff;--p1:62.9% 103.6%;--p2:-7.4% 65.4%;--p3:40.1% -8.8%}
+[data-av="8"]{--av-l:#c2ffd6;--av-a:#2fe08a;--av-b:#0a9a6a;--av-p:#e2ffec;--p1:37.1% -3.6%;--p2:107.4% 34.6%;--p3:59.9% 108.8%}
+[data-av="9"]{--av-l:#ffe3b5;--av-a:#ff8a6a;--av-b:#ff3f86;--av-p:#ffe6d8;--p1:10.0% 88.0%;--p2:8.0% 8.0%;--p3:96.0% 12.0%}
+[data-av="10"]{--av-l:#bfa0ff;--av-a:#5a3cff;--av-b:#1a1ab0;--av-p:#e0d2ff;--p1:103.6% 37.1%;--p2:65.4% 107.4%;--p3:-8.8% 59.9%}
+[data-av="11"]{--av-l:#f6ff86;--av-a:#8ae83a;--av-b:#1fb86a;--av-p:#fbffc8;--p1:-2.9% 34.4%;--p2:65.4% -7.4%;--p3:105.9% 70.8%}
+[data-av="12"]{--av-l:#ffa3cd;--av-a:#e03cff;--av-b:#6a2cff;--av-p:#ffd2ea;--p1:88.0% 90.0%;--p2:8.0% 92.0%;--p3:12.0% 4.0%}
+
+/* Date Range (snap + fade): pick check-in, then tap or drag to check-out.
+   Nothing sweeps. While you choose, a light band follows the pointer at once;
+   on the pick the full band fades in where it is (with a tiny lift in height)
+   and the check-out dot opens as a circle that carries its own number, so the
+   day's text turns dark exactly where the dot covers it. Clearing plays the
+   same thing backwards at the same speed. Months slide sideways.
+   Read DESIGN.md first. Tokens only: no colours, small font sizes, strokes or shadows by hand. */
+.cal{
+  position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+  width:min(320px,calc(100vw - 32px));padding:16px 14px 14px;border-radius:var(--r-sheet);background:var(--surface);
+}
+.head{display:flex;align-items:center;justify-content:space-between;padding:0 4px 0 6px;height:32px}
+.title{font-size:var(--fs-md);font-weight:var(--fw-bold);letter-spacing:-.01em;color:var(--text)}
+.nav{display:flex;gap:6px}
+.arrow{width:32px;height:32px;border:0;border-radius:50%;background:var(--fill-1);color:var(--text);display:grid;place-items:center;cursor:pointer;transition:background-color .15s,opacity .2s;-webkit-tap-highlight-color:transparent}
+.arrow:hover{background:var(--fill-2)}
+.arrow:disabled{opacity:.3;cursor:default;background:var(--fill-1)}
+.arrow svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.arrow:focus-visible{outline:2px solid var(--text-2);outline-offset:2px}
+.week{display:grid;grid-template-columns:repeat(7,1fr);margin-top:12px;height:20px;font-size:var(--fs-xs);font-weight:var(--fw-medium);color:var(--muted-2);text-align:center}
+.view{position:relative;margin-top:4px;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;will-change:height}
+.month{position:absolute;left:0;top:0;width:100%;will-change:transform,opacity}
+.layer{position:absolute;inset:0;pointer-events:none}
+.band{position:absolute;left:0;top:0;height:36px;background:var(--fill-2);opacity:0;will-change:transform,width,opacity}
+.dot{position:absolute;left:0;top:0;width:36px;height:36px;margin:-18px 0 0 -18px;border-radius:50%;background:var(--inverse);color:var(--on-inverse);display:grid;place-items:center;font-size:var(--fs-sm);font-weight:var(--fw-medium);font-variant-numeric:tabular-nums;visibility:hidden;will-change:transform,clip-path}
+.dot.today::after{content:"";position:absolute;left:50%;bottom:2px;width:4px;height:4px;margin-left:-2px;border-radius:50%;background:var(--on-inverse)}
+.day{
+  position:absolute;left:0;top:0;height:40px;display:grid;place-items:center;cursor:pointer;
+  font-size:var(--fs-sm);font-weight:var(--fw-medium);color:var(--text-2);font-variant-numeric:tabular-nums;will-change:transform;
+  transition:color var(--fade,.19s) cubic-bezier(.55,.055,.675,.19);
+}
+.day.in{color:var(--text);transition-timing-function:cubic-bezier(.215,.61,.355,1)}
+.day.past{color:var(--muted-2);opacity:.45;cursor:default}
+.day.today::after{content:"";position:absolute;left:50%;bottom:4px;width:4px;height:4px;margin-left:-2px;border-radius:50%;background:var(--muted)}
+.foot{display:flex;align-items:center;justify-content:space-between;margin-top:10px;padding:0 4px 0 6px;height:32px}
+.sum{font-size:var(--fs-sm);font-weight:var(--fw-medium);color:var(--text-2)}
+.chip{height:28px;padding:0 12px;border-radius:var(--r-pill);background:var(--green-soft);color:var(--green-text);display:grid;place-items:center;font-size:var(--fs-xs);font-weight:var(--fw-bold);opacity:0;will-change:transform,opacity}
+.roll{display:inline-grid;overflow:hidden}
+.roll span{grid-area:1/1;white-space:nowrap;will-change:transform,opacity,filter}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+</style>
+</head>
+<body>
+<div class="cal" id="cal">
+  <div class="head">
+    <span class="title roll" id="title"></span>
+    <div class="nav">
+      <button class="arrow" id="prev" aria-label="Previous month"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6l-6 6 6 6"/></svg></button>
+      <button class="arrow" id="next" aria-label="Next month"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 6l6 6-6 6"/></svg></button>
+    </div>
+  </div>
+  <div class="week"><span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span><span>Su</span></div>
+  <div class="view" id="view" role="grid" aria-label="Pick check-in and check-out"></div>
+  <div class="foot">
+    <span class="sum roll" id="sum"></span>
+    <span class="chip" id="chip"><span class="roll" id="nights"></span></span>
+  </div>
+</div>
+<p class="sr" id="sr" role="status"></p>
+<script>
+// Tiny spring engine shared by every component.
+// Springs, sim-time timers (so slow-mo slows them too), one rAF loop, and token readers.
+window.Motion = (() => {
+  // theme: shared by every page through localStorage, live-updated by the gallery
+  const setTheme = t => { document.documentElement.dataset.theme = t === 'light' ? 'light' : 'dark'; };
+  try { setTheme(localStorage.getItem('ms-theme')); } catch { setTheme('dark'); }
+  addEventListener('storage', e => { if (e.key === 'ms-theme') setTheme(e.newValue); });
+
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const S = (x, k = 400, c = 30) => ({ x, v: 0, t: x, k, c });
+  const tune = (s, k, c) => { s.k = k; s.c = reduce ? 2 * Math.sqrt(k) : c; };
+  const step = (s, dt) => { const a = -s.k * (s.x - s.t) - s.c * s.v; s.v += a * dt; s.x += s.v * dt; };
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+  // tokens from shared/tokens.css
+  const token = (name, fallback = '') =>
+    getComputedStyle(document.documentElement).getPropertyValue(name).trim() || fallback;
+  const num = (name, fallback) => parseFloat(token(name, String(fallback)));
+  const spring = (name, fallback) => token(name, fallback).split(/\s+/).map(Number);
+
+  let timeScale = 1;
+  const timers = [];
+  const after = (sec, fn) => { const t = { t: sec, fn }; timers.push(t); return t; };
+  const cancel = t => { const i = timers.indexOf(t); if (i > -1) timers.splice(i, 1); };
+
+  // slow motion, synced with a parent page when embedded
+  const slowListeners = [];
+  function setSlow(v, fromParent = false) {
+    timeScale = v ? .25 : 1;
+    slowListeners.forEach(f => f(v));
+    if (!fromParent && parent !== window) parent.postMessage({ type: 'motion:slow-changed', on: v }, '*');
+  }
+  addEventListener('message', e => {
+    if (e.data && e.data.type === 'motion:slow') setSlow(!!e.data.on, true);
+    if (e.data && e.data.type === 'motion:theme') setTheme(e.data.theme);
+  });
+
+  const comps = [];
+  let last = performance.now();
+  function loop(now) {
+    const dt = Math.min((now - last) / 1000, 1 / 30) * timeScale; last = now;
+    for (let i = timers.length - 1; i >= 0; i--) {
+      if ((timers[i].t -= dt) <= 0) timers.splice(i, 1)[0].fn();
+    }
+    const sub = 4;
+    for (let k = 0; k < sub; k++) comps.forEach(c => c.frame(dt / sub));
+    comps.forEach(c => c.render());
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+
+  return {
+    S, tune, step, clamp, token, num, spring, after, cancel,
+    register: c => comps.push(c),
+    get timeScale() { return timeScale; },
+    get slow() { return timeScale !== 1; },
+    setSlow, onSlow: f => slowListeners.push(f),
+    svg: (p, sw = 1.8) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`,
+  };
+})();
+
+</script>
+<script>
+// Date Range (snap + fade)
+// Nothing sweeps across the days. Every mark (the band and each end dot) is a
+// layer with one fade value, eased out over FADE seconds, the same way in and
+// out. Picking check-out fades the whole band in where it is (with a tiny lift
+// in height) and opens the check-out dot as a circle that carries its own
+// number; clearing plays the same thing backwards. While you choose, a light
+// band follows the pointer at once. Day text turns with the band (a colour
+// transition of the same length and curve) or under the dot (the dot carries
+// its own dark number, so the switch is exactly where it covers). Footer text
+// changes once per pick. Months slide sideways; the grid's height follows.
+(() => {
+  const { S, tune, step, clamp, spring, after } = Motion;
+  const $ = id => document.getElementById(id);
+  const view = $('view'), prev = $('prev'), next = $('next'), sr = $('sr'), chip = $('chip');
+  const T = { fade: spring('--spring-fade', '420 32'), soft: spring('--spring-soft', '260 24'), push: [420, 41] };
+  const mk = (x, t) => { const s = S(x, ...t); tune(s, ...t); return s; };
+  const f2 = n => n.toFixed(2);
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const FADE = .19, PREVIEW = .5, CAP = 18, CH = 40, R = 18;
+  let clock = 0;
+
+  // one fade value, same time both ways: going in it eases out, going out it is the same move played
+  // backwards (eases in), so a dot or band never lingers as a small leftover at the end
+  const out = u => 1 - Math.pow(1 - u, 3), inn = u => u * u * u;
+  const F = (v = 0) => ({ from: v, to: v, t0: -1e3 });
+  const val = f => { const u = reduce ? 1 : clamp((clock - f.t0) / FADE, 0, 1); return f.from + (f.to - f.from) * (f.to >= f.from ? out(u) : inn(u)); };
+  const fadeTo = (f, to) => { if (f.to === to) return; f.from = val(f); f.to = to; f.t0 = clock; };
+  const snap = (f, v) => { f.from = f.to = v; f.t0 = -1e3; };
+  const done = f => clock - f.t0 >= FADE;
+  // CSS colour transitions run on real time: keep them as long as FADE in slow-mo too
+  const syncFade = () => document.documentElement.style.setProperty('--fade', (FADE / Motion.timeScale).toFixed(3) + 's');
+  syncFade(); Motion.onSlow(syncFade);
+
+  // text roll; a new text during a roll replaces the incoming one instead of restarting (no jump back)
+  function roller(el) {
+    const a = el.appendChild(document.createElement('span')), b = el.appendChild(document.createElement('span'));
+    const P = mk(0, T.fade); let cur = a, old = b, dir = 1;
+    return {
+      set(t, d = 1) {
+        if (cur.textContent === t) return;
+        if (P.x > .02 && cur.textContent) { cur.textContent = t; return; }
+        dir = d; old.textContent = t; [cur, old] = [old, cur]; P.x = P.t = 1; P.v = 0; P.t = 0;
+      },
+      put(t) { cur.textContent = t; old.textContent = ''; P.x = P.t = P.v = 0; },
+      frame: dt => step(P, dt),
+      render() {
+        const p = clamp(P.x, 0, 1);
+        cur.style.transform = `translateY(${f2(p * 100 * dir)}%)`; cur.style.opacity = (1 - p).toFixed(3); cur.style.filter = `blur(${f2(p * 2)}px)`; cur.style.visibility = 'visible';
+        old.style.transform = `translateY(${f2((p - 1) * 100 * dir)}%)`; old.style.opacity = p.toFixed(3); old.style.filter = `blur(${f2((1 - p) * 2)}px)`;
+        old.style.visibility = p < .002 ? 'hidden' : 'visible';
+      },
+    };
+  }
+  const title = roller($('title')), sum = roller($('sum')), nights = roller($('nights'));
+
+  // only 30-day months that fit in 5 rows, so the card never changes height: June and September 2026, April 2027. Today is June 3.
+  // day numbers count real days from June 1 2026, so nights stay right across the gap between months
+  const BASE = Date.UTC(2026, 5, 1);
+  const MONTHS = [[2026, 5], [2026, 8], [2027, 3]].map(([y, m]) => {
+    const d0 = new Date(Date.UTC(y, m, 1)), len = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
+    return { name: d0.toLocaleString('en', { month: 'long', timeZone: 'UTC' }), short: d0.toLocaleString('en', { month: 'short', timeZone: 'UTC' }), offset: (d0.getUTCDay() + 6) % 7, len };
+  });
+  MONTHS.forEach((M, i) => { const [y, m] = [[2026, 5], [2026, 8], [2027, 3]][i]; M.year = y; M.first = Math.round((Date.UTC(y, m, 1) - BASE) / 864e5); });
+  const TODAY = 2;
+  const monthOf = d => MONTHS.findIndex(M => d >= M.first && d < M.first + M.len);
+  const label = d => { const M = MONTHS[monthOf(d)]; return M.short + ' ' + (d - M.first + 1); };
+
+  // state: a = check-in, b = check-out, hover = preview end; marks = what is drawn
+  let a = null, b = null, hover = null, mode = 'idle', drag = false, mi = 0, active = null, userUntil = 0, run = 0;
+  const bands = [];   // { a, b, f, live }  live = the current one, others are fading out
+  const dots = [];    // { d, f, role }     role 'a' | 'b' | null (fading out)
+  const H = mk(5 * CH, T.soft), CHIP = F(0);
+  const live = [];
+
+  function band() { return bands.find(x => x.live); }
+  function killBand() { const x = band(); if (x) { x.live = false; fadeTo(x.f, 0); } }
+  function setPreview(e) {        // light band from a to e, follows at once
+    let x = band();
+    if (e === null || e <= a) { if (x && x.f.to !== 1) { x.live = false; snap(x.f, 0); } return; }
+    if (!x) { x = { a, b: e, f: F(0), live: true }; bands.push(x); }
+    x.a = a; x.b = e; snap(x.f, PREVIEW);
+  }
+  function commitBand() {          // full band fades in where it is
+    let x = band();
+    if (!x) { x = { a, b, f: F(0), live: true }; bands.push(x); }
+    x.a = a; x.b = b; fadeTo(x.f, 1);
+  }
+  function setDot(role, d) {
+    const m = dots.find(x => x.role === role);
+    if (m && m.d === d) { fadeTo(m.f, 1); return; }
+    if (m) { m.role = null; fadeTo(m.f, 0); }
+    if (d === null) return;
+    // the same day fading out comes back from where it is, never two circles on one day
+    let n = dots.find(x => x.role === null && x.d === d);
+    if (!n) { n = { d, f: F(0), role }; dots.push(n); }
+    n.role = role; fadeTo(n.f, 1);
+  }
+
+  function texts() {
+    if (a === null) sum.set('Select check-in');
+    else if (b === null) sum.set(label(a) + ' · Check-out?');
+    else { const same = monthOf(a) === monthOf(b); sum.set(label(a) + ' – ' + (same ? b - MONTHS[monthOf(b)].first + 1 : label(b))); }
+    // the chip rolls its number only while it is showing; hidden, it takes the new text before it fades in
+    if (b !== null) { const n = b - a, t = n + (n === 1 ? ' night' : ' nights'); if (val(CHIP) < .02) nights.put(t); else nights.set(t); fadeTo(CHIP, 1); } else fadeTo(CHIP, 0);
+    paint();
+  }
+
+  function build(i) {
+    const M = MONTHS[i], el = view.appendChild(document.createElement('div')); el.className = 'month';
+    const rows = Math.ceil((M.offset + M.len) / 7);
+    const bl = el.appendChild(document.createElement('div')); bl.className = 'layer';
+    const cells = Array.from({ length: M.len }, (_, k) => {
+      const e = el.appendChild(document.createElement('div')); e.className = 'day'; e.textContent = k + 1;
+      const d = M.first + k; e.setAttribute('role', 'gridcell'); e.setAttribute('aria-label', label(d));
+      if (d < TODAY) e.classList.add('past'); if (d === TODAY) e.classList.add('today');
+      return { e, d, col: (M.offset + k) % 7, row: Math.floor((M.offset + k) / 7) };
+    });
+    const dl = el.appendChild(document.createElement('div')); dl.className = 'layer';
+    return { M, el, rows, bl, dl, bandEls: [], dotEls: [], cells, X: mk(0, T.push), A: mk(1, T.push) };
+  }
+  const cw = () => view.clientWidth / 7;
+  const place = o => { const w = cw(); o.cells.forEach(c => { c.e.style.width = f2(w) + 'px'; c.e.style.transform = `translate(${f2(c.col * w)}px,${c.row * CH}px)`; }); };
+  const track = (o, d) => (o.M.offset + d - o.M.first) * cw() + cw() / 2;
+  // day text: dark inside the committed band, switched in the same frame its fade starts
+  function paint() {
+    const x = band(), on = x && x.f.to === 1;
+    live.forEach(o => o.cells.forEach(c => c.e.classList.toggle('in', !!on && c.d >= x.a && c.d <= x.b)));
+  }
+
+  function go(i, dir) {
+    if (i < 0 || i >= MONTHS.length || i === mi) return;
+    const old = active, W = view.clientWidth; old.X.t = -dir * W; old.A.t = 0;
+    after(.9, () => { old.el.remove(); live.splice(live.indexOf(old), 1); });
+    mi = i; active = build(i); live.push(active); place(active); paint();
+    active.X.x = old.X.x + dir * W; active.X.t = 0; active.X.v = old.X.v; active.A.x = .4; active.A.t = 1; active.A.v = 0;
+    H.t = 5 * CH; title.set(MONTHS[i].name + ' ' + MONTHS[i].year, dir);
+    prev.disabled = mi === 0; next.disabled = mi === MONTHS.length - 1;
+  }
+  prev.onclick = e => { if (e.isTrusted) touch(); go(mi - 1, -1); };
+  next.onclick = e => { if (e.isTrusted) touch(); go(mi + 1, 1); };
+
+  // input: tap check-in then check-out, or drag; tap check-in again to clear
+  const dayAt = e => {
+    const r = view.getBoundingClientRect(), w = cw(), col = Math.floor((e.clientX - r.left - active.X.x) / w), row = Math.floor((e.clientY - r.top) / CH);
+    const c = active.cells.find(c => c.col === col && c.row === row); return c && c.d >= TODAY ? c.d : null;
+  };
+  function clear() {
+    killBand(); setDot('a', null); setDot('b', null);
+    a = b = hover = null; mode = 'idle'; drag = false; texts(); sr.textContent = 'Dates cleared';
+  }
+  function commit(d) {
+    b = d; hover = null; mode = 'done'; drag = false;
+    commitBand(); setDot('b', b); texts();
+    sr.textContent = label(a) + ' to ' + label(b) + ', ' + (b - a) + (b - a === 1 ? ' night' : ' nights');
+  }
+  function down(d) {
+    if (d === null) return;
+    if (mode !== 'idle' && d === a) { clear(); return; }
+    if (mode === 'end' && d > a) { commit(d); return; }
+    killBand(); setDot('b', null);
+    a = d; b = null; hover = null; mode = 'end'; drag = true; setDot('a', a); texts();
+    sr.textContent = 'Check-in ' + label(a);
+  }
+  function move(d) { if (mode !== 'end' || d === hover) return; hover = d; setPreview(d); }
+  function up() { if (!drag) return; drag = false; if (mode === 'end' && hover !== null && hover > a) commit(hover); }
+  const touch = (s = 8) => { userUntil = clock + s; run++; };
+  view.addEventListener('pointerdown', e => { touch(); view.setPointerCapture(e.pointerId); down(dayAt(e)); });
+  view.addEventListener('pointermove', e => {
+    if (!drag && !(e.pointerType === 'mouse' && mode === 'end')) return;
+    userUntil = Math.max(userUntil, clock + 4); run++;
+    move(dayAt(e));
+  });
+  view.addEventListener('pointerleave', e => { if (!drag && e.pointerType === 'mouse' && mode === 'end') move(null); });
+  view.addEventListener('pointerup', up); view.addEventListener('pointercancel', up);
+
+  // idle demo: tap check-in, glide a preview, tap check-out, tap check-in to clear.
+  // Each step checks it still owns the stage; the loop itself always goes on.
+  let cyc = 0;
+  function demo() {
+    if (clock < userUntil) { after(.5, demo); return; }
+    const id = ++run, c = cyc++, ok = () => id === run && clock >= userUntil;
+    let t = .2; const at = (dt, fn) => { t += dt; after(t, () => ok() && fn()); };
+    const flip = c % 3 === 2, m = flip ? (mi === 0 ? 1 : 0) : mi;
+    if (flip) at(.1, () => go(m, m > mi ? 1 : -1));
+    if (mode !== 'idle') at(.3, clear);
+    const lo = Math.max(TODAY, MONTHS[m].first) + 3 + (c * 5) % 9, len = 4 + (c * 3) % 8;
+    at(.7, () => { down(lo); drag = false; });
+    for (let k = 1; k <= len; k++) at(.07, () => move(lo + k));
+    at(.5, () => down(lo + len));
+    at(2.6, () => down(lo));
+    after(t + 1.4, demo);
+  }
+
+  active = build(0); live.push(active); place(active); H.x = H.t = 5 * CH;
+  title.set('June 2026'); texts(); prev.disabled = true;
+  addEventListener('resize', () => live.forEach(place));
+  after(.9, demo);
+
+  Motion.register({
+    frame(dt) {
+      clock += dt; step(H, dt); title.frame(dt); sum.frame(dt); nights.frame(dt);
+      live.forEach(o => { step(o.X, dt); step(o.A, dt); });
+      for (let i = bands.length - 1; i >= 0; i--) if (!bands[i].live && done(bands[i].f) && val(bands[i].f) < .001) bands.splice(i, 1);
+      for (let i = dots.length - 1; i >= 0; i--) if (dots[i].role === null && done(dots[i].f)) dots.splice(i, 1);
+    },
+    render() {
+      view.style.height = f2(H.x) + 'px';
+      const cp = val(CHIP); chip.style.opacity = cp.toFixed(3); chip.style.transform = `scale(${f2(.9 + .1 * cp)})`;
+      title.render(); sum.render(); nights.render();
+      const w = cw(), rowLen = 7 * w;
+      live.forEach(o => {
+        o.el.style.transform = `translateX(${f2(o.X.x)}px)`; o.el.style.opacity = clamp(o.A.x, 0, 1).toFixed(3);
+        const m0 = o.M.offset * w, m1 = (o.M.offset + o.M.len) * w;
+        // bands: one element per row per layer, cut to this month's days
+        bands.forEach((x, i) => {
+          const els = o.bandEls[i] || (o.bandEls[i] = Array.from({ length: o.rows }, () => { const e = o.bl.appendChild(document.createElement('span')); e.className = 'band'; return e; }));
+          const al = val(x.f), sy = .9 + .1 * clamp(al / PREVIEW, 0, 1);
+          const lo0 = track(o, x.a) - CAP, hi0 = track(o, x.b) + CAP, lo = Math.max(lo0, m0), hi = Math.min(hi0, m1);
+          els.forEach((e, r) => {
+            const r0 = r * rowLen, l = Math.max(lo, r0 + 2), rr = Math.min(hi, r0 + rowLen - 2);
+            if (al < .002 || rr - l < 1) { e.style.opacity = 0; return; }
+            e.style.opacity = al.toFixed(3); e.style.width = f2(rr - l) + 'px';
+            e.style.transform = `translate(${f2(l - r0)}px,${r * CH + 2}px) scaleY(${sy.toFixed(4)})`;
+            const capL = l === lo0 ? CAP : 8, capR = rr === hi0 ? CAP : 8;
+            e.style.borderRadius = `${capL}px ${capR}px ${capR}px ${capL}px`;
+          });
+        });
+        for (let i = bands.length; i < o.bandEls.length; i++) o.bandEls[i].forEach(e => { e.style.opacity = 0; });
+        // dots: a circle that opens from its centre and carries its own number
+        dots.forEach((x, i) => {
+          const e = o.dotEls[i] || (o.dotEls[i] = o.dl.appendChild(document.createElement('span')));
+          e.className = 'dot' + (x.d === TODAY ? ' today' : '');
+          const p = val(x.f), k = x.d - o.M.first;
+          if (p < .002 || k < 0 || k >= o.M.len) { e.style.visibility = 'hidden'; return; }
+          const n = String(k + 1); if (e.textContent !== n) e.textContent = n;
+          const x0 = track(o, x.d), row = Math.floor(x0 / rowLen);
+          e.style.visibility = 'visible';
+          e.style.transform = `translate(${f2(x0 - row * rowLen)}px,${row * CH + CH / 2}px)`;
+          e.style.clipPath = `circle(${f2(R * p)}px at 50% 50%)`;
+        });
+        for (let i = dots.length; i < o.dotEls.length; i++) o.dotEls[i].style.visibility = 'hidden';
+      });
+    },
+  });
+})();
+
+</script>
+</body>
+</html>

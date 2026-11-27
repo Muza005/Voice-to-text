@@ -7,7 +7,7 @@ Tailwind). The app reproduces these timings, springs and behaviours.
 
 | File | Used for |
 |---|---|
-| thinking-sphere.html | Result pane: idle, processing (yellow, faster) and reveal |
+| thinking-sphere.html | Result pane: idle, processing (yellow, same speed) and reveal |
 | voice-input.tsx | Recording wave, empty input pane |
 | sidebar-collapse.html | History and Settings sidebars |
 | spring-dropdown.html | Every dropdown and the ⋯ menu |
@@ -19,8 +19,17 @@ Tailwind). The app reproduces these timings, springs and behaviours.
 | segmented-control.html | Theme, script and other segmented choices |
 | toggle-switch.html | Settings switches |
 | notification-stack.tsx | Toasts |
-| storage-meter.html | Usage bar |
-| step-progress.html | Recording progress bar |
+| storage-meter.html | Usage page |
+| step-progress.html | Recording progress bar, update install steps |
 | letter-limit.html | Character counter |
 | thinking-text.tsx | "Paraphrasing…" shimmer text |
 | file-drop.html | Dropping an audio file |
+| date-range.html | History: period filter (calendar next to the search) |
+| morph-island.html | Floating recording indicator: record, recognise, copied |
+| springy-input.html | OpenAI key field |
+
+Tags follow `../components/tag-fold.md` (arrow tag with a folded corner): filter tags in the
+History sidebar and the small tags on records.
+
+`../prototype/` holds the code the design canvas runs: `kit.js` (the spring engine and all the
+components above, driven by the screen's state), `sphere.js` and `voice.js`.
