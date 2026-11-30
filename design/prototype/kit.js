@@ -44,7 +44,7 @@
   // Base tokens (motion tokens.css, dark). Screens override them on their root.
   css('ms-tokens', `:root{--ms-surface:#262626;--ms-fill-1:rgba(255,255,255,.05);--ms-fill-2:rgba(255,255,255,.09);--ms-fill-3:rgba(255,255,255,.14);
 --ms-text:#fff;--ms-text-2:rgba(255,255,255,.78);--ms-muted:#9a9a9a;--ms-muted-2:#828282;--ms-green:#34d17a;--ms-green-text:#3ce085;--ms-on-green:#04140a;
---ms-orange:#ff9f0a;--ms-red:#ff5a5f;--ms-inverse:#fff;--ms-on-inverse:#000;--ms-blue:#3ec9ff;--ms-purple:#c69bff}`);
+--ms-orange:#ff9f0a;--ms-red:#ff5a5f;--ms-on-green:#ffffff;--ms-inverse:#fff;--ms-on-inverse:#000;--ms-blue:#3ec9ff;--ms-purple:#c69bff}`);
 
   const kinds = [];
   const def = (sel, mount) => kinds.push({ sel, mount });
@@ -277,7 +277,7 @@
 [data-ms-hold].ms-done .ms-label{opacity:0;filter:blur(4px)}
 [data-ms-hold].ms-done{background:var(--ms-hold-done,var(--ms-green))!important}
 [data-ms-hold].ms-done .ms-fill{opacity:0}
-[data-ms-hold] .ms-check{position:absolute;left:50%;top:50%;width:22px;height:22px;margin:-11px 0 0 -11px;color:#000;opacity:0}
+[data-ms-hold] .ms-check{position:absolute;left:50%;top:50%;width:22px;height:22px;margin:-11px 0 0 -11px;color:var(--ms-on-green,#000);opacity:0}
 [data-ms-hold] .ms-check path{stroke-dasharray:24;stroke-dashoffset:24}
 [data-ms-hold].ms-done .ms-check{opacity:1;transition:opacity .1s .12s}
 [data-ms-hold].ms-done .ms-check path{stroke-dashoffset:0;transition:stroke-dashoffset .45s cubic-bezier(.65,0,.35,1) .16s}`);
@@ -358,6 +358,7 @@
     const frac = v => (v - MIN) / (MAX - MIN);
     const marks = [];
     for (let m = MIN; m <= MAX + 1e-9; m += MSTEP) { const i = document.createElement('i'); i.style.setProperty('--p', frac(m)); if (MAJ.includes(m)) i.className = 'major'; el.querySelector('.ms-marks').appendChild(i); marks.push([m, i]); }
+    if (!NUMS.length) el.querySelector('.ms-nums').style.display = 'none';
     const nums = NUMS.map(n => { const s = document.createElement('span'); s.textContent = n; s.style.setProperty('--p', frac(n)); el.querySelector('.ms-nums').appendChild(s); return [n, s]; });
     let lit = null;
     const light = val => { if (val === lit) return; lit = val; marks.forEach(([m, i]) => i.classList.toggle('on', m <= val)); nums.forEach(([n, s]) => s.classList.toggle('on', n <= val)); };
@@ -550,12 +551,12 @@ mask:var(--tip) 0 0/auto 100% no-repeat,linear-gradient(#000 0 0) var(--a) 0/cal
 clip-path:polygon(0 0,calc(100% - var(--f)) 0,100% var(--f),100% 100%,0 100%);
 transition:--f .3s cubic-bezier(.2,.8,.2,1),background-color .2s,opacity .2s}
 .tag-fold::after{content:"";position:absolute;top:0;right:0;width:var(--f);height:var(--f);background:color-mix(in srgb,rgb(var(--c)) 60%,#000);border-bottom-left-radius:2px;clip-path:polygon(0 0,100% 100%,0 100%)}
-.tag-fold>span{position:relative;top:1px}
+.tag-fold>span{position:relative;top:0;line-height:1;display:block;padding-bottom:1px}
 .tag-fold:hover,.tag-fold.is-hover{--f:0px;background:color-mix(in srgb,rgb(var(--c)) 88%,#fff)}
 .tag-list:has(.is-active) .tag-fold:not(.is-active),.tag-fold.is-dim{opacity:.45}
 .tag-list:has(.is-active) .tag-fold:not(.is-active):hover{opacity:.8}
 .tag-fold--sm{--f:6px;--a:10px;height:18px;padding:0 11px 0 14px;font-size:10px;cursor:default}
-.tag-fold--sm>span{top:0}
+.tag-fold--sm>span{top:0;padding-bottom:1px}
 .tag-fold--sm::after{border-bottom-left-radius:1.5px}
 .tag-fold:focus-visible{outline:none;background:color-mix(in srgb,rgb(var(--c)) 80%,#fff)}
 .tag-list{display:flex;flex-wrap:wrap;gap:6px}
@@ -614,7 +615,7 @@ transition:--f .3s cubic-bezier(.2,.8,.2,1),background-color .2s,opacity .2s}
 [data-ms-springy] .go.idle{transform:scale(.82);opacity:.35}
 [data-ms-springy] .go:active{transform:scale(.88)}
 [data-ms-springy] .field.ok .go,[data-ms-springy] .field.ok .flabel,[data-ms-springy] .field.ok .box{opacity:0;pointer-events:none}
-[data-ms-springy] .done{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:8px;color:#000;font-size:16px;font-weight:500;white-space:nowrap;opacity:0;transform:scale(.9);pointer-events:none}
+[data-ms-springy] .done{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:8px;color:var(--ms-on-green,#000);font-size:16px;font-weight:500;white-space:nowrap;opacity:0;transform:scale(.9);pointer-events:none}
 [data-ms-springy] .done svg{width:20px;height:20px}
 [data-ms-springy] .done path{stroke-dasharray:24;stroke-dashoffset:24}
 [data-ms-springy] .field.ok .done{opacity:1;transform:none;transition:opacity .3s .15s,transform .6s cubic-bezier(.16,1,.3,1) .15s}
@@ -745,7 +746,7 @@ transition:--f .3s cubic-bezier(.2,.8,.2,1),background-color .2s,opacity .2s}
 [data-ms-cal] .day.today::after{content:"";position:absolute;left:50%;bottom:4px;width:4px;height:4px;margin-left:-2px;border-radius:50%;background:var(--ms-muted)}
 [data-ms-cal] .foot{display:flex;align-items:center;justify-content:space-between;margin-top:10px;padding:0 4px 0 6px;height:32px}
 [data-ms-cal] .sum{font-size:13px;font-weight:500;color:var(--ms-text-2)}
-[data-ms-cal] .chip{height:28px;padding:0 12px;border-radius:999px;background:rgba(52,209,122,.14);color:var(--ms-green-text);display:grid;place-items:center;font-size:12px;font-weight:600;opacity:0;will-change:transform,opacity}
+[data-ms-cal] .chip{height:28px;padding:0 12px;border-radius:999px;background:color-mix(in srgb,var(--ms-green) 18%,transparent);color:var(--ms-green-text);display:grid;place-items:center;font-size:12px;font-weight:600;opacity:0;will-change:transform,opacity}
 [data-ms-cal] .roll{display:inline-grid;overflow:hidden}
 [data-ms-cal] .roll span{grid-area:1/1;white-space:nowrap;will-change:transform,opacity,filter}`);
   def('[data-ms-cal]', el => {
@@ -910,6 +911,122 @@ transition:--f .3s cubic-bezier(.2,.8,.2,1),background-color .2s,opacity .2s}
     return { update };
   });
 
+  // ================= Lucide Animated icons =================
+  // [data-ms-icon="name"] renders the icon from motion/icons.js; hovering the button or link around it
+  // plays the original variants ("animate"), leaving plays them back ("normal"). Motion defaults kept:
+  // a single target on a transform is a spring 500 25, keyframes are a 0.8s tween, opacity a 0.3s tween.
+  const bez = (x1, y1, x2, y2) => { const cx = 3 * x1, bx = 3 * (x2 - x1) - cx, ax = 1 - cx - bx, cy = 3 * y1, by = 3 * (y2 - y1) - cy, ay = 1 - cy - by;
+    const sx = t => ((ax * t + bx) * t + cx) * t, sy = t => ((ay * t + by) * t + cy) * t, dx = t => (3 * ax * t + 2 * bx) * t + cx;
+    return x => { if (x <= 0 || x >= 1) return x; let t = x; for (let i = 0; i < 8; i++) { const e = sx(t) - x, d = dx(t); if (Math.abs(e) < 1e-5 || !d) break; t -= e / d; } return sy(clamp(t, 0, 1)); }; };
+  const EASES = { linear: t => t, easeIn: bez(.42, 0, 1, 1), easeOut: bez(0, 0, .58, 1), easeInOut: bez(.42, 0, .58, 1), circOut: t => Math.sqrt(1 - (t - 1) * (t - 1)), backOut: bez(.33, 1.53, .69, .99), anticipate: bez(.36, 0, .66, -.56) };
+  const easeOf = e => Array.isArray(e) && typeof e[0] === 'number' ? bez(...e) : EASES[e] || EASES.easeOut;
+  const num = v => typeof v === 'number' ? v : parseFloat(v);
+  const nums = s => (String(s).match(/-?\d*\.?\d+(e-?\d+)?/g) || []).map(Number);
+  const lerpStr = (a, b, t) => { const na = nums(a), nb = nums(b); if (na.length !== nb.length) return t < .5 ? a : b; let i = 0; return String(b).replace(/-?\d*\.?\d+(e-?\d+)?/g, () => { const v = na[i] + (nb[i] - na[i]) * t; i++; return +v.toFixed(3); }); };
+  const TF = ['x', 'y', 'translateX', 'translateY', 'rotate', 'scale', 'scaleX', 'scaleY'];
+  const ATTR = ['d', 'x1', 'x2', 'y1', 'y2', 'fill'];
+  const iconNodes = [];
+  function iconAnim(node, state, extraDelay) {
+    const m = node.m, v = m.variants && m.variants[state]; if (!v) return;
+    const base = Object.assign({}, m.transition || {}, v.transition || {});
+    Object.keys(v).forEach(k => {
+      if (k === 'transition' || k === 'originX' || k === 'originY') return;
+      const tr = Object.assign({}, base, base[k] && typeof base[k] === 'object' ? base[k] : {});
+      let target = v[k]; const kf = Array.isArray(target);
+      const cur = node.val[k];
+      const delay = (num(tr.delay) || 0) + (extraDelay || 0);
+      const isNum = !(k === 'd' || k === 'fill');
+      let a;
+      if (!kf && isNum && (tr.type === 'spring' || (!tr.type && !tr.duration && !tr.ease && TF.includes(k)))) {
+        let k1 = tr.stiffness || 500, c1 = tr.damping != null ? tr.damping : 25, mass = tr.mass || 1;
+        if (tr.type === 'spring' && tr.duration && !tr.stiffness) { k1 = Math.pow(2 * Math.PI / tr.duration, 2); c1 = 2 * (1 - (tr.bounce != null ? tr.bounce : .25)) * Math.sqrt(k1); }
+        a = { kind: 'spring', s: { x: num(cur != null ? cur : target), v: node.vel[k] || 0, t: num(target), k: k1 / mass, c: c1 / mass }, delay };
+      } else {
+        const frames = kf ? target.slice() : [cur != null ? cur : target, target];
+        if (frames[0] === null || frames[0] === undefined) frames[0] = cur;
+        const dur = tr.duration != null ? num(tr.duration) : kf ? .8 : .3;
+        a = { kind: 'tween', frames, times: tr.times, ease: easeOf(tr.ease || (kf ? 'easeInOut' : 'easeOut')), dur: Math.max(dur, .001), t: 0, delay, repeat: tr.repeat === Infinity || tr.repeat === 'Infinity' ? Infinity : (tr.repeat || 0), isNum };
+      }
+      node.anims[k] = a;
+    });
+    // children of a parent variant with staggerChildren / delayChildren
+    if (base.staggerChildren || base.delayChildren) node.kids.forEach((c, i) => c.m && iconAnim(c, state, (num(base.delayChildren) || 0) + i * (num(base.staggerChildren) || 0)));
+  }
+  function iconStep(node, dt) {
+    Object.keys(node.anims).forEach(k => {
+      const a = node.anims[k];
+      if (a.delay > 0) { a.delay -= dt; return; }
+      if (a.kind === 'spring') { const s = a.s; step(s, dt); node.val[k] = s.x; node.vel[k] = s.v; if (Math.abs(s.x - s.t) < .001 && Math.abs(s.v) < .01) { node.val[k] = s.t; node.vel[k] = 0; delete node.anims[k]; } return; }
+      a.t += dt; let p = a.t / a.dur;
+      if (p >= 1 && a.repeat > 0) { a.repeat--; a.t = 0; p = 0; }
+      p = clamp(p, 0, 1);
+      const fr = a.frames, n = fr.length - 1, times = a.times || fr.map((_, i) => i / n);
+      let i = 0; while (i < n - 1 && p > times[i + 1]) i++;
+      const lp = times[i + 1] === times[i] ? 1 : clamp((p - times[i]) / (times[i + 1] - times[i]), 0, 1), e = a.ease(lp);
+      node.val[k] = a.isNum ? num(fr[i]) + (num(fr[i + 1]) - num(fr[i])) * e : lerpStr(fr[i], fr[i + 1], e);
+      if (p >= 1 && !a.repeat) delete node.anims[k];
+    });
+    node.kids.forEach(c => iconStep(c, dt));
+  }
+  function iconPaint(node) {
+    if (node.m) {
+      const v = node.val, el = node.el;
+      const tx = (num(v.x) || 0) + (num(v.translateX) || 0), ty = (num(v.y) || 0) + (num(v.translateY) || 0);
+      const sc = v.scale != null ? num(v.scale) : 1, sx = (v.scaleX != null ? num(v.scaleX) : 1) * sc, sy = (v.scaleY != null ? num(v.scaleY) : 1) * sc;
+      const r = num(v.rotate) || 0;
+      el.style.transform = `translate(${tx.toFixed(3)}px,${ty.toFixed(3)}px) scale(${sx.toFixed(4)},${sy.toFixed(4)}) rotate(${r.toFixed(3)}deg)`;
+      if (v.opacity != null) el.style.opacity = clamp(num(v.opacity), 0, 1).toFixed(3);
+      if (v.pathLength != null || v.pathOffset != null) {
+        const pl = clamp(v.pathLength != null ? num(v.pathLength) : 1, 0, 1), po = num(v.pathOffset) || 0;
+        el.setAttribute('pathLength', '1'); el.style.strokeDasharray = `${pl.toFixed(4)} 1`; el.style.strokeDashoffset = (-po).toFixed(4);
+        el.style.visibility = pl <= .001 ? 'hidden' : '';
+      }
+      ATTR.forEach(k => { if (v[k] != null) el.setAttribute(k, v[k]); });
+    }
+    node.kids.forEach(iconPaint);
+  }
+  function iconBuild(j, size) {
+    const NS = 'http://www.w3.org/2000/svg';
+    const make = d => {
+      const el = document.createElementNS(NS, d.tag);
+      Object.entries(d.a || {}).forEach(([k, v]) => el.setAttribute(k, v));
+      const node = { el, m: d.m, val: {}, vel: {}, anims: {}, kids: [] };
+      if (d.m && d.m.variants) {
+        const init = d.m.variants[typeof d.m.initial === 'string' ? d.m.initial : 'normal'] || {};
+        Object.keys(init).forEach(k => { if (k !== 'transition') node.val[k] = Array.isArray(init[k]) ? init[k][init[k].length - 1] : init[k]; });
+        const st = d.m.variants.normal || {};
+        const ox = init.originX != null ? init.originX : st.originX, oy = init.originY != null ? init.originY : st.originY;
+        el.style.transformBox = 'fill-box';
+        el.style.transformOrigin = `${ox != null ? (typeof ox === 'number' ? ox * 100 + '%' : ox) : '50%'} ${oy != null ? (typeof oy === 'number' ? oy * 100 + '%' : oy) : '50%'}`;
+      }
+      (d.k || []).forEach(c => { const ch = make(c); node.kids.push(ch); el.appendChild(ch.el); });
+      return node;
+    };
+    const root = make(j); root.el.setAttribute('width', size); root.el.setAttribute('height', size); root.el.setAttribute('aria-hidden', 'true');
+    root.el.style.flex = 'none'; root.el.style.overflow = 'visible';
+    return root;
+  }
+  const iconAll = (node, state) => { if (node.m) iconAnim(node, state); node.kids.forEach(c => iconAll(c, state)); };
+  def('[data-ms-icon]', el => {
+    let j = (window.MS_ICONS || {})[el.getAttribute('data-ms-icon')];
+    // no animated version of this icon: draw the static Lucide path given in data-d
+    if (!j && el.getAttribute('data-d')) j = { tag: 'svg', a: { fill: 'none', stroke: 'currentColor', 'stroke-width': '2', 'stroke-linecap': 'round', 'stroke-linejoin': 'round', viewBox: '0 0 24 24' }, k: [{ tag: 'path', a: { d: el.getAttribute('data-d') }, k: [] }] };
+    if (!j) return { update() {} };
+    const size = +el.getAttribute('data-size') || 18;
+    const root = iconBuild(j, size); el.textContent = ''; el.appendChild(root.el);
+    el.style.display = 'inline-flex'; el.style.flex = 'none';
+    const host = el.closest('button,a,[data-ms-icon-host]') || el;
+    let state = 'normal';
+    const play = s => { if (s === state || Motion.reduce) return; state = s; iconAll(root, s); };
+    host.addEventListener('pointerenter', () => play('animate'));
+    host.addEventListener('pointerleave', () => play('normal'));
+    host.addEventListener('focus', () => play('animate')); host.addEventListener('blur', () => play('normal'));
+    const update = () => { const f = el.getAttribute('data-play'); if (f === '1') { state = 'x'; play('animate'); } else if (f === '0') play('normal'); };
+    iconPaint(root);
+    Motion.register({ el, frame(dt) { iconStep(root, dt); }, render() { iconPaint(root); } });
+    return { update };
+  });
+
   // ================= Step Progress =================
   css('ms-steps', `[data-ms-steps] .ms-track{position:relative;height:32px;margin:0 14px}
 [data-ms-steps] .ms-track::before{content:"";position:absolute;left:0;right:0;top:14px;height:4px;border-radius:2px;background:var(--ms-fill-3)}
@@ -1041,7 +1158,7 @@ transition:--f .3s cubic-bezier(.2,.8,.2,1),background-color .2s,opacity .2s}
 [data-ms-drop] .ms-ic{position:absolute;inset:0;display:grid;place-items:center;color:var(--ms-text)}
 [data-ms-drop] .ms-ic svg{width:26px;height:26px;display:block}
 [data-ms-drop] .ms-pct{font-size:19px;font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums;opacity:0}
-[data-ms-drop] .ms-ok{color:#000;opacity:0}[data-ms-drop] .ms-ok svg{width:30px;height:30px}[data-ms-drop] .ms-ok path{stroke-dasharray:24;stroke-dashoffset:24}
+[data-ms-drop] .ms-ok{color:var(--ms-on-green,#000);opacity:0}[data-ms-drop] .ms-ok svg{width:30px;height:30px}[data-ms-drop] .ms-ok path{stroke-dasharray:24;stroke-dashoffset:24}
 [data-ms-drop] .ms-line{position:absolute;left:16px;right:16px;z-index:1;overflow:hidden;text-align:center;pointer-events:none}
 [data-ms-drop] .ms-line span{position:absolute;left:0;right:0;top:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 [data-ms-drop] .ms-t{top:130px;height:24px}[data-ms-drop] .ms-t span{line-height:24px;font-size:16px;font-weight:600;letter-spacing:-.015em;color:var(--ms-text)}
@@ -1315,7 +1432,7 @@ transition:--f .3s cubic-bezier(.2,.8,.2,1),background-color .2s,opacity .2s}
   });
 
   // ---------- mounting ----------
-  const ATTRS = ['aria-expanded', 'aria-selected', 'aria-pressed', 'aria-checked', 'aria-current', 'data-on', 'data-v', 'data-value', 'data-open', 'data-count', 'data-sec', 'data-text', 'data-ms-dust', 'data-disabled', 'data-seg', 'data-level', 'data-cur', 'data-state'];
+  const ATTRS = ['aria-expanded', 'aria-selected', 'aria-pressed', 'aria-checked', 'aria-current', 'data-on', 'data-v', 'data-value', 'data-open', 'data-count', 'data-sec', 'data-text', 'data-ms-dust', 'data-disabled', 'data-seg', 'data-level', 'data-cur', 'data-state', 'data-play'];
   function scan(root) {
     kinds.forEach(k => {
       const list = root.matches && root.matches(k.sel) ? [root] : [];

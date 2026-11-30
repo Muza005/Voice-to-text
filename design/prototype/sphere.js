@@ -66,13 +66,16 @@ void main(){ float r = length(gl_PointCoord - .5)*2.; float e = (1. - smoothstep
       const idx = Array.from({ length: M }, (_, i) => i);
       for (let i = M - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [idx[i], idx[j]] = [idx[j], idx[i]]; }
       minx = 1e9; maxx = -1e9;
-      for (let i = 0; i < N; i++) { const k = idx[i % M]; tx[i] = list[k * 2]; ty[i] = list[k * 2 + 1]; minx = Math.min(minx, tx[i]); maxx = Math.max(maxx, tx[i]); }
+      for (let i = 0; i < N; i++) { const k = idx[i % M]; tx[i] = list[k * 2] - W / 2; ty[i] = list[k * 2 + 1] - H / 2; minx = Math.min(minx, tx[i]); maxx = Math.max(maxx, tx[i]); }
     }
     function resize() {
       const r = cv.getBoundingClientRect(); if (!r.width) return;
       W = r.width; H = r.height; dpr = Math.min(2, devicePixelRatio || 1);
-      cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); targets();
+      cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+      // the pane is still moving (smooth height): recompute the "Ready." dots once it settles
+      clearTimeout(tT); tT = setTimeout(targets, minx === 0 && maxx === 1 ? 0 : 180);
     }
+    let tT = 0;
     new ResizeObserver(resize).observe(cv); resize();
     if (document.fonts) document.fonts.ready.then(targets);
 
@@ -81,6 +84,7 @@ void main(){ float r = length(gl_PointCoord - .5)*2.; float e = (1. - smoothstep
 
     let t = 0, mode = 0, modeAt = -10, yaw = 0, yawV = .38, drag = null, hoverOn = false, mx = 0, my = 0, userAt = -100;
     let phase = 'idle', speed = Sp(1, 60, 14), amp = Sp(1, 60, 14), burst = 0;
+    const CX = Sp(0, 170, 26), CY = Sp(0, 170, 26), RR = Sp(0, 170, 26);
     const pitch = Sp(.32, 90, 14), hx = Sp(0, 120, 16), hy = Sp(0, 120, 16), hov = Sp(0, 200, 26);
     function setMode(m) {
       mode = m; modeAt = t; const span = Math.max(1, maxx - minx);
@@ -88,15 +92,15 @@ void main(){ float r = length(gl_PointCoord - .5)*2.; float e = (1. - smoothstep
     }
     const touch = () => { userAt = t; };
     const local = e => { const b = cv.getBoundingClientRect(); return [(e.clientX - b.left) * W / b.width, (e.clientY - b.top) * H / b.height]; };
-    cv.addEventListener('pointerdown', e => { touch(); cv.setPointerCapture(e.pointerId); const [x, y] = local(e); drag = { x0: x, y0: y, x, y, t, moved: false, vx: 0 }; });
+    cv.addEventListener('pointerdown', e => { touch(); cv.setPointerCapture(e.pointerId); const [x, y] = local(e); drag = { x0: x, y0: y, x, y, t, ms: performance.now(), moved: false, vx: 0 }; });
     cv.addEventListener('pointermove', e => {
       const [x, y] = local(e); mx = x; my = y;
       if (e.pointerType === 'mouse') hoverOn = true;
       if (!drag) return;
-      const dx = x - drag.x, dy = y - drag.y, dt = Math.max(1 / 240, t - drag.t);
+      const dx = x - drag.x, dy = y - drag.y, dt = Math.max(1 / 60, (performance.now() - drag.ms) / 1000);
       if (Math.hypot(x - drag.x0, y - drag.y0) > 6) drag.moved = true;
-      if (drag.moved) { yaw += dx * .011; drag.vx = lerp(drag.vx, dx * .011 / dt, .5); yawV = drag.vx; pitch.t = clamp(pitch.t + dy * .006, -.6, 1.1); }
-      drag.x = x; drag.y = y; drag.t = t;
+      if (drag.moved) { yaw += dx * .011; drag.vx = lerp(drag.vx, dx * .011 / dt, .5); yawV = clamp(drag.vx, -4, 4); pitch.t = clamp(pitch.t + dy * .006, -.6, 1.1); }
+      drag.x = x; drag.y = y; drag.t = t; drag.ms = performance.now();
     });
     const end = () => {
       if (!drag) return;
@@ -129,7 +133,10 @@ void main(){ float r = length(gl_PointCoord - .5)*2.; float e = (1. - smoothstep
       const base = (reduce ? .06 : .38) * speed.x;
       if (!drag) { yawV += (base - yawV) * (1 - Math.exp(-dt * 1.4)); pitch.t += (.32 - pitch.t) * (1 - Math.exp(-dt * .8)); }
       yaw += yawV * dt;
-      const cx = W / 2, cy = H / 2, R = Math.min(92, W * .24, H * .26);
+      CX.t = W / 2; CY.t = H / 2; RR.t = Math.min(92, W * .24, H * .26);
+      if (!CX.on) { CX.x = CX.t; CY.x = CY.t; RR.x = RR.t; CX.on = 1; }
+      st(CX, dt); st(CY, dt); st(RR, dt);
+      const cx = CX.x, cy = CY.x, R = RR.x;
       hov.t = hoverOn && !drag ? 1 : 0; st(hov, dt);
       hx.t = hoverOn ? clamp((mx - cx) / W, -.5, .5) : 0; hy.t = hoverOn ? clamp((my - cy) / H, -.5, .5) : 0;
       st(hx, dt); st(hy, dt); st(pitch, dt);
@@ -163,10 +170,11 @@ void main(){ float r = length(gl_PointCoord - .5)*2.; float e = (1. - smoothstep
         if (s[i] > 0) {
           const ox = sx - cx, oy = sy - cy, ol = Math.hypot(ox, oy) + .001;
           const p1x = sx - oy / ol * 80 * sw[i], p1y = sy + ox / ol * 80 * sw[i] - 20;
-          const p2x = tx[i] + jx[i], p2y = ty[i] - jy[i];
+          const TX = cx + tx[i], TY = cy + ty[i];
+          const p2x = TX + jx[i], p2y = TY - jy[i];
           const e = 1 - u, b0 = e * e * e, b1 = 3 * e * e * u, b2 = 3 * e * u * u, b3 = u * u * u;
-          X = b0 * sx + b1 * p1x + b2 * p2x + b3 * tx[i]; Y = b0 * sy + b1 * p1y + b2 * p2y + b3 * ty[i];
-          if (s[i] > 1) { const o = (s[i] - 1) * 1.2; X += (tx[i] - p2x) * o; Y += (ty[i] - p2y) * o; }
+          X = b0 * sx + b1 * p1x + b2 * p2x + b3 * TX; Y = b0 * sy + b1 * p1y + b2 * p2y + b3 * TY;
+          if (s[i] > 1) { const o = (s[i] - 1) * 1.2; X += (TX - p2x) * o; Y += (TY - p2y) * o; }
           const fly = Math.sin(u * Math.PI);
           size = lerp(size, 2.1, u) + fly * .6; al = lerp(al, 1, u); soft = lerp(soft, 0, Math.min(1, u * 1.6));
         }

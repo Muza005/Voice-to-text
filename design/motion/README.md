@@ -33,3 +33,9 @@ History sidebar and the small tags on records.
 
 `../prototype/` holds the code the design canvas runs: `kit.js` (the spring engine and all the
 components above, driven by the screen's state), `sphere.js` and `voice.js`.
+
+| save-button.uiverse.txt | "Сохранить" button (Uiverse bookmarkBtn, restyled to the app and the accent colour) |
+
+`../icons/` holds the Lucide Animated icons used across the app (MIT, https://lucide-animated.com,
+source https://github.com/pqoqubbw/icons). `../prototype/icons.js` is the same set converted for
+the canvas: the svg plus each element's motion variants, played on hover by `kit.js`.
