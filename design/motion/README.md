@@ -35,8 +35,8 @@ History sidebar and the small tags on records.
 components above, driven by the screen's state), `sphere.js` and `voice.js`.
 
 | save-button.uiverse.txt | "Сохранить" button (Uiverse bookmarkBtn, restyled to the app and the accent colour) |
+| dynamic-menu.html | Настройки режима в выдвижной панели: выбранная вкладка вырастает в окно (ширина 320/26, высота 240/22, полоски в крестик 380/24, строки 260/22 с задержкой 45–50 мс) |
 
 `../icons/` holds the Lucide Animated icons used across the app (MIT, https://lucide-animated.com,
 source https://github.com/pqoqubbw/icons). `../prototype/icons.js` is the same set converted for
 the canvas: the svg plus each element's motion variants, played on hover by `kit.js`.
-| `dynamic-menu.html` | Настройки режима в выдвижной панели: выбранная вкладка вырастает в окно (ширина 320/26, высота 240/22, полоски в крестик 380/24, строки 260/22 с задержкой 45–50 мс) |
