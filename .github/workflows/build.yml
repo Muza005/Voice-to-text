@@ -65,10 +65,19 @@ jobs:
       - name: Bundle
         shell: pwsh
         run: |
+          $ErrorActionPreference = 'Continue'
           New-Item -ItemType Directory -Force dist | Out-Null
+          Get-ChildItem build -Recurse -Filter voicetotext.exe | ForEach-Object { "found: $($_.FullName)" }
           Copy-Item build/src/voicetotext.exe dist/
-          windeployqt --release --qmldir src/ui/qml --no-translations dist/voicetotext.exe *>&1 | Tee-Object -Append ci.log
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $wdq = (Get-Command windeployqt -ErrorAction SilentlyContinue).Source
+          "windeployqt: $wdq"
+          $out = & windeployqt --release --qmldir src/ui/qml --no-translations dist/voicetotext.exe 2>&1 | Out-String
+          $code = $LASTEXITCODE
+          $out
+          if ($code -ne 0 -or -not $wdq) {
+            ($out -split "`n" | Select-Object -Last 30) | ForEach-Object { Write-Output "::error::$_" }
+            exit 1
+          }
       - name: Report errors
         if: failure()
         shell: bash
