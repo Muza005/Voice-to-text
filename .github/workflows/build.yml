@@ -67,8 +67,14 @@ jobs:
         run: |
           $ErrorActionPreference = 'Continue'
           New-Item -ItemType Directory -Force dist | Out-Null
-          Get-ChildItem build -Recurse -Filter voicetotext.exe | ForEach-Object { "found: $($_.FullName)" }
-          Copy-Item build/src/voicetotext.exe dist/
+          $exe = Get-ChildItem build -Recurse -Filter voicetotext.exe | Select-Object -First 1
+          if (-not $exe) {
+            Get-ChildItem build -Recurse -Filter *.exe | ForEach-Object { Write-Output "::error::exe: $($_.FullName)" }
+            Write-Output "::error::voicetotext.exe was not built"
+            exit 1
+          }
+          Write-Output "::notice::bundling $($exe.FullName)"
+          Copy-Item $exe.FullName dist/
           $wdq = (Get-Command windeployqt -ErrorAction SilentlyContinue).Source
           "windeployqt: $wdq"
           $out = & windeployqt --release --qmldir src/ui/qml --no-translations dist/voicetotext.exe 2>&1 | Out-String
