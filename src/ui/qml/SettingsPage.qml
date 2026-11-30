@@ -1,0 +1,264 @@
+import QtQuick
+import QtQuick.Controls.Basic
+import QtQuick.Layouts
+import VoiceToText.Core
+
+// Stage 1 settings: "Основные", the OpenAI key and "О программе". Other sections come with
+// the stages that need them.
+Item {
+    id: page
+    signal back()
+    property string section: "general"
+
+    readonly property var sections: [
+        { id: "general", label: qsTr("General"), icon: "sliders-horizontal" },
+        { id: "key", label: qsTr("OpenAI key"), icon: "key" },
+        { id: "about", label: qsTr("About"), icon: "circle-help" }
+    ]
+    readonly property var levelNames: [qsTr("Off"), qsTr("Partial"), qsTr("Smooth"), qsTr("Maximum")]
+
+    RowLayout {
+        anchors.fill: parent
+        anchors.leftMargin: 16
+        anchors.rightMargin: 24
+        anchors.bottomMargin: 24
+        spacing: 24
+
+        // Sidebar
+        ColumnLayout {
+            Layout.preferredWidth: 220
+            Layout.fillHeight: true
+            spacing: 4
+            Repeater {
+                model: page.sections
+                delegate: AbstractButton {
+                    id: nav
+                    required property var modelData
+                    readonly property bool on: page.section === modelData.id
+                    Layout.fillWidth: true
+                    implicitHeight: 40
+                    hoverEnabled: true
+                    onClicked: page.section = modelData.id
+                    background: Rectangle { radius: 10; color: nav.on || nav.hovered ? Theme.tint : "transparent" }
+                    contentItem: RowLayout {
+                        spacing: 10
+                        Item { Layout.preferredWidth: 4 }
+                        Icon { name: nav.modelData.icon; size: 18; color: nav.on ? Theme.accentText : Theme.muted }
+                        Text { text: nav.modelData.label; color: nav.on ? Theme.text : Theme.muted; font.pixelSize: 14; font.weight: Font.Medium; Layout.fillWidth: true }
+                    }
+                }
+            }
+            Item { Layout.fillHeight: true }
+            PrimaryButton { text: qsTr("Back"); secondary: true; Layout.fillWidth: true; onClicked: page.back() }
+        }
+
+        ScrollView {
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            contentWidth: availableWidth
+
+            ColumnLayout {
+                width: Math.min(parent.width, 720)
+                spacing: 16
+
+                Text {
+                    text: page.sections.find(s => s.id === page.section).label
+                    color: Theme.text; font.pixelSize: 22; font.weight: Font.DemiBold
+                }
+
+                // ---------- General ----------
+                Card {
+                    visible: page.section === "general"
+                    SettingRow {
+                        title: qsTr("Theme")
+                        Seg {
+                            model: [{ label: qsTr("Light"), value: "light" }, { label: qsTr("Dark"), value: "dark" }, { label: qsTr("System"), value: "system" }]
+                            value: Settings.theme
+                            onPicked: (v) => Settings.theme = v
+                        }
+                    }
+                    SettingRow {
+                        title: qsTr("Accent colour")
+                        Row {
+                            spacing: 10
+                            Repeater {
+                                model: [["indigo", qsTr("Indigo")], ["coral", qsTr("Coral")], ["teal", qsTr("Teal")], ["plum", qsTr("Plum")]]
+                                delegate: AbstractButton {
+                                    id: sw
+                                    required property var modelData
+                                    readonly property bool on: Settings.accent === modelData[0]
+                                    width: 32; height: 32
+                                    Accessible.name: modelData[1]
+                                    ToolTip.visible: hovered; ToolTip.text: modelData[1]; ToolTip.delay: 400
+                                    hoverEnabled: true
+                                    onClicked: Settings.accent = modelData[0]
+                                    background: Rectangle {
+                                        radius: 16
+                                        color: "transparent"
+                                        border.width: 2
+                                        border.color: sw.on ? Theme.text : "transparent"
+                                        Rectangle { anchors.centerIn: parent; width: 22; height: 22; radius: 11; color: Theme.accents[sw.modelData[0]].fill }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    SettingRow {
+                        title: qsTr("Interface language")
+                        Seg {
+                            model: [{ label: qsTr("System"), value: "system" }, { label: "Русский", value: "ru" }, { label: "English", value: "en" }]
+                            value: Settings.language
+                            onPicked: (v) => Settings.language = v
+                        }
+                    }
+                    SettingRow {
+                        title: qsTr("Start with the system")
+                        hint: qsTr("Starts hidden in the tray.")
+                        ToggleSwitch { checked: Settings.autostart; onToggled: Settings.autostart = checked }
+                    }
+                    SettingRow {
+                        title: qsTr("Close to tray")
+                        hint: App.trayAvailable ? qsTr("The close button hides the window, hotkeys keep working.")
+                                                : qsTr("This desktop has no tray, the window will be minimised instead.")
+                        ToggleSwitch { checked: Settings.closeToTray; onToggled: Settings.closeToTray = checked }
+                    }
+                    SettingRow {
+                        title: qsTr("Sound at start and end of recording")
+                        ToggleSwitch { checked: Settings.sound; onToggled: Settings.sound = checked }
+                    }
+                    SettingRow {
+                        title: qsTr("Recording indicator")
+                        hint: qsTr("A small window in the top right corner while recording.")
+                        ToggleSwitch { checked: Settings.recordingIndicator; onToggled: Settings.recordingIndicator = checked }
+                    }
+                    SettingRow {
+                        divider: false
+                        title: qsTr("Animations")
+                        hint: Settings.animationLevel < 0
+                              ? qsTr("Chosen for this computer: %1.").arg(page.levelNames[App.recommendedAnimationLevel])
+                              : qsTr("Recommended for this computer: %1.").arg(page.levelNames[App.recommendedAnimationLevel])
+                        Row {
+                            spacing: 8
+                            AbstractButton {
+                                id: autoBtn
+                                readonly property bool on: Settings.animationLevel < 0
+                                height: 40; width: autoLabel.implicitWidth + 24
+                                onClicked: Settings.animationLevel = on ? App.recommendedAnimationLevel : -1
+                                Accessible.role: Accessible.CheckBox
+                                Accessible.checked: on
+                                background: Rectangle { radius: 11; color: autoBtn.on ? Theme.tint : "transparent"; border.color: autoBtn.on ? Theme.accentText : Theme.border }
+                                contentItem: Text { id: autoLabel; text: qsTr("Auto"); color: autoBtn.on ? Theme.accentText : Theme.muted; font.pixelSize: 13; font.weight: Font.DemiBold; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
+                            }
+                            Seg {
+                                model: page.levelNames.map((n, i) => ({ label: n, value: i }))
+                                value: App.animationLevel
+                                onPicked: (v) => Settings.animationLevel = v
+                            }
+                        }
+                    }
+                }
+
+                // ---------- OpenAI key ----------
+                Card {
+                    visible: page.section === "key"
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        Layout.topMargin: 16
+                        Layout.bottomMargin: 16
+                        spacing: 12
+                        Text {
+                            Layout.fillWidth: true
+                            wrapMode: Text.Wrap
+                            color: Theme.muted
+                            font.pixelSize: 13
+                            text: Secrets.hasKey ? qsTr("Saved key ends with %1. It is kept in the system password store.").arg(Secrets.lastFour)
+                                                 : qsTr("Paste your key or the one you were sent. It is kept in the system password store.")
+                        }
+                        TextField {
+                            id: keyField
+                            Layout.fillWidth: true
+                            implicitHeight: 44
+                            echoMode: TextInput.Password
+                            placeholderText: Secrets.hasKey ? "sk-…" + Secrets.lastFour : "sk-…"
+                            placeholderTextColor: Theme.muted
+                            color: Theme.text
+                            font.pixelSize: 15
+                            leftPadding: 14
+                            onTextEdited: KeyCheck.reset()
+                            onAccepted: saveBtn.clicked()
+                            background: Rectangle { radius: 11; color: Theme.surface2; border.color: keyField.activeFocus ? Theme.accentText : Theme.border }
+                        }
+                        RowLayout {
+                            spacing: 8
+                            PrimaryButton {
+                                id: saveBtn
+                                text: qsTr("Save and check")
+                                enabled: keyField.text.trim().length > 0 && KeyCheck.state !== KeyCheck.Checking
+                                onClicked: { const k = keyField.text.trim(); Secrets.save(k); KeyCheck.check(k); keyField.clear() }
+                            }
+                            PrimaryButton {
+                                text: qsTr("Check")
+                                secondary: true
+                                visible: Secrets.hasKey
+                                enabled: KeyCheck.state !== KeyCheck.Checking
+                                onClicked: KeyCheck.check(Secrets.key())
+                            }
+                            Item { Layout.fillWidth: true }
+                            PrimaryButton {
+                                text: qsTr("Remove key")
+                                secondary: true; danger: true
+                                visible: Secrets.hasKey
+                                onClicked: { Secrets.clear(); KeyCheck.reset() }
+                            }
+                        }
+                        Text {
+                            Layout.fillWidth: true
+                            wrapMode: Text.Wrap
+                            font.pixelSize: 13
+                            visible: text.length > 0
+                            color: KeyCheck.state === KeyCheck.Valid ? Theme.accentText
+                                 : KeyCheck.state === KeyCheck.Checking ? Theme.muted
+                                 : KeyCheck.state === KeyCheck.Offline ? Theme.warning : Theme.danger
+                            text: Secrets.error.length > 0 ? qsTr("Password store error: %1").arg(Secrets.error)
+                                : KeyCheck.state === KeyCheck.Checking ? qsTr("Checking the key…")
+                                : KeyCheck.state === KeyCheck.Valid ? qsTr("The key works.")
+                                : KeyCheck.state === KeyCheck.Invalid ? qsTr("OpenAI does not accept this key. Check that it was copied whole.")
+                                : KeyCheck.state === KeyCheck.NoFunds ? qsTr("The key works, but the account has run out of money.")
+                                : KeyCheck.state === KeyCheck.Offline ? qsTr("No connection to OpenAI. Check the internet and try again.")
+                                : KeyCheck.state === KeyCheck.Failed ? qsTr("OpenAI answered with an error. Try again later.")
+                                : ""
+                        }
+                    }
+                }
+
+                // ---------- About ----------
+                Card {
+                    visible: page.section === "about"
+                    SettingRow {
+                        divider: false
+                        title: qsTr("Voice to text %1").arg(App.version)
+                        hint: qsTr("Update checks arrive in stage 5.")
+                        PrimaryButton { text: qsTr("Check now"); secondary: true; enabled: false }
+                    }
+                }
+            }
+        }
+    }
+
+    component Card: Rectangle {
+        default property alias rows: col.data
+        Layout.fillWidth: true
+        implicitHeight: col.implicitHeight
+        radius: Theme.radius
+        color: Theme.surface
+        border.color: Theme.border
+        ColumnLayout {
+            id: col
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.leftMargin: 18
+            anchors.rightMargin: 18
+            spacing: 0
+        }
+    }
+}

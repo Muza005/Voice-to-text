@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Voice to text
+Comment=Dictation, paraphrase, translation and correction through OpenAI
+Comment[ru]=Диктовка, перефраз, перевод и исправление текста через OpenAI
+Exec=voicetotext
+Icon=voicetotext
+Categories=Utility;Office;
+StartupWMClass=voicetotext

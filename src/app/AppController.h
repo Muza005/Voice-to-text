@@ -1,0 +1,52 @@
+#pragma once
+
+#include <QObject>
+#include <QPointer>
+#include <QTranslator>
+
+class AppSettings;
+class QQmlApplicationEngine;
+class QQuickWindow;
+class QSystemTrayIcon;
+
+// Glue between the window, the tray and the settings: close to tray, start hidden, language,
+// autostart and the animation level actually in use.
+class AppController : public QObject
+{
+    Q_OBJECT
+    Q_PROPERTY(QString version READ version CONSTANT)
+    Q_PROPERTY(int animationLevel READ animationLevel NOTIFY animationLevelChanged)
+    Q_PROPERTY(int recommendedAnimationLevel READ recommendedAnimationLevel NOTIFY animationLevelChanged)
+    Q_PROPERTY(bool trayAvailable READ trayAvailable CONSTANT)
+
+public:
+    AppController(AppSettings *settings, QQmlApplicationEngine *engine, QObject *parent = nullptr);
+
+    QString version() const;
+    int animationLevel() const { return m_level; }
+    int recommendedAnimationLevel() const { return m_recommended; }
+    bool trayAvailable() const;
+
+    void attachWindow(QQuickWindow *window, bool startHidden);
+
+    Q_INVOKABLE void showWindow();
+    Q_INVOKABLE void hideToTray();
+    Q_INVOKABLE void quit();
+
+signals:
+    void animationLevelChanged();
+
+private:
+    void applyLanguage();
+    void applyAnimationLevel();
+    void setupTray();
+
+    AppSettings *m_settings;
+    QQmlApplicationEngine *m_engine;
+    QPointer<QQuickWindow> m_window;
+    QSystemTrayIcon *m_tray = nullptr;
+    QTranslator m_translator;
+    int m_recommended = 3;
+    int m_level = 3;
+    bool m_trayHintShown = false;
+};

@@ -1,0 +1,72 @@
+# Logic without UI: settings, storage, OpenAI, platform, springs. Tested in tests/.
+add_library(vtcore STATIC
+    core/AppSettings.cpp core/AppSettings.h
+    infra/Database.cpp infra/Database.h
+    infra/KeyChecker.cpp infra/KeyChecker.h
+    infra/SecretStore.cpp infra/SecretStore.h
+    platform/Autostart.cpp platform/Autostart.h
+    platform/SystemInfo.cpp platform/SystemInfo.h
+    motion/SpringMath.h
+    motion/Spring.cpp motion/Spring.h
+    motion/MotionClock.cpp motion/MotionClock.h
+)
+set_target_properties(vtcore PROPERTIES AUTOMOC ON)
+target_include_directories(vtcore PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+target_link_libraries(vtcore PUBLIC Qt6::Core Qt6::Sql Qt6::Network PRIVATE Qt6Keychain::Qt6Keychain)
+if(MSVC)
+    target_compile_options(vtcore PUBLIC /W4 /utf-8)
+else()
+    target_compile_options(vtcore PUBLIC -Wall -Wextra -Wpedantic)
+endif()
+
+qt_add_executable(voicetotext WIN32
+    app/main.cpp
+    app/AppController.cpp app/AppController.h
+    app/IconProvider.cpp app/IconProvider.h
+    app/SingleInstance.cpp app/SingleInstance.h
+)
+target_compile_definitions(voicetotext PRIVATE VT_VERSION="${PROJECT_VERSION}")
+target_link_libraries(voicetotext PRIVATE vtcore
+    Qt6::Gui Qt6::GuiPrivate Qt6::Widgets Qt6::Qml Qt6::Quick Qt6::QuickControls2 Qt6::Svg)
+
+file(GLOB vt_icons RELATIVE ${CMAKE_SOURCE_DIR}/resources ${CMAKE_SOURCE_DIR}/resources/icons/lucide/*.svg)
+qt_add_resources(voicetotext assets
+    PREFIX /
+    BASE ${CMAKE_SOURCE_DIR}/resources
+    FILES
+        ${CMAKE_SOURCE_DIR}/resources/icons/app.svg
+        ${CMAKE_SOURCE_DIR}/resources/fonts/Onest.ttf
+)
+foreach(icon IN LISTS vt_icons)
+    list(APPEND vt_icon_files ${CMAKE_SOURCE_DIR}/resources/${icon})
+endforeach()
+qt_add_resources(voicetotext lucide PREFIX / BASE ${CMAKE_SOURCE_DIR}/resources FILES ${vt_icon_files})
+
+set_source_files_properties(ui/qml/Theme.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
+qt_add_qml_module(voicetotext
+    URI VoiceToText
+    VERSION 1.0
+    QML_FILES
+        ui/qml/Main.qml
+        ui/qml/Theme.qml
+        ui/qml/Icon.qml
+        ui/qml/IconButton.qml
+        ui/qml/Seg.qml
+        ui/qml/ToggleSwitch.qml
+        ui/qml/PrimaryButton.qml
+        ui/qml/MainPage.qml
+        ui/qml/SettingsPage.qml
+        ui/qml/SettingRow.qml
+)
+
+qt_add_translations(voicetotext
+    TS_FILE_DIR ${CMAKE_SOURCE_DIR}/translations
+    TS_FILE_BASE voicetotext
+    RESOURCE_PREFIX /i18n
+    LUPDATE_OPTIONS -no-obsolete)
+
+install(TARGETS voicetotext BUNDLE DESTINATION . RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+if(UNIX AND NOT APPLE)
+    install(FILES ${CMAKE_SOURCE_DIR}/packaging/linux/voicetotext.desktop DESTINATION share/applications)
+    install(FILES ${CMAKE_SOURCE_DIR}/resources/icons/app.svg DESTINATION share/icons/hicolor/scalable/apps RENAME voicetotext.svg)
+endif()
