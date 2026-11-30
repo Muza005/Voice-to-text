@@ -1,6 +1,11 @@
 #include "SecretStore.h"
 
+// System packages install the header as qt6keychain/, the downloaded copy keeps qtkeychain/.
+#if __has_include(<qt6keychain/keychain.h>)
 #include <qt6keychain/keychain.h>
+#else
+#include <qtkeychain/keychain.h>
+#endif
 
 namespace {
 const QString kService = QStringLiteral("VoiceToText");
