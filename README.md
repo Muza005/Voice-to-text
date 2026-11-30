@@ -2,5 +2,6 @@
 
 Dictate, paraphrase, translate and fix text with OpenAI. For Windows 10/11 and Linux.
 
-Work in progress: the specification and design are being prepared. The `design/motion`
-folder holds the reference animations the interface is built on.
+Work in progress. The specification is in `docs/SPEC.md` (Russian) and the plan in
+`docs/ROADMAP.md`. The `design` folder holds the reference animations, icons and the
+motion code of the design prototype.
