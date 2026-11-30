@@ -102,7 +102,8 @@
       const b = ts[i]; const dir = i > cur ? 1 : -1;
       if (i === cur && !snap && Math.abs(A.t - b.offsetLeft) < 1) return;
       cur = i; A.t = b.offsetLeft; B.t = b.offsetLeft + b.offsetWidth; T.t = b.offsetTop; H.t = b.offsetHeight;
-      if (dir > 0) { tune(B, 620, 40); tune(A, 170, 19); } else { tune(A, 620, 40); tune(B, 170, 19); }
+      const sp = (el.getAttribute('data-springs') || '620 40 170 19').split(/[\s,]+/).map(Number);
+      if (dir > 0) { tune(B, sp[0], sp[1]); tune(A, sp[2], sp[3]); } else { tune(A, sp[0], sp[1]); tune(B, sp[2], sp[3]); }
       if (snap || !b.offsetWidth) { A.x = A.t; B.x = B.t; snap = !b.offsetWidth; }
       T.x = T.t; H.x = H.t;
     };
@@ -209,7 +210,7 @@
     };
     trig.addEventListener('pointerdown', () => { TS.x = .965; });
     menu.addEventListener('pointermove', e => { const o = opts(); const i = o.findIndex(x => x.contains(e.target)); if (open && i > -1) hover(i); });
-    addEventListener('pointerdown', e => { if (open && e.isTrusted && !e.composedPath().includes(el)) trig.click(); }, true);
+    addEventListener('pointerdown', e => { if (open && trig.getAttribute('aria-expanded') === 'true' && e.isTrusted && !e.composedPath().includes(el)) trig.click(); }, true);
     el.addEventListener('keydown', e => {
       if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); if (!open) trig.click(); else hover(hov + (e.key === 'ArrowDown' ? 1 : -1)); }
       else if ((e.key === 'Enter' || e.key === ' ') && open && hov > -1 && e.target === trig) { e.preventDefault(); opts()[hov].click(); }
@@ -1060,7 +1061,8 @@ transition:--f .3s cubic-bezier(.2,.8,.2,1),background-color .2s,opacity .2s}
 
   // ================= Rolling value =================
   css('ms-num', `[data-ms-num]{position:relative;display:inline-grid;overflow:hidden;font-variant-numeric:tabular-nums}
-[data-ms-num]>span{grid-area:1/1;text-align:center;white-space:nowrap;will-change:transform,opacity,filter}`);
+[data-ms-num]>span{grid-area:1/1;text-align:center;white-space:nowrap;will-change:transform,opacity,filter}
+[data-ms-num][data-align="left"]{justify-items:start}[data-ms-num][data-align="left"]>span{text-align:left}`);
   def('[data-ms-num]', el => {
     el.textContent = ''; const a = el.appendChild(document.createElement('span')), b = el.appendChild(document.createElement('span'));
     const P = S(0, 420, 32); let cur = a, old = b, dir = 1, val = null;
