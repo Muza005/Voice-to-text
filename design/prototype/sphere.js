@@ -7,6 +7,7 @@
   if (window.VTSphere) return;
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const lerp = (a, b, t) => a + (b - a) * t;
+  const lvl = () => (window.MS ? window.MS.level : 3);
   const Sp = (x, k, c) => ({ x, v: 0, t: x, k, c });
   const st = (s, dt) => { s.v += (-s.k * (s.x - s.t) - s.c * s.v) * dt; s.x += s.v * dt; };
 
@@ -148,7 +149,8 @@ void main(){ float r = length(gl_PointCoord - .5)*2.; float e = (1. - smoothstep
       const tt = reduce ? 0 : t * tsp, gb = reduce ? 0 : .025 * amp.x * Math.sin(t * 1.7 * tsp);
       const F = 520, zf = R * .75, k = 72, c = 11;
       const be = burst * burst * (3 - 2 * burst);
-      for (let i = 0; i < N; i++) {
+      let cnt = 0; const K = lvl() === 3 ? 1 : lvl() === 2 ? 2 : 3; // fewer dots on lighter levels
+      for (let i = 0; i < N; i += K) {
         const px = bx[i], py = by[i], pz = bz[i];
         const nz = (.1 * Math.sin(px * 2.3 + tt * .9) * Math.sin(py * 2.9 - tt * .7 + 1.3) * Math.sin(pz * 2.1 + tt * 1.1 + .5)
                  + .018 * Math.sin(px * 5.1 - tt * 1.3 + py * 3.7)) * amp.x;
@@ -185,23 +187,31 @@ void main(){ float r = length(gl_PointCoord - .5)*2.; float e = (1. - smoothstep
           X = cx + ox * (1 + be * bd[i]) + jx[i] * be * .6; Y = cy + oy * (1 + be * bd[i]) - jy[i] * be * .3;
           al *= 1 - be; size *= 1 + be * .8; soft = lerp(soft, 1, be);
         }
-        const q = i * STRIDE; buf[q] = X * dpr; buf[q + 1] = Y * dpr; buf[q + 2] = size * dpr; buf[q + 3] = clamp(al, 0, 1); buf[q + 4] = soft * .85;
+        const q = (cnt++) * STRIDE; buf[q] = X * dpr; buf[q + 1] = Y * dpr; buf[q + 2] = size * dpr; buf[q + 3] = clamp(al, 0, 1); buf[q + 4] = soft * .85;
       }
       if (t - colAt > .1) { readCol(); colAt = t; }
       if (tcol) for (let j = 0; j < 3; j++) col[j] += (tcol[j] - col[j]) * (1 - Math.exp(-dt * 6));
       gl.viewport(0, 0, cv.width, cv.height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
       gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-      gl.useProgram(prog); gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, vbo); gl.bufferSubData(gl.ARRAY_BUFFER, 0, buf);
+      gl.useProgram(prog); gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, vbo); gl.bufferSubData(gl.ARRAY_BUFFER, 0, buf, 0, cnt * STRIDE);
       gl.uniform2f(uRes, cv.width, cv.height); gl.uniform3f(uCol, col[0], col[1], col[2]);
-      gl.drawArrays(gl.POINTS, 0, N);
+      gl.drawArrays(gl.POINTS, 0, cnt);
     }
 
-    let last = performance.now();
+    let last = performance.now(), drawnStill = false;
+    addEventListener('vt-motion', () => { drawnStill = false; });
+    new ResizeObserver(() => { drawnStill = false; }).observe(cv);
     function loop(now) {
       if (!cv.isConnected) return;
-      const dt = Math.min((now - last) / 1000, 1 / 30); last = now;
-      t += dt; draw(dt);
       requestAnimationFrame(loop);
+      // hidden (the result text replaced it) or the window is in the tray: draw nothing
+      if (document.hidden || !cv.offsetParent || !cv.offsetWidth) { last = now; return; }
+      const L = lvl();
+      // level 0 shows one still frame, level 1 redraws 15 times a second
+      if ((L === 0 && drawnStill) || (L === 1 && now - last < 66)) return;
+      let dt = Math.min((now - last) / 1000, L === 1 ? .1 : 1 / 30); last = now;
+      if (L === 0) { dt = 0; drawnStill = true; } else drawnStill = false;
+      t += dt; draw(dt);
     }
     requestAnimationFrame(loop);
 
@@ -234,6 +244,7 @@ void main(){ float r = length(gl_PointCoord - .5)*2.; float e = (1. - smoothstep
     const a = mount(ov, {}), b = mount(tg, {});
     let alive = true; const T = [];
     const at = (sec, fn) => T.push(setTimeout(() => { if (alive && ov.isConnected) fn(); }, sec * 1000));
+    if (lvl() < 2) { requestAnimationFrame(() => { hooks.landed && hooks.landed(); requestAnimationFrame(() => hooks.done && hooks.done()); }); return { stop() {} }; }
     const start = () => {
       const [W, H] = a.size; if (!W) { requestAnimationFrame(start); return; }
       const big = Math.min(150, W * .13, H * .2);

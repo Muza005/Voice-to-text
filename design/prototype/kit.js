@@ -13,7 +13,15 @@
     const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
     const S = (x, k = 400, c = 30) => ({ x, v: 0, t: x, k, c });
     const tune = (s, k, c) => { s.k = k; s.c = reduce ? 2 * Math.sqrt(k) : c; };
-    const step = (s, dt) => { const a = -s.k * (s.x - s.t) - s.c * s.v; s.v += a * dt; s.x += s.v * dt; };
+    // Animation level (Settings > Анимации): 0 off, 1 partial, 2 smooth, 3 most smooth.
+    // 0: every spring jumps to its value. 1: springs are critically damped, so nothing overshoots.
+    let L = 3, moving = false, awake = performance.now(), held = 0;
+    const step = (s, dt) => {
+      if (L === 0) { s.x = s.t; s.v = 0; return; }
+      const c = L === 1 ? Math.max(s.c, 2 * Math.sqrt(s.k)) : s.c;
+      const a = -s.k * (s.x - s.t) - c * s.v; s.v += a * dt; s.x += s.v * dt;
+      if (!moving && (Math.abs(s.v) > 1e-3 || Math.abs(s.x - s.t) > 1e-3)) moving = true;
+    };
     const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
     const timers = [];
     const after = (sec, fn) => { const t = { t: sec, fn }; timers.push(t); return t; };
@@ -26,13 +34,22 @@
         if ((timers[i].t -= dt) <= 0) { const f = timers.splice(i, 1)[0].fn; try { f(); } catch (e) { console.error(e); } }
       }
       for (let i = comps.length - 1; i >= 0; i--) if (comps[i].el && !comps[i].el.isConnected) comps.splice(i, 1);
-      const sub = 4;
-      for (let k = 0; k < sub; k++) comps.forEach(c => c.frame(dt / sub));
-      comps.forEach(c => { try { c.render(); } catch (e) { console.error(e); } });
+      // Sleep: nothing moved last frame, no timer is waiting, nobody touched the page lately and no
+      // component is busy (an icon tween, dust, a held button). Then the loop does no work at all.
+      const wasMoving = moving; moving = false;
+      if (wasMoving || timers.length || held || now - awake < 1500 || comps.some(c => c.busy && c.busy())) {
+        const sub = 4;
+        for (let k = 0; k < sub; k++) comps.forEach(c => c.frame(dt / sub));
+        comps.forEach(c => { try { c.render(); } catch (e) { console.error(e); } });
+      }
       requestAnimationFrame(loop);
     }
     requestAnimationFrame(loop);
-    return { S, tune, step, clamp, after, cancel, reduce, register: c => comps.push(c) };
+    const wake = () => { awake = performance.now(); };
+    ['pointerdown', 'pointermove', 'keydown', 'wheel', 'focusin', 'dragover'].forEach(e => addEventListener(e, wake, { capture: true, passive: true }));
+    addEventListener('pointerdown', () => { held++; }, true); addEventListener('pointerup', () => { held = Math.max(0, held - 1); }, true); addEventListener('pointercancel', () => { held = 0; }, true);
+    return { S, tune, step, clamp, after, cancel, reduce, wake, register: c => { comps.push(c); wake(); },
+      get level() { return L; }, set level(v) { L = v; wake(); } };
   })();
   const { S, tune, step, clamp, after, cancel } = Motion;
   const css = (id, text) => { if (document.getElementById(id)) return; const s = document.createElement('style'); s.id = id; s.textContent = text; document.head.appendChild(s); };
@@ -1027,7 +1044,7 @@ transition:--f .3s cubic-bezier(.2,.8,.2,1),background-color .2s,opacity .2s}
     el.style.display = 'inline-flex'; el.style.flex = 'none';
     const host = el.closest('button,a,[data-ms-icon-host]') || el;
     let state = 'normal';
-    const play = s => { if (s === state || Motion.reduce) return; state = s; iconAll(root, s); };
+    const play = s => { if (s === state || Motion.reduce || Motion.level < 2) return; state = s; iconAll(root, s); };
     host.addEventListener('pointerenter', () => play('animate'));
     host.addEventListener('pointerleave', () => play('normal'));
     host.addEventListener('focus', () => play('animate')); host.addEventListener('blur', () => play('normal'));
@@ -1036,7 +1053,8 @@ transition:--f .3s cubic-bezier(.2,.8,.2,1),background-color .2s,opacity .2s}
       if (n2 !== name && (window.MS_ICONS || {})[n2]) { name = n2; root = iconBuild(window.MS_ICONS[n2], size); el.textContent = ''; el.appendChild(root.el); state = 'normal'; iconPaint(root); }
       const f = el.getAttribute('data-play'); if (f === '1') { state = 'x'; play('animate'); } else if (f === '0') play('normal'); };
     iconPaint(root);
-    Motion.register({ el, frame(dt) { iconStep(root, dt); }, render() { iconPaint(root); } });
+    const running = n => Object.keys(n.anims).length > 0 || n.kids.some(running);
+    Motion.register({ el, busy: () => running(root), frame(dt) { iconStep(root, dt); }, render() { iconPaint(root); } });
     return { update };
   });
 
@@ -1055,7 +1073,7 @@ transition:--f .3s cubic-bezier(.2,.8,.2,1),background-color .2s,opacity .2s}
     update();
     Motion.register({ el, frame(dt) { step(P, dt); }, render() {
       const p = clamp(P.x, 0, 1);
-      cur.style.transform = `translateY(${(p * 100 * dir).toFixed(2)}%)`; cur.style.opacity = (1 - p).toFixed(3); cur.style.filter = p > .01 ? `blur(${(p * 2).toFixed(2)}px)` : '';
+      cur.style.transform = `translateY(${(p * 100 * dir).toFixed(2)}%)`; cur.style.opacity = (1 - p).toFixed(3); cur.style.filter = p > .01 ? `blur(${(p * 2).toFixed(2)}px)` : ''; cur.style.visibility = 'visible';
       old.style.transform = `translateY(${((p - 1) * 100 * dir).toFixed(2)}%)`; old.style.opacity = p.toFixed(3); old.style.visibility = p < .002 ? 'hidden' : 'visible';
     } });
     return { update };
@@ -1241,7 +1259,7 @@ transition:--f .3s cubic-bezier(.2,.8,.2,1),background-color .2s,opacity .2s}
     zone.addEventListener('drop', e => { e.preventDefault(); overAt = -9; take(e.dataTransfer && e.dataTransfer.files[0]); });
     zone.addEventListener('pointerdown', () => { ZS.x = .975; });
     after(.4, ghost);
-    Motion.register({ el, frame(dt) {
+    Motion.register({ el, busy: () => phase === 'upload' || phase === 'carry' || near, frame(dt) {
       clock += dt;
       if (phase === 'upload') { tUp += dt; p = clamp(pace(tUp / DUR), 0, 1); if (tUp >= DUR) fin(); }
       ZH.t = phase !== 'upload' && phase !== 'done' && (near || clock - overAt < .2) ? 1 : 0;
@@ -1411,12 +1429,14 @@ transition:--f .3s cubic-bezier(.2,.8,.2,1),background-color .2s,opacity .2s}
   }
   let dustCv = null, dustJobs = [];
   function dust(card) {
+    if (Motion.level === 0) { card.style.visibility = 'hidden'; return; }
+    if (Motion.level === 1) { card.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 220, fill: 'forwards' }); setTimeout(() => { card.style.visibility = 'hidden'; }, 220); return; }
     const reduce = Motion.reduce, D = Math.min(2, devicePixelRatio || 1);
     if (!dustCv) {
       dustCv = document.createElement('canvas'); dustCv.setAttribute('aria-hidden', 'true');
       dustCv.style.cssText = 'position:fixed;left:0;top:0;width:100vw;height:100vh;pointer-events:none;z-index:9999';
       document.body.appendChild(dustCv);
-      Motion.register({ frame() {}, render: dustRender });
+      Motion.register({ busy: () => dustJobs.length > 0, frame() {}, render: dustRender });
     }
     const W = innerWidth, H = innerHeight;
     if (dustCv.width !== Math.round(W * D) || dustCv.height !== Math.round(H * D)) { dustCv.width = Math.round(W * D); dustCv.height = Math.round(H * D); dustCv.__f = null; }
@@ -1478,7 +1498,7 @@ transition:--f .3s cubic-bezier(.2,.8,.2,1),background-color .2s,opacity .2s}
     for (let n = node; n && n !== document; n = n.parentNode) if (n.__ms) Object.values(n.__ms).forEach(m => m && m.update && m.update());
   }
   const pending = new Set(); let queued = false;
-  const flush = () => { queued = false; const ns = [...pending]; pending.clear(); ns.forEach(n => n.isConnected && bump(n)); };
+  const flush = () => { Motion.wake(); queued = false; const ns = [...pending]; pending.clear(); ns.forEach(n => n.isConnected && bump(n)); };
   function start() {
     scan(document.body);
     new MutationObserver(ms => {
@@ -1490,5 +1510,32 @@ transition:--f .3s cubic-bezier(.2,.8,.2,1),background-color .2s,opacity .2s}
     }).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ATTRS, characterData: false });
   }
   if (document.body) start(); else addEventListener('DOMContentLoaded', start);
-  window.MS = { Motion, scan, dust };
+  // Auto pick: what a fresh install would choose for this computer.
+  function detect() {
+    const cores = navigator.hardwareConcurrency || 4, mem = navigator.deviceMemory || 8;
+    let gpu = '', soft = false;
+    try { const g = document.createElement('canvas').getContext('webgl'); const x = g && g.getExtension('WEBGL_debug_renderer_info'); gpu = x ? g.getParameter(x.UNMASKED_RENDERER_WEBGL) : (g ? g.getParameter(g.RENDERER) : ''); soft = !g || /swiftshader|llvmpipe|software|basic render/i.test(gpu); } catch (e) { soft = true; }
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let level = 3, why = 'мощности хватает на всё';
+    if (reduced) { level = 1; why = 'в системе включено «уменьшить движение»'; }
+    // maximum is the default; only clearly weak machines step down one level, never further
+    else if (soft || cores <= 2 || (cores <= 4 && mem <= 4)) { level = 2; why = soft ? 'нет видеокарты, рисует процессор' : 'немного памяти и ядер'; }
+    return { level, why, cores, mem: navigator.deviceMemory ? mem : null, gpu: String(gpu).replace(/\s*\(.*?\)\s*/g, ' ').replace(/ANGLE|Direct3D11|vs_5_0|ps_5_0/g, '').trim() };
+  }
+  const KEY = 'vt-motion';
+  function apply(level) {
+    Motion.level = level;
+    document.documentElement.setAttribute('data-motion', level);
+    window.dispatchEvent(new CustomEvent('vt-motion', { detail: level }));
+  }
+  css('ms-levels', `[data-motion="0"] *,[data-motion="0"] *::before,[data-motion="0"] *::after{animation:none!important;transition:none!important}
+[data-motion="1"] *,[data-motion="1"] *::before,[data-motion="1"] *::after{animation-duration:.18s!important;animation-iteration-count:1!important}
+[data-motion="1"] .runbtn::before,[data-motion="1"] .shine{display:none!important;background-image:none!important}
+[data-motion="1"] [data-intro="run"] [data-enter],[data-motion="2"] [data-intro="run"] [data-enter]{filter:none!important}`);
+  let saved = null; try { saved = localStorage.getItem(KEY); } catch (e) {}
+  const auto = detect();
+  apply(saved !== null && saved !== 'auto' ? +saved : auto.level);
+  addEventListener('storage', e => { if (e.key === KEY) apply(e.newValue === null || e.newValue === 'auto' ? auto.level : +e.newValue); });
+  const setLevel = v => { try { localStorage.setItem(KEY, String(v)); } catch (e) {} apply(v === 'auto' ? auto.level : +v); };
+  window.MS = { Motion, scan, dust, detect: () => auto, setLevel, get level() { return Motion.level; }, get choice() { try { return localStorage.getItem(KEY) || 'auto'; } catch (e) { return 'auto'; } } };
 })();

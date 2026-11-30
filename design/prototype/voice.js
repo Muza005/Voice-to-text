@@ -41,11 +41,13 @@
     function start() {
       live = true;
       bars.forEach((b) => { b.style.transition = 'none'; b.style.opacity = '.6'; });
-      if (reduce) { set(STILL); return; }
+      // levels 0 and 1 (Settings > Анимации) and the system's reduce-motion show a still wave
+      if (reduce || (window.MS && window.MS.level < 2)) { set(STILL); return; }
       const simulate = sim(), samples = bars.map(() => REST);
       let phase = 0, last = performance.now();
       const tick = (now) => {
         if (!host.isConnected || !live) return;
+        if (document.hidden || !host.offsetParent) { last = now; frame = requestAnimationFrame(tick); return; }
         const dt = Math.min(now - last, 100); last = now;
         phase += dt / SAMPLE_MS;
         while (phase >= 1) { phase -= 1; samples.shift(); samples.push(simulate(now)); }
@@ -75,5 +77,6 @@
   }
   new MutationObserver(scan).observe(document.documentElement, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-live'] });
   document.addEventListener('DOMContentLoaded', scan);
+  addEventListener('vt-motion', () => document.querySelectorAll('[data-vt-voice]').forEach((h) => { const a = h.__vtv; if (a && a.live) { a.stop(); a.start(); } }));
   window.VTVoice = { mount, scan };
 })();
