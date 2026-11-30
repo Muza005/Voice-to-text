@@ -9,7 +9,11 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 option(VT_BUILD_TESTS "Build unit tests" ON)
 
-find_package(Qt6 6.8 REQUIRED COMPONENTS Core Gui GuiPrivate Widgets Qml Quick QuickControls2 Sql Network Svg LinguistTools)
+find_package(Qt6 6.8 REQUIRED COMPONENTS Core Gui Widgets Qml Quick QuickControls2 Sql Network Svg LinguistTools)
+# Qt 6.9+ ships private modules as separate packages; 6.8 defines Qt6::GuiPrivate with Gui.
+if(NOT TARGET Qt6::GuiPrivate)
+    find_package(Qt6 REQUIRED COMPONENTS GuiPrivate)
+endif()
 qt_standard_project_setup(REQUIRES 6.8 I18N_TRANSLATED_LANGUAGES ru)
 
 # Secret storage: QtKeychain covers Windows Credential Manager, KWallet and libsecret.

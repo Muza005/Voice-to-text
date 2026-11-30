@@ -21,11 +21,17 @@ jobs:
           modules: 'qtmultimedia'
           cache: true
       - name: Configure
-        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DVT_BUILD_TESTS=ON
+        shell: bash
+        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DVT_BUILD_TESTS=ON 2>&1 | tee ci.log; exit ${PIPESTATUS[0]}
       - name: Build
-        run: cmake --build build
+        shell: bash
+        run: cmake --build build 2>&1 | tee -a ci.log; exit ${PIPESTATUS[0]}
       - name: Test
         run: ctest --test-dir build --output-on-failure
+      - name: Report errors
+        if: failure()
+        shell: bash
+        run: grep -iE -A4 'CMake Error|error:|error C[0-9]|FAILED' ci.log | head -60 | while IFS= read -r l; do echo "::error::$l"; done || true
       - uses: actions/upload-artifact@v4
         with:
           name: voicetotext-linux-x86_64
@@ -43,11 +49,17 @@ jobs:
           modules: 'qtmultimedia'
           cache: true
       - name: Configure
-        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DVT_BUILD_TESTS=ON
+        shell: bash
+        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DVT_BUILD_TESTS=ON 2>&1 | tee ci.log; exit ${PIPESTATUS[0]}
       - name: Build
-        run: cmake --build build
+        shell: bash
+        run: cmake --build build 2>&1 | tee -a ci.log; exit ${PIPESTATUS[0]}
       - name: Test
         run: ctest --test-dir build --output-on-failure
+      - name: Report errors
+        if: failure()
+        shell: bash
+        run: grep -iE -A4 'CMake Error|error:|error C[0-9]|FAILED' ci.log | head -60 | while IFS= read -r l; do echo "::error::$l"; done || true
       - name: Bundle
         shell: pwsh
         run: |
