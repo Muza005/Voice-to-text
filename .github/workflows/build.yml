@@ -27,11 +27,14 @@ jobs:
         shell: bash
         run: cmake --build build 2>&1 | tee -a ci.log; exit ${PIPESTATUS[0]}
       - name: Test
-        run: ctest --test-dir build --output-on-failure
+        shell: bash
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: ctest --test-dir build --output-on-failure 2>&1 | tee -a ci.log; exit ${PIPESTATUS[0]}
       - name: Report errors
         if: failure()
         shell: bash
-        run: grep -E -A3 'CMake Error|error:|error C[0-9]{4}|FAILED:' ci.log | tail -50 | while IFS= read -r l; do echo "::error::$l"; done || true
+        run: grep -E -A3 'CMake Error|error:|error C[0-9]{4}|FAILED:|FAIL!|Failed|Error|Cannot|Unable' ci.log | tail -50 | while IFS= read -r l; do echo "::error::$l"; done || true
       - uses: actions/upload-artifact@v4
         with:
           name: voicetotext-linux-x86_64
@@ -55,17 +58,21 @@ jobs:
         shell: bash
         run: cmake --build build 2>&1 | tee -a ci.log; exit ${PIPESTATUS[0]}
       - name: Test
-        run: ctest --test-dir build --output-on-failure
-      - name: Report errors
-        if: failure()
         shell: bash
-        run: grep -E -A3 'CMake Error|error:|error C[0-9]{4}|FAILED:' ci.log | tail -50 | while IFS= read -r l; do echo "::error::$l"; done || true
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: ctest --test-dir build --output-on-failure 2>&1 | tee -a ci.log; exit ${PIPESTATUS[0]}
       - name: Bundle
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force dist | Out-Null
           Copy-Item build/src/voicetotext.exe dist/
-          windeployqt --release --qmldir src/ui/qml --no-translations dist/voicetotext.exe
+          windeployqt --release --qmldir src/ui/qml --no-translations dist/voicetotext.exe *>&1 | Tee-Object -Append ci.log
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Report errors
+        if: failure()
+        shell: bash
+        run: grep -E -A3 'CMake Error|error:|error C[0-9]{4}|FAILED:|FAIL!|Failed|Error|Cannot|Unable' ci.log | tail -50 | while IFS= read -r l; do echo "::error::$l"; done || true
       - uses: actions/upload-artifact@v4
         with:
           name: voicetotext-windows-x64

@@ -28,7 +28,10 @@ if(NOT Qt6Keychain_FOUND)
     FetchContent_Declare(qtkeychain
         GIT_REPOSITORY https://github.com/frankosterfeld/qtkeychain.git
         GIT_TAG 0.15.0)
+    # Its own tests need a running password store, which build machines lack.
+    set(BUILD_TESTING OFF)
     FetchContent_MakeAvailable(qtkeychain)
+    unset(BUILD_TESTING)
     set(BUILD_SHARED_LIBS ${BUILD_SHARED_LIBS_SAVED})
     add_library(Qt6Keychain::Qt6Keychain ALIAS qt6keychain)
 endif()
