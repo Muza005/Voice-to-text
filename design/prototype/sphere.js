@@ -52,10 +52,11 @@ void main(){ float r = length(gl_PointCoord - .5)*2.; float e = (1. - smoothstep
       if (!W) return;
       const o = document.createElement('canvas'); o.width = Math.ceil(W); o.height = Math.ceil(H);
       const x = o.getContext('2d');
-      const fs = Math.round(clamp(W * .19, 52, 70));
+      const TEXT = cv.getAttribute('data-text') || 'Ready.';
+      const fs = +cv.getAttribute('data-fs') || Math.round(clamp(W * .19, 52, 70));
       x.fillStyle = 'white'; x.font = `600 ${fs}px Onest, Inter, system-ui, sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle';
       if ('letterSpacing' in x) x.letterSpacing = `${-fs * .036}px`;
-      x.fillText('Ready.', W / 2, H / 2 + 2);
+      x.fillText(TEXT, W / 2, H / 2 + 2);
       const img = x.getImageData(0, 0, o.width, o.height).data; let list = [];
       for (let g = 1.2; g < 4; g += .08) {
         list = [];
@@ -112,11 +113,11 @@ void main(){ float r = length(gl_PointCoord - .5)*2.; float e = (1. - smoothstep
     cv.addEventListener('pointerleave', () => { hoverOn = false; });
     cv.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); touch(); if (opts.onTap && phase === 'idle') opts.onTap(); else setMode(mode ? 0 : 1); } });
 
-    let wasAuto = false, aStart = 0;
+    let wasAuto = false, aStart = 0, ctl = null; // ctl: an outside script drives mode and centre (splash)
     function draw(dt) {
       if (!W) return;
       const idle = phase === 'idle';
-      const auto = idle && !reduce && t - userAt > 8;
+      const auto = idle && !reduce && !ctl && t - userAt > 8;
       if (auto) {
         if (!wasAuto) { aStart = t; if (mode) setMode(0); }
         const p = (t - aStart) % 7.6;
@@ -133,7 +134,8 @@ void main(){ float r = length(gl_PointCoord - .5)*2.; float e = (1. - smoothstep
       const base = (reduce ? .06 : .38) * speed.x;
       if (!drag) { yawV += (base - yawV) * (1 - Math.exp(-dt * 1.4)); pitch.t += (.32 - pitch.t) * (1 - Math.exp(-dt * .8)); }
       yaw += yawV * dt;
-      CX.t = W / 2; CY.t = H / 2; RR.t = Math.min(92, W * .24, H * .26);
+      if (ctl && ctl.c) { CX.t = ctl.c[0]; CY.t = ctl.c[1]; RR.t = ctl.c[2]; }
+      else { CX.t = W / 2; CY.t = H / 2; RR.t = Math.min(92, W * .24, H * .26); }
       if (!CX.on) { CX.x = CX.t; CY.x = CY.t; RR.x = RR.t; CX.on = 1; }
       st(CX, dt); st(CY, dt); st(RR, dt);
       const cx = CX.x, cy = CY.x, R = RR.x;
@@ -209,10 +211,53 @@ void main(){ float r = length(gl_PointCoord - .5)*2.; float e = (1. - smoothstep
         if (p === 'idle') { burst = 0; userAt = t; }
         phase = p;
       },
-      get phase() { return phase; }
+      get phase() { return phase; },
+      // driven from outside (the launch screen)
+      control(on) { ctl = on ? (ctl || {}) : null; },
+      setMode(m) { setMode(m); },
+      moveTo(x, y, r, k, c) { ctl = ctl || {}; ctl.c = [x, y, r]; if (k) { CX.k = CY.k = RR.k = k; CX.c = CY.c = RR.c = c; } },
+      jump(x, y, r) { CX.x = CX.t = x; CY.x = CY.t = y; RR.x = RR.t = r; CX.v = CY.v = RR.v = 0; CX.on = 1; ctl = ctl || {}; ctl.c = [x, y, r]; },
+      get progress() { let a = 0; for (let i = 0; i < N; i++) a += clamp(s[i], 0, 1); return a / N; },
+      snapshot() { return { t, yaw, yawV, pitch: pitch.x }; },
+      adopt(o) { t = o.t; yaw = o.yaw; yawV = o.yawV; pitch.x = pitch.t = o.pitch; userAt = t; },
+      get size() { return [W, H]; }
     };
     cv.__vt = api;
     return api;
+  }
+
+  // Launch screen. The big sphere spins in the middle of the window, turns into the app name,
+  // then, while it is turning back into a sphere, flies to the result pane, shrinks and lands exactly
+  // on the pane's own sphere. hooks.landed() lets the screen fade its parts in; hooks.done() comes once
+  // the pane's sphere has taken over (same time, spin and tilt, so the hand-over cannot be seen).
+  function splash(ov, tg, hooks) {
+    const a = mount(ov, {}), b = mount(tg, {});
+    let alive = true; const T = [];
+    const at = (sec, fn) => T.push(setTimeout(() => { if (alive && ov.isConnected) fn(); }, sec * 1000));
+    const start = () => {
+      const [W, H] = a.size; if (!W) { requestAnimationFrame(start); return; }
+      const big = Math.min(150, W * .13, H * .2);
+      a.control(true); a.jump(W / 2, H / 2, 0);
+      // the window itself is still settling for the first ~0.4 s: start the sphere after that
+      at(.45, () => a.moveTo(W / 2, H / 2, big, 90, 15));
+      at(2.7, () => a.setMode(1));
+      at(5.0, () => a.setMode(0));
+      at(5.25, () => {
+        const o = ov.getBoundingClientRect(), g = tg.getBoundingClientRect(), sx = W / o.width;
+        const tx = (g.left - o.left + g.width / 2) * sx, ty = (g.top - o.top + g.height / 2) * sx;
+        const [tw, th] = b.size, tr = Math.min(92, tw * .24, th * .26);
+        a.moveTo(tx, ty, tr, 34, 11.5);   // soft spring: lands in about 1.3 s with no overshoot you can see
+        const land = () => {
+          if (!alive) return;
+          const near = a.progress < .01;
+          if (near) { hooks.landed && hooks.landed(); at(1.1, () => { b.adopt(a.snapshot()); requestAnimationFrame(() => { alive = false; hooks.done && hooks.done(); }); }); }
+          else requestAnimationFrame(land);
+        };
+        at(1.3, land);
+      });
+    };
+    start();
+    return { stop() { alive = false; T.forEach(clearTimeout); } };
   }
 
   // Mount every sphere canvas on the page (including later renders).
@@ -225,5 +270,5 @@ void main(){ float r = length(gl_PointCoord - .5)*2.; float e = (1. - smoothstep
   }
   new MutationObserver(scan).observe(document.documentElement, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-phase'] });
   document.addEventListener('DOMContentLoaded', scan);
-  window.VTSphere = { mount, scan };
+  window.VTSphere = { mount, scan, splash };
 })();

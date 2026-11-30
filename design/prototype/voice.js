@@ -19,6 +19,11 @@
       return REST + gate * syl * (0.65 + Math.random() * 0.35) * (1 - REST);
     };
   }
+  // The edge fade lives in a stylesheet, not in the element's style, so a re-render of the screen
+  // can never wipe it. It is always on, live or not.
+  const css = document.createElement('style');
+  css.textContent = `[data-vt-voice]{-webkit-mask-image:${MASK};mask-image:${MASK}}`;
+  (document.head || document.documentElement).appendChild(css);
   function mount(host) {
     if (host.__vtv) return host.__vtv;
     host.style.position = 'relative'; host.style.overflow = 'hidden';
@@ -35,7 +40,6 @@
     let frame = 0, live = false;
     function start() {
       live = true;
-      host.style.maskImage = MASK; host.style.webkitMaskImage = MASK;
       bars.forEach((b) => { b.style.transition = 'none'; b.style.opacity = '.6'; });
       if (reduce) { set(STILL); return; }
       const simulate = sim(), samples = bars.map(() => REST);
@@ -53,7 +57,6 @@
     }
     function stop() {
       live = false; cancelAnimationFrame(frame);
-      host.style.maskImage = ''; host.style.webkitMaskImage = '';
       row.style.transform = 'translateX(0px)';
       bars.forEach((b, i) => { b.style.transition = `transform 500ms ${EASE_OUT}`; b.style.transitionDelay = `${(BAR_COUNT - i) * 6}ms`; b.style.opacity = '.15'; });
       set(bars.map(() => REST));

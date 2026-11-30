@@ -236,6 +236,7 @@
 [data-ms-copy] .ms-ic{position:relative;width:18px;height:18px;flex:none}
 [data-ms-copy] .ms-ic svg{position:absolute;inset:0;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;will-change:transform,opacity}
 [data-ms-copy] .ms-ok{color:var(--ms-green-text);stroke-width:2.4}
+[data-ms-copy] .ms-lcopy{stroke-width:1.9}
 [data-ms-copy] .ms-roll{position:relative;height:18px;overflow:hidden;display:block}
 [data-ms-copy] .ms-w{display:flex;flex-direction:column;will-change:transform}
 [data-ms-copy] .ms-w b{display:block;height:18px;line-height:18px;font-weight:500;white-space:nowrap}
@@ -244,7 +245,15 @@
     const a = el.getAttribute('data-a'), b = el.getAttribute('data-b');
     const ic = h(`<span class="ms-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8.5" y="8.5" width="11" height="11" rx="3"/><path d="M15.5 8.5V7a2.5 2.5 0 0 0-2.5-2.5H7A2.5 2.5 0 0 0 4.5 7v6A2.5 2.5 0 0 0 7 15.5h1.5"/></svg><svg class="ms-ok" viewBox="0 0 24 24" aria-hidden="true"><path d="${CHECK}"/></svg></span>`);
     el.appendChild(ic);
-    const [iCopy, iOk] = ic.children;
+    let [iCopy, iOk] = ic.children;
+    const lj = (window.MS_ICONS || {}).copy;
+    if (lj) {
+      const node = iconBuild(lj, 18); node.el.removeAttribute('width'); node.el.removeAttribute('height'); node.el.setAttribute('class', 'ms-lcopy');
+      ic.replaceChild(node.el, iCopy); iCopy = node.el;
+      let st = 'normal'; const play = x => { if (x === st) return; st = x; iconAll(node, x); };
+      el.addEventListener('pointerenter', () => play('animate')); el.addEventListener('pointerleave', () => play('normal'));
+      iconPaint(node); Motion.register({ el, frame(dt) { iconStep(node, dt); }, render() { iconPaint(node); } });
+    }
     let roll = null, w = null, wa = null, wb = null;
     if (a) { roll = h(`<span class="ms-roll"><span class="ms-w"><b></b><b></b></span></span>`); w = roll.firstChild; [wa, wb] = w.children; wa.textContent = a; wb.textContent = b; el.appendChild(roll); }
     const R = S(0, 260, 20), I = S(0, 420, 18), RW = S(0, 300, 24);
@@ -1013,7 +1022,8 @@ transition:--f .3s cubic-bezier(.2,.8,.2,1),background-color .2s,opacity .2s}
     if (!j && el.getAttribute('data-d')) j = { tag: 'svg', a: { fill: 'none', stroke: 'currentColor', 'stroke-width': '2', 'stroke-linecap': 'round', 'stroke-linejoin': 'round', viewBox: '0 0 24 24' }, k: [{ tag: 'path', a: { d: el.getAttribute('data-d') }, k: [] }] };
     if (!j) return { update() {} };
     const size = +el.getAttribute('data-size') || 18;
-    const root = iconBuild(j, size); el.textContent = ''; el.appendChild(root.el);
+    let root = iconBuild(j, size); el.textContent = ''; el.appendChild(root.el);
+    let name = el.getAttribute('data-ms-icon');
     el.style.display = 'inline-flex'; el.style.flex = 'none';
     const host = el.closest('button,a,[data-ms-icon-host]') || el;
     let state = 'normal';
@@ -1021,9 +1031,33 @@ transition:--f .3s cubic-bezier(.2,.8,.2,1),background-color .2s,opacity .2s}
     host.addEventListener('pointerenter', () => play('animate'));
     host.addEventListener('pointerleave', () => play('normal'));
     host.addEventListener('focus', () => play('animate')); host.addEventListener('blur', () => play('normal'));
-    const update = () => { const f = el.getAttribute('data-play'); if (f === '1') { state = 'x'; play('animate'); } else if (f === '0') play('normal'); };
+    const update = () => {
+      const n2 = el.getAttribute('data-ms-icon');
+      if (n2 !== name && (window.MS_ICONS || {})[n2]) { name = n2; root = iconBuild(window.MS_ICONS[n2], size); el.textContent = ''; el.appendChild(root.el); state = 'normal'; iconPaint(root); }
+      const f = el.getAttribute('data-play'); if (f === '1') { state = 'x'; play('animate'); } else if (f === '0') play('normal'); };
     iconPaint(root);
     Motion.register({ el, frame(dt) { iconStep(root, dt); }, render() { iconPaint(root); } });
+    return { update };
+  });
+
+  // ================= Rolling value =================
+  css('ms-num', `[data-ms-num]{position:relative;display:inline-grid;overflow:hidden;font-variant-numeric:tabular-nums}
+[data-ms-num]>span{grid-area:1/1;text-align:center;white-space:nowrap;will-change:transform,opacity,filter}`);
+  def('[data-ms-num]', el => {
+    el.textContent = ''; const a = el.appendChild(document.createElement('span')), b = el.appendChild(document.createElement('span'));
+    const P = S(0, 420, 32); let cur = a, old = b, dir = 1, val = null;
+    const update = () => {
+      const v = el.getAttribute('data-v') || ''; if (v === val) return;
+      if (val === null) { cur.textContent = v; val = v; return; }
+      dir = parseFloat(v) >= parseFloat(val) ? 1 : -1; val = v;
+      old.textContent = v; [cur, old] = [old, cur]; P.x = 1; P.v = 0; P.t = 0;
+    };
+    update();
+    Motion.register({ el, frame(dt) { step(P, dt); }, render() {
+      const p = clamp(P.x, 0, 1);
+      cur.style.transform = `translateY(${(p * 100 * dir).toFixed(2)}%)`; cur.style.opacity = (1 - p).toFixed(3); cur.style.filter = p > .01 ? `blur(${(p * 2).toFixed(2)}px)` : '';
+      old.style.transform = `translateY(${((p - 1) * 100 * dir).toFixed(2)}%)`; old.style.opacity = p.toFixed(3); old.style.visibility = p < .002 ? 'hidden' : 'visible';
+    } });
     return { update };
   });
 
@@ -1432,7 +1466,7 @@ transition:--f .3s cubic-bezier(.2,.8,.2,1),background-color .2s,opacity .2s}
   });
 
   // ---------- mounting ----------
-  const ATTRS = ['aria-expanded', 'aria-selected', 'aria-pressed', 'aria-checked', 'aria-current', 'data-on', 'data-v', 'data-value', 'data-open', 'data-count', 'data-sec', 'data-text', 'data-ms-dust', 'data-disabled', 'data-seg', 'data-level', 'data-cur', 'data-state', 'data-play'];
+  const ATTRS = ['aria-expanded', 'aria-selected', 'aria-pressed', 'aria-checked', 'aria-current', 'data-on', 'data-v', 'data-value', 'data-open', 'data-count', 'data-sec', 'data-text', 'data-ms-dust', 'data-disabled', 'data-seg', 'data-level', 'data-cur', 'data-state', 'data-play', 'data-ms-icon'];
   function scan(root) {
     kinds.forEach(k => {
       const list = root.matches && root.matches(k.sel) ? [root] : [];
