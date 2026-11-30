@@ -270,7 +270,8 @@
       ic.replaceChild(node.el, iCopy); iCopy = node.el;
       let st = 'normal'; const play = x => { if (x === st) return; st = x; iconAll(node, x); };
       el.addEventListener('pointerenter', () => play('animate')); el.addEventListener('pointerleave', () => play('normal'));
-      iconPaint(node); Motion.register({ el, frame(dt) { iconStep(node, dt); }, render() { iconPaint(node); } });
+      iconPaint(node); const run = n => Object.keys(n.anims).length > 0 || n.kids.some(run); let was = true;
+      Motion.register({ el, frame(dt) { iconStep(node, dt); }, render() { const r = run(node); if (r || was) iconPaint(node); was = r; } });
     }
     let roll = null, w = null, wa = null, wb = null;
     if (a) { roll = h(`<span class="ms-roll"><span class="ms-w"><b></b><b></b></span></span>`); w = roll.firstChild; [wa, wb] = w.children; wa.textContent = a; wb.textContent = b; el.appendChild(roll); }
@@ -523,9 +524,13 @@
       first = false;
     };
     update();
+    let sig = '';
+    const rest = s => Math.abs(s.x - s.t) < 1e-3 && Math.abs(s.v) < 1e-3;
     Motion.register({ el, frame(dt) { segs.forEach(s => { step(s.L, dt); step(s.f, dt); step(s.p, dt); }); }, render() {
       const col = el.getAttribute('data-color') || 'var(--ms-text)', okc = el.getAttribute('data-done-color') || 'var(--ms-green)';
       const lvl = el.getAttribute('data-level') || 'ok';
+      const now = col + okc + lvl + segs.length, still = segs.every(s => rest(s.L) && rest(s.f) && rest(s.p));
+      if (still && now === sig) return; sig = still ? now : '';
       segs.forEach(s => {
         s.i.style.width = (clamp(s.L.x, 0, 1) * 100).toFixed(2) + '%';
         const f = lvl === 'ok' ? clamp(s.f.x, 0, 1) : 0;
@@ -1055,7 +1060,8 @@ transition:--f .3s cubic-bezier(.2,.8,.2,1),background-color .2s,opacity .2s}
       const f = el.getAttribute('data-play'); if (f === '1') { state = 'x'; play('animate'); } else if (f === '0') play('normal'); };
     iconPaint(root);
     const running = n => Object.keys(n.anims).length > 0 || n.kids.some(running);
-    Motion.register({ el, busy: () => running(root), frame(dt) { iconStep(root, dt); }, render() { iconPaint(root); } });
+    let was = true; // paint only while something moves, plus the frame where it stops
+    Motion.register({ el, busy: () => running(root), frame(dt) { iconStep(root, dt); }, render() { const r = running(root); if (r || was) iconPaint(root); was = r; } });
     return { update };
   });
 
@@ -1533,6 +1539,9 @@ transition:--f .3s cubic-bezier(.2,.8,.2,1),background-color .2s,opacity .2s}
   css('ms-levels', `[data-motion="0"] *,[data-motion="0"] *::before,[data-motion="0"] *::after{animation:none!important;transition:none!important}
 [data-motion="1"] *,[data-motion="1"] *::before,[data-motion="1"] *::after{animation-duration:.18s!important;animation-iteration-count:1!important}
 [data-motion="1"] .runbtn::before,[data-motion="1"] .shine{display:none!important;background-image:none!important}
+[data-motion="1"] *,[data-motion="2"] *{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+[data-motion="1"] .runbtn:hover,[data-motion="1"] .recon{box-shadow:none!important;filter:none!important}
+[data-motion="1"] .ep-edit .blk{animation:none!important}
 [data-motion="1"] [data-intro="run"] [data-enter],[data-motion="2"] [data-intro="run"] [data-enter]{filter:none!important}`);
   let saved = null; try { saved = localStorage.getItem(KEY); } catch (e) {}
   const auto = detect();

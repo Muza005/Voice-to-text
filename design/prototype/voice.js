@@ -37,22 +37,27 @@
     }
     host.appendChild(row);
     const set = (lv) => bars.forEach((b, i) => { b.style.transform = `scaleY(${(lv[i] ?? REST).toFixed(3)})`; });
-    let frame = 0, live = false;
+    let frame = 0, live = false, seen = true;
+    // off screen (scrolled away, panel slid out, another board in front): no drawing at all
+    if (window.IntersectionObserver) new IntersectionObserver((en) => { seen = en[en.length - 1].isIntersecting; }).observe(host);
     function start() {
       live = true;
       bars.forEach((b) => { b.style.transition = 'none'; b.style.opacity = '.6'; });
       // levels 0 and 1 (Settings > Анимации) and the system's reduce-motion show a still wave
       if (reduce || (window.MS && window.MS.level < 2)) { set(STILL); return; }
       const simulate = sim(), samples = bars.map(() => REST);
-      let phase = 0, last = performance.now();
+      let phase = 0, last = performance.now(), fresh = true;
       const tick = (now) => {
         if (!host.isConnected || !live) return;
-        if (document.hidden || !host.offsetParent) { last = now; frame = requestAnimationFrame(tick); return; }
+        if (document.hidden || !host.offsetParent || !seen) { last = now; frame = requestAnimationFrame(tick); return; }
+        // "Плавно" draws the wave 30 times a second, "Максимально" every frame
+        if (window.MS && window.MS.level === 2 && now - last < 32) { frame = requestAnimationFrame(tick); return; }
         const dt = Math.min(now - last, 100); last = now;
         phase += dt / SAMPLE_MS;
-        while (phase >= 1) { phase -= 1; samples.shift(); samples.push(simulate(now)); }
+        while (phase >= 1) { phase -= 1; samples.shift(); samples.push(simulate(now)); fresh = true; }
         row.style.transform = `translateX(${(-phase * BAR_PITCH).toFixed(2)}px)`;
-        set(samples);
+        // bar heights change only when a new sample arrives (every 70 ms), the scroll is one transform
+        if (fresh) { set(samples); fresh = false; }
         frame = requestAnimationFrame(tick);
       };
       frame = requestAnimationFrame(tick);

@@ -47,6 +47,14 @@ void main(){ float r = length(gl_PointCoord - .5)*2.; float e = (1. - smoothstep
       jx[i] = (Math.random() - .5) * 70; jy[i] = 40 + Math.random() * 60; sw[i] = .7 + Math.random() * .6;
       bd[i] = 1.6 + Math.random() * 2.4;
     }
+    // The surface noise is a product of sines of (fixed angle per dot + angle per frame). The fixed
+    // halves are computed once here, so a frame needs no Math.sin per dot: sin(a+b) = sa*cb + ca*sb.
+    const nS = new Float32Array(N * 8);
+    for (let i = 0; i < N; i++) {
+      const a1 = bx[i] * 2.3, a2 = by[i] * 2.9 + 1.3, a3 = bz[i] * 2.1 + .5, a4 = bx[i] * 5.1 + by[i] * 3.7, o = i * 8;
+      nS[o] = Math.sin(a1); nS[o + 1] = Math.cos(a1); nS[o + 2] = Math.sin(a2); nS[o + 3] = Math.cos(a2);
+      nS[o + 4] = Math.sin(a3); nS[o + 5] = Math.cos(a3); nS[o + 6] = Math.sin(a4); nS[o + 7] = Math.cos(a4);
+    }
 
     let W = 0, H = 0, dpr = 1, minx = 0, maxx = 1;
     function targets() {
@@ -150,10 +158,12 @@ void main(){ float r = length(gl_PointCoord - .5)*2.; float e = (1. - smoothstep
       const F = 520, zf = R * .75, k = 72, c = 11;
       const be = burst * burst * (3 - 2 * burst);
       let cnt = 0; const K = lvl() === 3 ? 1 : lvl() === 2 ? 2 : 3; // fewer dots on lighter levels
+      const s1 = Math.sin(tt * .9), c1 = Math.cos(tt * .9), s2 = Math.sin(-tt * .7), c2 = Math.cos(-tt * .7);
+      const s3 = Math.sin(tt * 1.1), c3 = Math.cos(tt * 1.1), s4 = Math.sin(-tt * 1.3), c4 = Math.cos(-tt * 1.3);
       for (let i = 0; i < N; i += K) {
-        const px = bx[i], py = by[i], pz = bz[i];
-        const nz = (.1 * Math.sin(px * 2.3 + tt * .9) * Math.sin(py * 2.9 - tt * .7 + 1.3) * Math.sin(pz * 2.1 + tt * 1.1 + .5)
-                 + .018 * Math.sin(px * 5.1 - tt * 1.3 + py * 3.7)) * amp.x;
+        const px = bx[i], py = by[i], pz = bz[i], o = i * 8;
+        const nz = (.1 * (nS[o] * c1 + nS[o + 1] * s1) * (nS[o + 2] * c2 + nS[o + 3] * s2) * (nS[o + 4] * c3 + nS[o + 5] * s3)
+                 + .018 * (nS[o + 6] * c4 + nS[o + 7] * s4)) * amp.x;
         const r = R * (1 + nz + gb);
         let x = (px * cyw - pz * syw) * r, z = (px * syw + pz * cyw) * r, y = py * r;
         const y2 = y * cxp - z * sxp; z = y * sxp + z * cxp; y = y2;
@@ -198,18 +208,19 @@ void main(){ float r = length(gl_PointCoord - .5)*2.; float e = (1. - smoothstep
       gl.drawArrays(gl.POINTS, 0, cnt);
     }
 
-    let last = performance.now(), drawnStill = false;
+    let last = performance.now(), drawnStill = false, seen = true;
+    if (window.IntersectionObserver) new IntersectionObserver((en) => { seen = en[en.length - 1].isIntersecting; }).observe(cv);
     addEventListener('vt-motion', () => { drawnStill = false; });
     new ResizeObserver(() => { drawnStill = false; }).observe(cv);
     function loop(now) {
       if (!cv.isConnected) return;
       requestAnimationFrame(loop);
       // hidden (the result text replaced it) or the window is in the tray: draw nothing
-      if (document.hidden || !cv.offsetParent || !cv.offsetWidth) { last = now; return; }
+      if (document.hidden || !cv.offsetParent || !cv.offsetWidth || !seen) { last = now; return; }
       const L = lvl();
       // level 0 shows one still frame, level 1 redraws 15 times a second
-      if ((L === 0 && drawnStill) || (L === 1 && now - last < 66)) return;
-      let dt = Math.min((now - last) / 1000, L === 1 ? .1 : 1 / 30); last = now;
+      if ((L === 0 && drawnStill) || (L === 1 && now - last < 66) || (L === 2 && now - last < 32)) return;
+      let dt = Math.min((now - last) / 1000, L === 1 ? .1 : L === 2 ? .05 : 1 / 30); last = now;
       if (L === 0) { dt = 0; drawnStill = true; } else drawnStill = false;
       t += dt; draw(dt);
     }
