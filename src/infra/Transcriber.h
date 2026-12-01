@@ -7,7 +7,7 @@
 #include <QPointer>
 #include <QUrl>
 
-class QNetworkReply;
+#include <QNetworkReply>
 
 // One part of speech to text through POST /v1/audio/transcriptions (SPEC 3, 5).
 // Only one request at a time: parts go in order, each with the end of the previous text as prompt.

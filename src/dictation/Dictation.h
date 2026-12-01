@@ -11,7 +11,7 @@
 #include <functional>
 #include <memory>
 
-class AudioInput;
+#include "audio/MicCapture.h"
 class OggOpusEncoder;
 
 // Speech to text for the whole app (SPEC 5): records, cuts parts at pauses, keeps them on disk,

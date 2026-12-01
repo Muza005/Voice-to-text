@@ -11,7 +11,7 @@
 #include <memory>
 
 class QAudioSource;
-class QIODevice;
+#include <QIODevice>
 
 // Something that produces 16 kHz mono speech. The microphone in the app, a fake in tests.
 class AudioInput : public QObject

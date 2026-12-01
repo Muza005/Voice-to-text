@@ -6,7 +6,7 @@
 
 #include <memory>
 
-class QAudioDecoder;
+#include <QAudioDecoder>
 namespace dsp { class Resampler; }
 
 // Decodes an audio file (MP3, WAV, M4A, OGG and whatever the system decoder knows) into 16 kHz mono,
