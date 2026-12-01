@@ -246,7 +246,7 @@ Item {
                     implicitHeight: 44
                     implicitWidth: periodRow.implicitWidth + 24
                     hoverEnabled: true
-                    onClicked: period.open()
+                    onClicked: period.toggleOpen()
                     Accessible.name: qsTr("Period")
                     ToolTip.visible: hovered; ToolTip.delay: 600; ToolTip.text: qsTr("Period")
                     background: Rectangle { radius: 12; color: periodBtn.has ? Theme.tint : Theme.surface; border.color: periodBtn.has ? Theme.accentText : Theme.border }
@@ -265,7 +265,8 @@ Item {
                         id: period
                         x: periodBtn.width - width
                         y: periodBtn.height + 8
-                        onPicked: (f, t) => { HistoryList.from = f; HistoryList.to = t; close() }
+                        // canvas: the popover stays open with the chosen period until a click outside
+                        onPicked: (f, t) => { HistoryList.from = f; HistoryList.to = t }
                     }
                 }
                 IconButton {

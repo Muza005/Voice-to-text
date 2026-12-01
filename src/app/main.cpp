@@ -315,7 +315,13 @@ Window {
                     for (QQuickItem *it : visualItems(window->contentItem()))
                         if (it->metaObject()->indexOfMethod(sig.constData()) >= 0 && it->isVisible()) {
                             QMetaObject::invokeMethod(it, method.toLatin1().constData());
-                            break;
+                            return;
+                        }
+                    // popups are not items of the scene
+                    for (QObject *o : window->findChildren<QObject *>())
+                        if (!qobject_cast<QQuickItem *>(o) && o->metaObject()->indexOfMethod(sig.constData()) >= 0) {
+                            QMetaObject::invokeMethod(o, method.toLatin1().constData());
+                            return;
                         }
                 });
             }

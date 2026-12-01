@@ -2,9 +2,20 @@
 <!DOCTYPE TS>
 <TS version="2.1" language="en" sourcelanguage="en">
 <context>
+    <name>DateRangePopup</name>
+    <message numerus="yes">
+        <location filename="../src/ui/qml/DateRangePopup.qml" line="246"/>
+        <source>%n day(s)</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+        </translation>
+    </message>
+</context>
+<context>
     <name>HistoryPage</name>
     <message numerus="yes">
-        <location filename="../src/ui/qml/HistoryPage.qml" line="339"/>
+        <location filename="../src/ui/qml/HistoryPage.qml" line="340"/>
         <source>Records are deleted by themselves after %n day(s), the term is set in Settings.</source>
         <translation>
             <numerusform>Records are deleted by themselves after %n day, the term is set in Settings.</numerusform>
@@ -26,7 +37,7 @@
 <context>
     <name>MainPage</name>
     <message numerus="yes">
-        <location filename="../src/ui/qml/MainPage.qml" line="239"/>
+        <location filename="../src/ui/qml/MainPage.qml" line="240"/>
         <source>%n more waiting.</source>
         <translation>
             <numerusform>%n more waiting.</numerusform>
