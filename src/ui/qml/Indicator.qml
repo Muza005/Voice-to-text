@@ -52,7 +52,8 @@ Window {
     readonly property bool working: Dictation.state !== Dictation.Idle
     // Shown for hotkey dictation, and for any dictation while the main window is out of sight.
     // With the window on screen it shows progress and problems itself.
-    readonly property bool forMe: Dictation.source === "hotkey" || !mainShown
+    // The panel shows its own wave and time, so its recordings need no island.
+    readonly property bool forMe: Dictation.source === "hotkey" || (!mainShown && Dictation.source !== "panel")
     readonly property bool wanted: Settings.recordingIndicator && Overlay.supported && ((working && forMe) || flash !== "")
     readonly property string state: flash !== "" ? flash
         : Dictation.state === Dictation.Recording ? "rec"
