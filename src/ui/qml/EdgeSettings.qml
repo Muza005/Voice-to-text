@@ -33,22 +33,22 @@ ColumnLayout {
     }
     RowLayout {
         Layout.fillWidth: true
-        spacing: 48
+        spacing: 32
         // The screen picture: four bars and four corner dots (canvas 276×156 screen).
         Item {
-            implicitWidth: 320; implicitHeight: 200
+            implicitWidth: 314; implicitHeight: 194
             Rectangle {
-                x: 22; y: 22; width: 276; height: 156; radius: 10
+                x: 19; y: 19; width: 276; height: 156; radius: 10
                 color: Theme.dark ? "#101215" : "#f1efea"
                 border.color: Theme.border2
                 Text { anchors.centerIn: parent; text: qsTr("Screen"); color: Theme.muted; font.pixelSize: 12 }
             }
             Repeater {
                 model: [
-                    { id: "top", x: 60, y: 6, w: 200, h: 10, r: 5 }, { id: "bottom", x: 60, y: 184, w: 200, h: 10, r: 5 },
-                    { id: "left", x: 6, y: 50, w: 10, h: 100, r: 5 }, { id: "right", x: 304, y: 50, w: 10, h: 100, r: 5 },
-                    { id: "tl", x: 4, y: 4, w: 22, h: 22, r: 11 }, { id: "tr", x: 294, y: 4, w: 22, h: 22, r: 11 },
-                    { id: "bl", x: 4, y: 174, w: 22, h: 22, r: 11 }, { id: "br", x: 294, y: 174, w: 22, h: 22, r: 11 }
+                    { id: "top", x: 57, y: 4, w: 200, h: 8, r: 4 }, { id: "bottom", x: 57, y: 182, w: 200, h: 8, r: 4 },
+                    { id: "left", x: 4, y: 47, w: 8, h: 100, r: 4 }, { id: "right", x: 302, y: 47, w: 8, h: 100, r: 4 },
+                    { id: "tl", x: 1, y: 1, w: 22, h: 22, r: 11 }, { id: "tr", x: 291, y: 1, w: 22, h: 22, r: 11 },
+                    { id: "bl", x: 1, y: 171, w: 22, h: 22, r: 11 }, { id: "br", x: 291, y: 171, w: 22, h: 22, r: 11 }
                 ]
                 AbstractButton {
                     id: zone
@@ -121,6 +121,7 @@ ColumnLayout {
             onMoved: { if (parent.tallPanel) Settings.edgeWidth = value; else Settings.edgeHeight = value }
             onPressedChanged: Edge.setPreview(pressed)
             implicitHeight: 30
+            leftPadding: 0; rightPadding: 0
             background: Rectangle {
                 x: size.leftPadding; y: size.topPadding + size.availableHeight / 2 - 3
                 width: size.availableWidth; height: 6; radius: 3
@@ -147,7 +148,7 @@ ColumnLayout {
                     readonly property int v: parent.parent.lo + index * 20
                     readonly property bool major: (v - parent.parent.lo) % 80 === 0
                     x: 12 + index / parent.n * (parent.width - 24)
-                    Rectangle { x: -0.5; width: major ? 2 : 1; height: major ? 7 : 4; color: major ? Theme.text : Theme.border2 }
+                    Rectangle { x: -0.5; width: major ? 2 : 1.5; height: major ? 7 : 4; color: major || v <= size.value ? Theme.text : Theme.border2 }
                     Text { visible: parent.major; y: 12; anchors.horizontalCenter: parent.left; text: parent.v; color: Theme.muted; font.pixelSize: 11 }
                 }
             }

@@ -16,9 +16,10 @@ AudioFileReader::~AudioFileReader()
     cancel();
 }
 
-void AudioFileReader::read(const QUrl &file)
+void AudioFileReader::read(const QUrl &file, const QString &source)
 {
     cancel();
+    m_source = source;
     const QString path = file.isLocalFile() ? file.toLocalFile() : file.toString();
     if (!QFileInfo(path).isFile()) {
         emit failed(tr("The file was not found."));

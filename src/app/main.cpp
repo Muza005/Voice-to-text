@@ -180,7 +180,7 @@ int main(int argc, char *argv[])
     registerShared("Updates", &updater);
     registerShared("HistoryList", &historyModel);
     QObject::connect(&audioFiles, &AudioFileReader::done, &dictation,
-                     [&dictation](const QVector<float> &s, const QString &) { dictation.transcribeSamples(s, QStringLiteral("file")); });
+                     [&dictation, &audioFiles](const QVector<float> &s, const QString &) { dictation.transcribeSamples(s, audioFiles.source()); });
     registerShared("Motion", MotionClock::instance());
     qmlRegisterType<Spring>("VoiceToText.Core", 1, 0, "Spring");
     engine.addImageProvider(QStringLiteral("icon"), new IconProvider);

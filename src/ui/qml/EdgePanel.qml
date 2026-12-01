@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Controls.Basic
 import QtQuick.Layouts
+import QtQuick.Dialogs
 import VoiceToText.Core
 
 // The panel at the screen edge (SPEC 7, canvas EdgePanels). Its own QML engine: Theme follows the
@@ -380,7 +381,18 @@ Window {
         color: Theme.surface
         border.color: field.activeFocus ? Theme.accentText : Theme.border
         readonly property bool recording: Dictation.state === Dictation.Recording && Dictation.source === "panel"
-        readonly property bool finishing: Dictation.state === Dictation.Finishing && Dictation.source === "panel"
+        readonly property bool finishing: (Dictation.state === Dictation.Finishing && Dictation.source === "panel")
+                                          || (AudioFiles.busy && AudioFiles.source === "panel")
+        property string fileError: ""
+        Connections {
+            target: AudioFiles
+            function onFailed(reason) { if (AudioFiles.source === "panel") { inp.fileError = reason; errTimer.restart() } }
+        }
+        Timer { id: errTimer; interval: 6000; onTriggered: inp.fileError = "" }
+        DropArea {
+            anchors.fill: parent
+            onDropped: (d) => { if (d.hasUrls && Dictation.state === Dictation.Idle && !AudioFiles.busy) AudioFiles.read(d.urls[0], "panel") }
+        }
         Connections {
             target: Dictation
             function onFinished(text, source) {
@@ -442,10 +454,36 @@ Window {
                     }
                 }
                 Item { Layout.fillWidth: true }
-                Text {
-                    text: pw.text.length.toLocaleString(Qt.locale(), "f", 0) + " / 100 000"
-                    color: pw.text.length > 90000 ? "#ff9f0a" : Theme.muted
-                    font.pixelSize: 11; font.features: { "tnum": 1 }
+                RowLayout {
+                    spacing: 6
+                    readonly property color tone: pw.text.length > 100000 ? "#ef4444" : pw.text.length > 90000 ? "#ff9f0a" : Theme.text2
+                    // the filling ring (canvas data-ms-limit)
+                    Canvas {
+                        width: 16; height: 16
+                        property real p: Math.min(1, pw.text.length / 100000)
+                        property color c: parent.tone
+                        property bool dk: Theme.dark
+                        onPChanged: requestPaint()
+                        onCChanged: requestPaint()
+                        onDkChanged: requestPaint()
+                        onPaint: {
+                            const g = getContext("2d")
+                            g.reset()
+                            g.lineWidth = 2.2
+                            g.strokeStyle = Theme.dark ? "rgba(255,255,255,0.14)" : "rgba(23,24,26,0.12)"
+                            g.beginPath(); g.arc(8, 8, 6.4, 0, Math.PI * 2); g.stroke()
+                            if (p > 0) {
+                                g.lineCap = "round"
+                                g.strokeStyle = c
+                                g.beginPath(); g.arc(8, 8, 6.4, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.max(p, 0.01)); g.stroke()
+                            }
+                        }
+                    }
+                    Text {
+                        text: pw.text.length.toLocaleString(Qt.locale(), "f", 0) + " / " + (100000).toLocaleString(Qt.locale(), "f", 0)
+                        color: pw.text.length > 90000 ? parent.tone : Theme.muted
+                        font.pixelSize: 11; font.features: { "tnum": 1 }
+                    }
                 }
             }
             ScrollView {
@@ -474,6 +512,13 @@ Window {
                 Layout.margins: 8
                 Layout.topMargin: 6
                 spacing: 6
+                Text {
+                    visible: inp.fileError.length > 0
+                    Layout.fillWidth: true
+                    wrapMode: Text.Wrap
+                    text: inp.fileError
+                    color: Theme.danger; font.pixelSize: 12
+                }
                 RowLayout {
                     Layout.fillWidth: true
                     spacing: 8
@@ -506,6 +551,13 @@ Window {
                         text: "<font color='" + Theme.text + "'>" + mmss(inp.recording || inp.finishing ? Dictation.elapsedMs / 1000 : 0) + "</font> <font color='" + Theme.muted + "'>/ 15:00</font>"
                         font.pixelSize: 12; font.weight: Font.DemiBold; font.features: { "tnum": 1 }
                         function mmss(s) { s = Math.floor(s); return String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0") }
+                    }
+                    PanelIcon {
+                        iconName: "upload"
+                        tip: qsTr("Recognize an audio file")
+                        enabled: Dictation.state === Dictation.Idle && !AudioFiles.busy
+                        opacity: enabled ? 1 : 0.4
+                        onClicked: panelFiles.open()
                     }
                 }
                 RecBar {
@@ -551,6 +603,12 @@ Window {
         }
     }
     Shortcut { sequences: ["Ctrl+Return", "Ctrl+Enter"]; onActivated: pw.run() }
+    FileDialog {
+        id: panelFiles
+        title: qsTr("Choose an audio file")
+        nameFilters: [qsTr("Audio (*.mp3 *.wav *.m4a *.ogg *.opus *.flac *.webm *.aac)"), qsTr("All files (*)")]
+        onAccepted: AudioFiles.read(selectedFile, "panel")
+    }
 
     // Development screenshots only (VT_PANEL).
     function devState(s) {

@@ -161,7 +161,7 @@ Item {
     }
     Connections {
         target: AudioFiles
-        function onFailed(reason) { fileNotice.show(reason, "", "") }
+        function onFailed(reason) { if (AudioFiles.source !== "panel") fileNotice.show(reason, "", "") }
     }
 
     FileDialog {

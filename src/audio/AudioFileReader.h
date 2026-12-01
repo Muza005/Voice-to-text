@@ -15,6 +15,7 @@ class AudioFileReader : public QObject
 {
     Q_OBJECT
     Q_PROPERTY(bool busy READ busy NOTIFY busyChanged)
+    Q_PROPERTY(QString source READ source NOTIFY busyChanged)
 public:
     static constexpr qint64 kMaxMs = 60LL * 60 * 1000;
 
@@ -22,7 +23,9 @@ public:
     ~AudioFileReader() override;
 
     bool busy() const { return m_dec != nullptr; }
-    Q_INVOKABLE void read(const QUrl &file);
+    // source: who asked ("file" for the main window, "panel" for the edge panel); the text goes back there.
+    Q_INVOKABLE void read(const QUrl &file, const QString &source = QStringLiteral("file"));
+    QString source() const { return m_source; }
     Q_INVOKABLE void cancel();
 
 signals:
@@ -38,4 +41,5 @@ private:
     std::unique_ptr<dsp::Resampler> m_rs;
     QVector<float> m_out;
     QString m_name;
+    QString m_source = QStringLiteral("file");
 };
