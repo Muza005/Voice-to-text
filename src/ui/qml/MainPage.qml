@@ -265,6 +265,53 @@ Item {
                     anchors.fill: parent
                     onDropped: (d) => { if (d.hasUrls && !page.recording && !page.finishing) AudioFiles.read(d.urls[0]) }
                 }
+                // canvas data-ms-drop over the pane: while a file is dragged over it, read and
+                // recognized, and for a moment after
+                Rectangle {
+                    id: dropLayer
+                    z: 5
+                    anchors.fill: parent
+                    radius: 18
+                    color: Theme.dark ? Qt.rgba(15 / 255, 17 / 255, 21 / 255, 0.92) : Qt.rgba(1, 1, 1, 0.94)
+                    readonly property bool reading: AudioFiles.busy && AudioFiles.source === "file"
+                    readonly property bool recognizing: Dictation.state === Dictation.Finishing && Dictation.source === "file"
+                    property bool doneShown: false
+                    readonly property bool shown: drop.containsDrag || reading || recognizing || doneShown
+                    opacity: shown ? 1 : 0
+                    visible: opacity > 0.01
+                    Behavior on opacity { NumberAnimation { duration: 250 } }
+                    property string fileName: ""
+                    Connections {
+                        target: AudioFiles
+                        function onBusyChanged() { if (AudioFiles.busy && AudioFiles.source === "file") { dropLayer.fileName = AudioFiles.name; dropLayer.doneShown = false } }
+                    }
+                    Connections {
+                        target: Dictation
+                        function onFinished(text, source) { if (source === "file") { dropLayer.doneShown = true; doneTimer.restart() } }
+                    }
+                    Timer { id: doneTimer; interval: 2600; onTriggered: dropLayer.doneShown = false }
+                    readonly property var parts: Dictation.chunks
+                    readonly property int total: parts.length
+                    readonly property int doneParts: parts.filter(c => c.state === "done").length
+                    readonly property real durMs: total ? parts[total - 1].endMs : 0
+                    function dur(ms) {
+                        const m = Math.floor(ms / 60000), sec = Math.round(ms / 1000) % 60
+                        return m ? qsTr("%1 min %2 s").arg(m).arg(sec) : qsTr("%1 s").arg(sec)
+                    }
+                    FileDrop {
+                        anchors.fill: parent
+                        hot: drop.containsDrag
+                        phase: dropLayer.doneShown ? "done" : (dropLayer.reading || dropLayer.recognizing) ? "work" : "idle"
+                        progress: dropLayer.reading ? 0.04 : dropLayer.total ? 0.08 + 0.92 * dropLayer.doneParts / dropLayer.total : 0
+                        title: phase === "done" ? qsTr("Done, the text is in the field")
+                             : phase === "work" ? qsTr("Recognizing %1").arg(dropLayer.fileName)
+                             : qsTr("Drop an audio file here")
+                        sub: phase === "done" ? dropLayer.fileName + ", " + dropLayer.dur(Dictation.lastDurationMs)
+                           : phase === "work" ? (dropLayer.reading ? qsTr("Reading the file") : qsTr("Part %1 of %2, %3").arg(Math.min(dropLayer.total, dropLayer.doneParts + 1)).arg(dropLayer.total).arg(dropLayer.dur(dropLayer.durMs)))
+                           : qsTr("MP3, WAV, M4A or OGG, up to 1 hour")
+                        onClicked: fileDialog.open()
+                    }
+                }
 
                 ColumnLayout {
                     anchors.fill: parent

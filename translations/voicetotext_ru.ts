@@ -1128,47 +1128,47 @@
         <translation>Все файлы (*)</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/MainPage.qml" line="283"/>
+        <location filename="../src/ui/qml/MainPage.qml" line="330"/>
         <source>YOUR TEXT</source>
         <translation>ВАШ ТЕКСТ</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/MainPage.qml" line="339"/>
+        <location filename="../src/ui/qml/MainPage.qml" line="386"/>
         <source>Smaller (Ctrl −)</source>
         <translation>Мельче (Ctrl −)</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/MainPage.qml" line="347"/>
+        <location filename="../src/ui/qml/MainPage.qml" line="394"/>
         <source>Larger (Ctrl +)</source>
         <translation>Крупнее (Ctrl +)</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/MainPage.qml" line="636"/>
+        <location filename="../src/ui/qml/MainPage.qml" line="683"/>
         <source>Translating…</source>
         <translation>Перевожу…</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/MainPage.qml" line="636"/>
+        <location filename="../src/ui/qml/MainPage.qml" line="683"/>
         <source>Fixing…</source>
         <translation>Исправляю…</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/MainPage.qml" line="636"/>
+        <location filename="../src/ui/qml/MainPage.qml" line="683"/>
         <source>Paraphrasing…</source>
         <translation>Перефразирую…</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/MainPage.qml" line="637"/>
+        <location filename="../src/ui/qml/MainPage.qml" line="684"/>
         <source>Paraphrase</source>
         <translation>Перефразировать</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/MainPage.qml" line="637"/>
+        <location filename="../src/ui/qml/MainPage.qml" line="684"/>
         <source>Translate</source>
         <translation>Перевести</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/MainPage.qml" line="637"/>
+        <location filename="../src/ui/qml/MainPage.qml" line="684"/>
         <source>Fix</source>
         <translation>Исправить</translation>
     </message>
@@ -1282,43 +1282,83 @@
         <translation>Позже</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/MainPage.qml" line="323"/>
+        <location filename="../src/ui/qml/MainPage.qml" line="299"/>
+        <source>%1 min %2 s</source>
+        <translation>%1 мин %2 с</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/qml/MainPage.qml" line="299"/>
+        <source>%1 s</source>
+        <translation>%1 с</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/qml/MainPage.qml" line="306"/>
+        <source>Done, the text is in the field</source>
+        <translation>Готово, текст в поле</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/qml/MainPage.qml" line="307"/>
+        <source>Recognizing %1</source>
+        <translation>Распознаю %1</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/qml/MainPage.qml" line="308"/>
+        <source>Drop an audio file here</source>
+        <translation>Перетащите аудиофайл сюда</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/qml/MainPage.qml" line="310"/>
+        <source>Reading the file</source>
+        <translation>Читаю файл</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/qml/MainPage.qml" line="310"/>
+        <source>Part %1 of %2, %3</source>
+        <translation>Часть %1 из %2, %3</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/qml/MainPage.qml" line="311"/>
+        <source>MP3, WAV, M4A or OGG, up to 1 hour</source>
+        <translation>MP3, WAV, M4A или OGG, до 1 часа</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/qml/MainPage.qml" line="370"/>
         <source>%1 of %2</source>
         <translation>%1 из %2</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/MainPage.qml" line="398"/>
+        <location filename="../src/ui/qml/MainPage.qml" line="445"/>
         <source>Speak or paste text</source>
         <translation>Говорите или вставьте текст</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/MainPage.qml" line="421"/>
+        <location filename="../src/ui/qml/MainPage.qml" line="468"/>
         <source>Stop recording</source>
         <translation>Остановить запись</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/MainPage.qml" line="421"/>
+        <location filename="../src/ui/qml/MainPage.qml" line="468"/>
         <source>Start recording</source>
         <translation>Начать запись</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/MainPage.qml" line="518"/>
+        <location filename="../src/ui/qml/MainPage.qml" line="565"/>
         <source>Reading the audio file…</source>
         <translation>Читаю аудиофайл…</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/MainPage.qml" line="518"/>
+        <location filename="../src/ui/qml/MainPage.qml" line="565"/>
         <source>Press to dictate</source>
         <translation>Нажмите, чтобы диктовать</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/MainPage.qml" line="539"/>
-        <location filename="../src/ui/qml/MainPage.qml" line="542"/>
+        <location filename="../src/ui/qml/MainPage.qml" line="586"/>
+        <location filename="../src/ui/qml/MainPage.qml" line="589"/>
         <source>Upload an audio file</source>
         <translation>Загрузить аудиофайл</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/MainPage.qml" line="674"/>
+        <location filename="../src/ui/qml/MainPage.qml" line="721"/>
         <source>Copied</source>
         <translation>Скопировано</translation>
     </message>
@@ -1460,7 +1500,7 @@
 %1</translation>
     </message>
     <message>
-        <location filename="../src/app/main.cpp" line="351"/>
+        <location filename="../src/app/main.cpp" line="354"/>
         <source>No OpenAI key</source>
         <translation>Нет ключа OpenAI</translation>
     </message>
@@ -2060,42 +2100,37 @@
         <translation>Сохранить копию…</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/SettingsPage.qml" line="525"/>
-        <source>Drop a .json file here or click</source>
-        <translation>Перетащите файл .json сюда или нажмите</translation>
-    </message>
-    <message>
-        <location filename="../src/ui/qml/SettingsPage.qml" line="600"/>
+        <location filename="../src/ui/qml/SettingsPage.qml" line="605"/>
         <source>What is new</source>
         <translation>Что нового</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/SettingsPage.qml" line="611"/>
+        <location filename="../src/ui/qml/SettingsPage.qml" line="616"/>
         <source>Check for updates by itself</source>
         <translation>Проверять обновления сами</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/SettingsPage.qml" line="612"/>
+        <location filename="../src/ui/qml/SettingsPage.qml" line="617"/>
         <source>At start and every 3 hours while the program runs</source>
         <translation>При запуске и каждые 3 часа, пока программа работает</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/SettingsPage.qml" line="620"/>
+        <location filename="../src/ui/qml/SettingsPage.qml" line="625"/>
         <source>Return to an earlier version</source>
         <translation>Вернуться к прошлой версии</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/SettingsPage.qml" line="629"/>
+        <location filename="../src/ui/qml/SettingsPage.qml" line="634"/>
         <source>Choose</source>
         <translation>Выбрать</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/SettingsPage.qml" line="641"/>
+        <location filename="../src/ui/qml/SettingsPage.qml" line="646"/>
         <source>Last check today at %1.</source>
         <translation>Последняя проверка сегодня в %1.</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/SettingsPage.qml" line="642"/>
+        <location filename="../src/ui/qml/SettingsPage.qml" line="647"/>
         <source>Last check %1 at %2.</source>
         <translation>Последняя проверка %1 в %2.</translation>
     </message>
@@ -2105,23 +2140,18 @@
         <translation>Один файл JSON: записи, версии, теги, избранное и архив.</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/SettingsPage.qml" line="524"/>
-        <source>Restore from a file</source>
-        <translation>Восстановить из файла</translation>
-    </message>
-    <message>
-        <location filename="../src/ui/qml/SettingsPage.qml" line="543"/>
-        <location filename="../src/ui/qml/SettingsPage.qml" line="553"/>
+        <location filename="../src/ui/qml/SettingsPage.qml" line="548"/>
+        <location filename="../src/ui/qml/SettingsPage.qml" line="558"/>
         <source>Backup (*.json)</source>
         <translation>Резервная копия (*.json)</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/SettingsPage.qml" line="548"/>
+        <location filename="../src/ui/qml/SettingsPage.qml" line="553"/>
         <source>Saved.</source>
         <translation>Сохранено.</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/SettingsPage.qml" line="648"/>
+        <location filename="../src/ui/qml/SettingsPage.qml" line="653"/>
         <source>Restored. The previous history was saved as a file next to the program data.</source>
         <translation>Восстановлено. Прежняя история сохранена файлом в папке программы.</translation>
     </message>
@@ -2156,27 +2186,52 @@
         <translation>OpenAI ответил ошибкой. Попробуйте позже.</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/SettingsPage.qml" line="572"/>
+        <location filename="../src/ui/qml/SettingsPage.qml" line="530"/>
+        <source>History restored</source>
+        <translation>История восстановлена</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/qml/SettingsPage.qml" line="530"/>
+        <source>Restoring</source>
+        <translation>Восстанавливаю</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/qml/SettingsPage.qml" line="530"/>
+        <source>Restore from a copy</source>
+        <translation>Восстановить из копии</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/qml/SettingsPage.qml" line="531"/>
+        <source>The current history is saved separately</source>
+        <translation>Текущая история сохранена отдельно</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/qml/SettingsPage.qml" line="531"/>
+        <source>Drop a .json file here</source>
+        <translation>Перетащите файл .json сюда</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/qml/SettingsPage.qml" line="577"/>
         <source>Checking GitHub…</source>
         <translation>Проверяю GitHub…</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/SettingsPage.qml" line="574"/>
+        <location filename="../src/ui/qml/SettingsPage.qml" line="579"/>
         <source>Not checked yet.</source>
         <translation>Ещё не проверялось.</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/SettingsPage.qml" line="575"/>
+        <location filename="../src/ui/qml/SettingsPage.qml" line="580"/>
         <source>Version %1 is available.</source>
         <translation>Доступна версия %1.</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/SettingsPage.qml" line="575"/>
+        <location filename="../src/ui/qml/SettingsPage.qml" line="580"/>
         <source>No new versions.</source>
         <translation>Новых версий нет.</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/SettingsPage.qml" line="600"/>
+        <location filename="../src/ui/qml/SettingsPage.qml" line="605"/>
         <source>Check now</source>
         <translation>Проверить сейчас</translation>
     </message>
@@ -2184,18 +2239,18 @@
 <context>
     <name>SideNav</name>
     <message>
-        <location filename="../src/ui/qml/SideNav.qml" line="49"/>
+        <location filename="../src/ui/qml/SideNav.qml" line="52"/>
         <source>Back to the editor</source>
         <translation>Назад к редактору</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/SideNav.qml" line="137"/>
-        <location filename="../src/ui/qml/SideNav.qml" line="147"/>
+        <location filename="../src/ui/qml/SideNav.qml" line="143"/>
+        <location filename="../src/ui/qml/SideNav.qml" line="153"/>
         <source>Collapse the panel</source>
         <translation>Свернуть панель</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/SideNav.qml" line="137"/>
+        <location filename="../src/ui/qml/SideNav.qml" line="143"/>
         <source>Expand the panel</source>
         <translation>Развернуть панель</translation>
     </message>
@@ -2475,12 +2530,12 @@
         <translation>Примерная сумма</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/UsageCard.qml" line="124"/>
+        <location filename="../src/ui/qml/UsageCard.qml" line="229"/>
         <source>By day</source>
         <translation>По дням</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/UsageCard.qml" line="172"/>
+        <location filename="../src/ui/qml/UsageCard.qml" line="277"/>
         <source>The program counts by itself from OpenAI answers and model prices, so the sum is approximate; the exact one is in your OpenAI account. There are no limits, this is only statistics.</source>
         <translation>Программа считает сама по ответам OpenAI и ценам моделей, поэтому сумма примерная, точная видна в кабинете OpenAI. Ограничений нет, это только статистика.</translation>
     </message>

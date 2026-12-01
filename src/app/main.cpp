@@ -325,6 +325,9 @@ Window {
                         }
                 });
             }
+        // VT_FILE=path: read and recognize an audio file as if it was dropped on the window.
+        if (qEnvironmentVariableIsSet("VT_FILE"))
+            QTimer::singleShot(800, &audioFiles, [&audioFiles] { audioFiles.read(QUrl::fromLocalFile(qEnvironmentVariable("VT_FILE"))); });
         // VT_OPEN_DROPDOWN=n: open the n-th visible drop-down list of the page (0 = first).
         if (qEnvironmentVariableIsSet("VT_OPEN_DROPDOWN"))
             QTimer::singleShot(900, window, [window] {

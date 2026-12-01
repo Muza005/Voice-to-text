@@ -490,41 +490,46 @@ Item {
                     Text { text: qsTr("History backup"); color: Theme.text; font.pixelSize: 15; font.weight: Font.DemiBold }
                     Text { text: qsTr("One JSON file with records, versions, tags, favourites and the archive."); color: Theme.muted; font.pixelSize: 13 }
                     PrimaryButton { implicitHeight: 44; text: qsTr("Save a copy…"); onClicked: exportDialog.open() }
-                    // Drop zone for restoring (canvas: a card on a darker field).
+                    // Drop zone for restoring (canvas data-ms-drop on the page colour, 240 px)
                     Rectangle {
+                        id: restoreBox
                         Layout.fillWidth: true
                         implicitHeight: 240
-                        radius: 12
+                        radius: 16
                         color: Theme.bg
-                        border.color: drop.containsDrag ? Theme.accentText : "transparent"
+                        property string phase: "idle"
+                        property string fileName: ""
                         DropArea {
                             id: drop
                             anchors.fill: parent
-                            onDropped: (d) => { if (d.hasUrls) page.restore(d.urls[0]) }
+                            onDropped: (d) => { if (d.hasUrls) restoreBox.start(d.urls[0]) }
                         }
-                        AbstractButton {
-                            id: dropCard
-                            anchors.centerIn: parent
-                            width: 296; height: 216
-                            hoverEnabled: true
+                        // the restore itself is quick: the "work" phase shows for a moment, as on the canvas
+                        function start(url) {
+                            fileName = decodeURIComponent(url.toString().split("/").pop())
+                            phase = "work"
+                            pending = url
+                            workT.restart()
+                        }
+                        property url pending
+                        Timer { id: workT; interval: 700; onTriggered: {
+                            const err = History.restoreUrl(restoreBox.pending)
+                            backupNote.bad = err.length > 0
+                            backupNote.text = err
+                            if (err) { restoreBox.phase = "idle"; return }
+                            restoreBox.phase = "done"
+                            doneT.restart()
+                        } }
+                        Timer { id: doneT; interval: 2600; onTriggered: restoreBox.phase = "idle" }
+                        FileDrop {
+                            anchors.fill: parent
+                            surface: Theme.surface2
+                            hot: drop.containsDrag
+                            phase: restoreBox.phase
+                            progress: restoreBox.phase === "work" ? 0.6 : 1
+                            title: phase === "done" ? qsTr("History restored") : phase === "work" ? qsTr("Restoring") + " " + restoreBox.fileName : qsTr("Restore from a copy")
+                            sub: phase === "done" ? restoreBox.fileName : phase === "work" ? qsTr("The current history is saved separately") : qsTr("Drop a .json file here")
                             onClicked: importDialog.open()
-                            scale: drop.containsDrag ? 1.03 : 1
-                            Behavior on scale { NumberAnimation { duration: 300; easing.type: Easing.OutBack } }
-                            background: Rectangle { radius: 24; color: dropCard.hovered || drop.containsDrag ? Theme.surface3 : Theme.surface2 }
-                            contentItem: ColumnLayout {
-                                spacing: 6
-                                Item { Layout.fillHeight: true }
-                                Rectangle {
-                                    Layout.alignment: Qt.AlignHCenter
-                                    Layout.bottomMargin: 18
-                                    width: 72; height: 72; radius: 36
-                                    color: Theme.dark ? "#2a2f38" : "#e4e1da"
-                                    Icon { anchors.centerIn: parent; name: "arrow-left"; rotation: 90; size: 22; color: Theme.text }
-                                }
-                                Text { Layout.alignment: Qt.AlignHCenter; text: qsTr("Restore from a file"); color: Theme.text; font.pixelSize: 15; font.weight: Font.DemiBold }
-                                Text { Layout.alignment: Qt.AlignHCenter; text: qsTr("Drop a .json file here or click"); color: Theme.muted; font.pixelSize: 12 }
-                                Item { Layout.fillHeight: true }
-                            }
                         }
                     }
                     Text {
@@ -551,7 +556,7 @@ Item {
                     FileDialog {
                         id: importDialog
                         nameFilters: [qsTr("Backup (*.json)")]
-                        onAccepted: page.restore(selectedFile)
+                        onAccepted: restoreBox.start(selectedFile)
                     }
                 }
 

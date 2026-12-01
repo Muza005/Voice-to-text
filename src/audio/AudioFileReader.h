@@ -16,6 +16,7 @@ class AudioFileReader : public QObject
     Q_OBJECT
     Q_PROPERTY(bool busy READ busy NOTIFY busyChanged)
     Q_PROPERTY(QString source READ source NOTIFY busyChanged)
+    Q_PROPERTY(QString name READ name NOTIFY busyChanged)
 public:
     static constexpr qint64 kMaxMs = 60LL * 60 * 1000;
 
@@ -26,6 +27,7 @@ public:
     // source: who asked ("file" for the main window, "panel" for the edge panel); the text goes back there.
     Q_INVOKABLE void read(const QUrl &file, const QString &source = QStringLiteral("file"));
     QString source() const { return m_source; }
+    QString name() const { return m_name; }
     Q_INVOKABLE void cancel();
 
 signals:
