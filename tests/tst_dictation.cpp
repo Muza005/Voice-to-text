@@ -183,7 +183,7 @@ private slots:
         QSignalSpy stopped(&r.d, &Dictation::stopped);
         QVERIFY(r.d.start());
         for (int i = 0; i < 15 * 60 + 5; ++i)
-            r.input->speak(1000, 0.01f);
+            r.input->speak(1000, 0.05f); // loud enough to count as speech, so parts are sent and the session stays open
         QCOMPARE(stopped.size(), 1);
         QCOMPARE(r.d.elapsedMs(), Dictation::kLimitMs);
         // Every part stays within the set length plus the search window, and together they are 15:00.
