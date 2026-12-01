@@ -1,70 +1,149 @@
 import QtQuick
 import QtQuick.Controls.Basic
-import QtQuick.Layouts
 import VoiceToText.Core
 
-// Press and hold for 1.2 s, no confirmation dialog (SPEC 6). The fill grows while held and runs
-// back on release; a short tap only nudges the label with a hint.
+// Hold Button of the canvas (motion kit data-ms-hold), press and hold 1.2 s, no dialog (SPEC 6):
+// - pressed, the button shrinks to 0.96 (520/20) and fills from the left at a steady pace;
+//   the part under the fill shows the label in the "on" colour;
+// - let go early: the fill runs back (260/14) and the button shakes (700/9), harder the further it got;
+// - held through: it folds into a circle (320/20), turns the accent colour, the label blurs away
+//   and a tick draws itself; 0.62 s later the action runs, at 1.7 s the button comes back (256/20).
 AbstractButton {
     id: hb
     property string label
     property string iconName
     property color fillColor: "#dc2626"
+    property color onColor: "white"
     property color tone: Theme.text
+    property color bg: "transparent"
     property color borderColor: Theme.border
     property int holdMs: 1200
     signal activated()
 
     implicitHeight: 40
-    implicitWidth: row.implicitWidth + 36
+    // The full width (canvas: a fixed width per button); layouts follow the width spring.
+    property real fullWidth: row.implicitWidth + 40
+    implicitWidth: wS.value
     hoverEnabled: true
-    property real progress: 0
-    property bool fired: false
-    property bool hint: false
+    focusPolicy: Qt.StrongFocus
+    Accessible.name: label + ". " + qsTr("Press and hold")
 
-    NumberAnimation on progress {
-        id: fillUp
-        running: false
-        to: 1
-        duration: hb.holdMs * (1 - hb.progress)
-        onFinished: if (hb.pressed && !hb.fired) { hb.fired = true; hb.activated() }
-    }
-    NumberAnimation on progress { id: fillDown; running: false; to: 0; duration: 250; easing.type: Easing.OutCubic }
+    property string mode: "idle"       // idle, holding, done
+    property real p: 0                  // fill 0…1
+    Spring { id: pS; stiffness: 260; damping: 14; to: 0 }
+    Spring { id: wS; stiffness: 320; damping: 20; to: hb.mode === "done" ? hb.height : hb.fullWidth }
+    Spring { id: scS; stiffness: 520; damping: 20; to: hb.mode === "holding" ? 0.96 : 1; value: 1 }
+    Spring { id: shake; stiffness: 700; damping: 9; to: 0 }
+    readonly property real fill: mode === "holding" ? p : Math.max(0, pS.value)
 
-    onPressed: { fired = false; fillDown.stop(); fillUp.duration = holdMs * (1 - progress); fillUp.start() }
-    onReleased: {
-        fillUp.stop()
-        if (!fired && progress < 0.25) { hint = true; hintTimer.restart() }
-        fillDown.start()
+    scale: scS.value
+    transform: Translate { x: shake.value }
+
+    FrameAnimation {
+        running: hb.mode === "holding"
+        onTriggered: {
+            hb.p = Math.min(1, hb.p + frameTime * 1000 / hb.holdMs)
+            if (hb.p >= 1) hb.complete()
+        }
     }
-    onCanceled: { fillUp.stop(); fillDown.start() }
-    Timer { id: hintTimer; interval: 1600; onTriggered: hb.hint = false }
+    function start() {
+        if (mode !== "idle" || !enabled) return
+        p = Math.max(0, pS.value)
+        mode = "holding"
+    }
+    function stop() {
+        if (mode !== "holding") return
+        mode = "idle"
+        if (p < 1) {
+            pS.stiffness = 260; pS.damping = 14
+            pS.jump(p); pS.to = 0
+            shake.kick(shake.velocity + 260 * Math.min(1, p * 2 + 0.3))
+        }
+    }
+    function complete() {
+        mode = "done"
+        pS.jump(0); p = 0
+        wS.stiffness = 320; wS.damping = 20
+        scS.kick(2.5)
+        doneAt.restart()
+        backAt.restart()
+    }
+    Timer { id: doneAt; interval: 620; onTriggered: hb.activated() }
+    Timer { id: backAt; interval: 1700; onTriggered: { wS.stiffness = 256; wS.damping = 20; hb.mode = "idle" } }
+
+    onPressed: start()
+    onReleased: stop()
+    onCanceled: stop()
+    Keys.onPressed: (e) => { if ((e.key === Qt.Key_Space || e.key === Qt.Key_Return || e.key === Qt.Key_Enter) && !e.isAutoRepeat) { e.accepted = true; start() } }
+    Keys.onReleased: (e) => { if (e.key === Qt.Key_Space || e.key === Qt.Key_Return || e.key === Qt.Key_Enter) { e.accepted = true; stop() } }
 
     background: Rectangle {
         radius: height / 2
-        color: hb.hovered ? Qt.alpha(hb.fillColor, 0.10) : "transparent"
-        border.color: hb.borderColor
+        color: hb.mode === "done" ? Theme.accent : hb.bg
+        border.color: hb.mode === "done" ? Theme.accent : hb.borderColor
+        border.width: 1
         clip: true
+        // the fill
         Rectangle {
-            width: parent.width * hb.progress
+            width: parent.width * hb.fill
             height: parent.height
             radius: parent.radius
             color: hb.fillColor
-            opacity: 0.85
+            visible: hb.mode !== "done" && width > 0.5
         }
     }
     contentItem: Item {
-        RowLayout {
-            id: row
-            anchors.centerIn: parent
-            spacing: 8
-            Icon { name: hb.iconName; size: 16; color: hb.progress > 0.5 ? "white" : hb.tone; visible: hb.iconName.length > 0 }
-            Text {
-                text: hb.hint ? qsTr("Hold to confirm") : hb.label
-                color: hb.progress > 0.5 ? "white" : hb.tone
-                font.pixelSize: 14; font.weight: Font.DemiBold
+        clip: true
+        // the label, and over the filled part the same label in the "on" colour
+        Item {
+            anchors.fill: parent
+            opacity: hb.mode === "done" ? 0 : 1
+            Behavior on opacity { NumberAnimation { duration: 200 } }
+            Row {
+                id: row
+                anchors.centerIn: parent
+                spacing: 8
+                Icon { name: hb.iconName; size: 16; color: hb.tone; visible: hb.iconName.length > 0; anchors.verticalCenter: parent.verticalCenter }
+                Text { text: hb.label; color: hb.tone; font.pixelSize: 14; font.weight: Font.DemiBold; anchors.verticalCenter: parent.verticalCenter }
+            }
+            Item {
+                width: parent.width * hb.fill
+                height: parent.height
+                clip: true
+                Row {
+                    x: row.x; y: row.y
+                    spacing: 8
+                    Icon { name: hb.iconName; size: 16; color: hb.onColor; visible: hb.iconName.length > 0; anchors.verticalCenter: parent.verticalCenter }
+                    Text { text: hb.label; color: hb.onColor; font.pixelSize: 14; font.weight: Font.DemiBold; anchors.verticalCenter: parent.verticalCenter }
+                }
             }
         }
+        // the tick: appears at 0.12 s, draws in 0.45 s from 0.16 s (cubic-bezier .65 0 .35 1)
+        DrawCheck {
+            id: tick
+            anchors.centerIn: parent
+            width: 22; height: 22
+            color: "white"
+            lineWidth: 2.6
+            opacity: 0
+            progress: 0
+            states: State {
+                when: hb.mode === "done"
+                PropertyChanges { tick.opacity: 1; tick.progress: 1 }
+            }
+            transitions: [
+                Transition {
+                    to: "*"; from: ""
+                    SequentialAnimation {
+                        PauseAnimation { duration: 120 }
+                        NumberAnimation { target: tick; property: "opacity"; duration: 100 }
+                    }
+                    SequentialAnimation {
+                        PauseAnimation { duration: 160 }
+                        NumberAnimation { target: tick; property: "progress"; duration: 450; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.65, 0, 0.35, 1, 1, 1] }
+                    }
+                }
+            ]
+        }
     }
-    Accessible.name: label + ". " + qsTr("Press and hold")
 }

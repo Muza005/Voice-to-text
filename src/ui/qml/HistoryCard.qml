@@ -5,7 +5,7 @@ import VoiceToText.Core
 
 // One record in the history list (canvas card): chevron for versions, tags, source with length,
 // time, number of versions, two lines of text, heart, copy and the ⋯ menu. In the archive it shows
-// the record (grey when only a version was deleted) with Restore and Delete for good, both held.
+// the record (grey when only a version was deleted), its deleted versions and two held buttons.
 Rectangle {
     id: card
     required property var model
@@ -26,7 +26,7 @@ Rectangle {
     color: Theme.surface
     // Pinned records carry an accent outline (canvas).
     border.color: model.pinned && !archiveTab ? Theme.accent : hover.hovered ? Theme.border2 : Theme.border
-    implicitHeight: col.implicitHeight
+    implicitHeight: archiveTab ? arch.implicitHeight : col.implicitHeight
     HoverHandler { id: hover }
 
     readonly property var k: page.kinds[model.source] || page.kinds.text
@@ -36,6 +36,7 @@ Rectangle {
         id: col
         width: parent.width
         spacing: 0
+        visible: !card.archiveTab
 
         // ---------- record row
         RowLayout {
@@ -311,25 +312,111 @@ Rectangle {
             }
         }
 
-        // ---------- archive actions
+    }
+
+    // ---------- the archive (canvas History, Архив): one line for the record, a line for each
+    // deleted version hanging from it, how long until they go, and two held buttons.
+    function daysLeft(at) {
+        if (Settings.archiveDays <= 0 || !at) return -1
+        return Math.max(0, Settings.archiveDays - Math.floor((Date.now() - new Date(at)) / 86400000))
+    }
+    component WarnPill: Rectangle {
+        property int days: -1
+        visible: days >= 0
+        // the last days in red, as on the canvas
+        readonly property bool soon: days <= 3
+        radius: height / 2
+        implicitHeight: wt.implicitHeight + 8
+        implicitWidth: wt.implicitWidth + 20
+        color: soon ? (Theme.dark ? "#5a2a2a" : "#fde2e2") : (Theme.dark ? "#2a2f38" : "#ebe9e3")
+        Text { id: wt; anchors.centerIn: parent; text: qsTr("Deleted in %1 d.").arg(parent.days); color: parent.soon ? (Theme.dark ? "#f2a3a3" : "#b91c1c") : Theme.text2; font.pixelSize: 12; font.weight: Font.DemiBold }
+    }
+    ColumnLayout {
+        id: arch
+        visible: card.archiveTab
+        width: parent.width
+        spacing: 0
         RowLayout {
-            visible: card.archiveTab
+            Layout.fillWidth: true
+            Layout.margins: 16
+            Layout.topMargin: 14
+            Layout.bottomMargin: 14
+            spacing: 12
+            opacity: card.greyParent ? 0.45 : 1
+            Rectangle {
+                radius: height / 2
+                implicitHeight: kindT.implicitHeight + 6
+                implicitWidth: kindT.implicitWidth + 18
+                color: Theme.dark ? "#2a2f38" : "#ebe9e3"
+                Text { id: kindT; anchors.centerIn: parent; text: card.k.label; color: Theme.text2; font.pixelSize: 12; font.weight: Font.DemiBold }
+            }
+            Text {
+                Layout.fillWidth: true
+                text: card.model.text.replace(/\s+/g, " ")
+                color: Theme.text; font.pixelSize: 15
+                elide: Text.ElideRight
+                MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: card.page.openDetail(card.rid, null) }
+            }
+            WarnPill { visible: card.model.archived && days >= 0; days: card.daysLeft(card.model.archivedAt) }
+            Text { visible: card.greyParent; text: qsTr("stays in the history"); color: Theme.muted; font.pixelSize: 12 }
+        }
+        Repeater {
+            model: card.archiveTab ? card.vers.filter(v => v.archived || card.model.archived) : []
+            Rectangle {
+                id: av
+                required property var modelData
+                readonly property var kk: card.page.kinds[modelData.kind] || card.page.kinds.edit
+                Layout.fillWidth: true
+                Layout.leftMargin: 44
+                Layout.rightMargin: 16
+                Layout.bottomMargin: 14
+                implicitHeight: avRow.implicitHeight + 24
+                radius: 12
+                color: Theme.surface2
+                // the hook from the record above (canvas: 14×32, left and bottom borders, rounded corner)
+                Item {
+                    x: -22; y: -10; width: 14; height: 32
+                    clip: true
+                    Rectangle { x: 0; y: -10; width: 30; height: 42; radius: 8; color: "transparent"; border.width: 1.5; border.color: Theme.border2 }
+                }
+                RowLayout {
+                    id: avRow
+                    anchors.left: parent.left; anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
+                    anchors.leftMargin: 14; anchors.rightMargin: 14
+                    spacing: 12
+                    Rectangle {
+                        radius: height / 2
+                        implicitHeight: akt.implicitHeight + 6
+                        implicitWidth: akt.implicitWidth + 18
+                        color: av.kk.bg
+                        Text {
+                            id: akt
+                            anchors.centerIn: parent
+                            text: av.kk.label + (av.modelData.kind === "translate" ? " " + card.page.note(av.modelData) : "")
+                            color: av.kk.fg; font.pixelSize: 12; font.weight: Font.DemiBold
+                        }
+                    }
+                    Text {
+                        Layout.fillWidth: true
+                        text: av.modelData.text.replace(/\s+/g, " ")
+                        color: Theme.text; font.pixelSize: 14
+                        elide: Text.ElideRight
+                        MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: card.page.openDetail(card.rid, av.modelData) }
+                    }
+                    WarnPill { days: card.daysLeft(av.modelData.archivedAt || card.model.archivedAt) }
+                }
+            }
+        }
+        RowLayout {
             Layout.fillWidth: true
             Layout.leftMargin: 16
             Layout.rightMargin: 16
             Layout.bottomMargin: 14
             spacing: 8
-            Text {
-                Layout.fillWidth: true
-                text: {
-                    if (Settings.archiveDays <= 0 || !card.model.archivedAt) return ""
-                    const left = Math.max(0, Settings.archiveDays - Math.floor((Date.now() - new Date(card.model.archivedAt)) / 86400000))
-                    return qsTr("Will be deleted in %n day(s)", "", left)
-                }
-                color: Theme.warning; font.pixelSize: 12; font.weight: Font.DemiBold
-            }
+            Item { Layout.fillWidth: true }
             HoldButton {
-                label: card.model.archived ? qsTr("Restore the record") : qsTr("Restore the version")
+                fullWidth: 262
+                label: qsTr("Hold to restore")
                 iconName: "rotate-ccw"
                 fillColor: Theme.accent
                 onActivated: {
@@ -338,10 +425,13 @@ Rectangle {
                 }
             }
             HoldButton {
-                label: qsTr("Delete for good")
+                fullWidth: 262
+                label: qsTr("Hold to delete")
                 iconName: "delete"
-                tone: Theme.danger
-                borderColor: Qt.alpha(Theme.danger, 0.5)
+                // canvas: transparent, a dark red border and pale red words, red fill
+                tone: Theme.dark ? "#f2a3a3" : "#b91c1c"
+                borderColor: Theme.dark ? "#5a2a2a" : "#f3c4c4"
+                fillColor: "#dc2626"
                 onActivated: {
                     if (card.model.archived) History.deleteRecord(card.rid)
                     else for (const v of card.vers) if (v.archived) History.deleteVersion(v.id)

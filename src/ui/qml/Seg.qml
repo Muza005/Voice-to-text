@@ -18,6 +18,12 @@ Rectangle {
     property int fontWeight: Font.DemiBold
     property bool outline: false     // selected tab as a tinted outline (paraphrase strength) instead of a fill
     property int pillRadius: tabHeight >= 36 ? 9 : 7
+    // Two kinds on the canvas: the tab pill (data-ms-tabs, edges on two springs that stretch it
+    // toward the new tab) and the segmented control (data-ms-seg: one 300/20 spring, the pill
+    // squashes with its speed). squash: true is the second.
+    property bool squash: false
+    // Tab pill springs: the leading edge, then the trailing one (canvas data-springs).
+    property var springs: [620, 40, 170, 19]
     signal picked(var value)
 
     readonly property int index: {
@@ -33,15 +39,18 @@ Rectangle {
 
     Spring { id: a }
     Spring { id: b }
+    Spring { id: sx; stiffness: 300; damping: 20 }
     property int cur: -1
+    property real segW: 0
 
     function place(snap) {
         const btn = rep.itemAt(index)
         if (!btn) return
         const left = btn.x, right = btn.x + btn.width
-        if (snap || cur < 0) { a.to = left; b.to = right; a.jump(left); b.jump(right) }
-        else if (index > cur) { b.stiffness = 620; b.damping = 40; a.stiffness = 170; a.damping = 19; a.to = left; b.to = right }
-        else { a.stiffness = 620; a.damping = 40; b.stiffness = 170; b.damping = 19; a.to = left; b.to = right }
+        segW = btn.width
+        if (snap || cur < 0) { a.to = left; b.to = right; a.jump(left); b.jump(right); sx.to = left; sx.jump(left) }
+        else if (index > cur) { b.stiffness = springs[0]; b.damping = springs[1]; a.stiffness = springs[2]; a.damping = springs[3]; a.to = left; b.to = right; sx.to = left }
+        else { a.stiffness = springs[0]; a.damping = springs[1]; b.stiffness = springs[2]; b.damping = springs[3]; a.to = left; b.to = right; sx.to = left }
         cur = index
     }
     onIndexChanged: place(false)
@@ -50,10 +59,12 @@ Rectangle {
 
     Rectangle {
         visible: root.index >= 0
-        x: root.pad + a.value
+        readonly property real sp: root.squash ? Math.min(0.22, Math.abs(sx.velocity) / 1400) : 0
+        x: root.pad + (root.squash ? sx.value : a.value)
         y: root.pad
-        width: Math.max(0, b.value - a.value)
+        width: root.squash ? root.segW : Math.max(0, b.value - a.value)
         height: root.tabHeight
+        transform: Scale { origin.x: 0; origin.y: root.tabHeight / 2; xScale: 1 + parent.sp; yScale: 1 - parent.sp * 0.5 }
         radius: root.pillRadius
         color: root.outline ? Theme.tint : Theme.accent
         border.width: root.outline ? 1 : 0

@@ -75,6 +75,7 @@ Item {
                         label: qsTr("Theme")
                         Seg {
                             tabHeight: 36; sidePad: 14; gap: 4; fontSize: 14
+                            squash: true
                             model: [{ label: qsTr("Light"), value: "light" }, { label: qsTr("Dark"), value: "dark" }, { label: qsTr("System"), value: "system" }]
                             value: Settings.theme
                             onPicked: (v) => Settings.theme = v
@@ -272,6 +273,7 @@ Item {
                                 Text { text: qsTr("Write Uzbek in"); color: Theme.text; font.pixelSize: 14 }
                                 Seg {
                                     tabHeight: 28; sidePad: 12; fontSize: 13
+                                    squash: true
                                     model: [{ label: "Lotin", value: "latin" }, { label: "Кирилл", value: "cyrillic" }]
                                     value: Settings.uzScript
                                     onPicked: (v) => Settings.uzScript = v

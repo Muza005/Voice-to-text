@@ -50,6 +50,7 @@ qt_add_executable(voicetotext WIN32
     app/LayerShell.h
     app/EdgeWatch.cpp app/EdgeWatch.h
     app/EdgeController.cpp app/EdgeController.h
+    app/AnimIcon.cpp app/AnimIcon.h
 )
 target_compile_definitions(voicetotext PRIVATE VT_VERSION="${PROJECT_VERSION}")
 target_link_libraries(voicetotext PRIVATE vtcore
@@ -66,6 +67,7 @@ qt_add_resources(voicetotext assets
         ${CMAKE_SOURCE_DIR}/resources/fonts/Onest.ttf
         ${CMAKE_SOURCE_DIR}/resources/sounds/start.wav
         ${CMAKE_SOURCE_DIR}/resources/sounds/stop.wav
+        ${CMAKE_SOURCE_DIR}/resources/motion/icons.json
 )
 foreach(icon IN LISTS vt_icons)
     list(APPEND vt_icon_files ${CMAKE_SOURCE_DIR}/resources/${icon})
@@ -111,6 +113,9 @@ qt_add_qml_module(voicetotext
         ui/qml/EdgePanel.qml
         ui/qml/EdgeSettings.qml
         ui/qml/UpdateDialog.qml
+        ui/qml/DrawCheck.qml
+        ui/qml/CopyGlyph.qml
+        ui/qml/WaveText.qml
 )
 
 qt_add_translations(voicetotext

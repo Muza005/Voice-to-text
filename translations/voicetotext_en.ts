@@ -2,20 +2,9 @@
 <!DOCTYPE TS>
 <TS version="2.1" language="en" sourcelanguage="en">
 <context>
-    <name>HistoryCard</name>
-    <message numerus="yes">
-        <location filename="../src/ui/qml/HistoryCard.qml" line="327"/>
-        <source>Will be deleted in %n day(s)</source>
-        <translation>
-            <numerusform>Will be deleted in %n day</numerusform>
-            <numerusform>Will be deleted in %n days</numerusform>
-        </translation>
-    </message>
-</context>
-<context>
     <name>HistoryPage</name>
     <message numerus="yes">
-        <location filename="../src/ui/qml/HistoryPage.qml" line="337"/>
+        <location filename="../src/ui/qml/HistoryPage.qml" line="339"/>
         <source>Records are deleted by themselves after %n day(s), the term is set in Settings.</source>
         <translation>
             <numerusform>Records are deleted by themselves after %n day, the term is set in Settings.</numerusform>

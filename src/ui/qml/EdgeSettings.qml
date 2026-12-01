@@ -81,6 +81,7 @@ ColumnLayout {
             Seg {
                 visible: es.corner
                 tabHeight: 36; sidePad: 14; fontSize: 13
+                squash: true
                 model: [
                     { label: Settings.edgeSide.endsWith("r") ? qsTr("From the right edge") : qsTr("From the left edge"), value: "side" },
                     { label: Settings.edgeSide.startsWith("t") ? qsTr("From the top") : qsTr("From the bottom"), value: "end" }

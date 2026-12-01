@@ -320,7 +320,12 @@ Window {
         Accessible.name: tip
         ToolTip.visible: hovered && tip.length > 0; ToolTip.delay: 600; ToolTip.text: tip
         background: Rectangle { radius: 8; color: pi.hovered || pi.active ? Theme.tint : "transparent" }
-        contentItem: Item { Icon { anchors.centerIn: parent; name: pi.iconName; size: 16; color: pi.hovered || pi.active ? Theme.accentText : Theme.muted } }
+        // "copy" is the canvas copy button: the icon turns into a tick while copyOn.
+        property bool copyOn: false
+        contentItem: Item {
+            Icon { anchors.centerIn: parent; visible: pi.iconName !== "copy"; name: pi.iconName; size: 16; color: pi.hovered || pi.active ? Theme.accentText : Theme.muted }
+            CopyGlyph { anchors.centerIn: parent; visible: pi.iconName === "copy"; size: 16; on: pi.copyOn; color: pi.hovered ? Theme.accentText : Theme.muted }
+        }
     }
 
     // ---------------------------------------------------------------- modes
@@ -337,6 +342,14 @@ Window {
         readonly property int index: modes.findIndex(m => m.id === Settings.mode)
         readonly property real tabW: (width - 6 - 4) / 3
         // Pill edges on springs (canvas data-springs 700 44 / 460 36).
+        // The leading edge on 700/44, the trailing one on 460/36: the pill stretches toward the tab.
+        property int prev: index
+        onIndexChanged: {
+            const fwd = index > prev
+            pa.stiffness = fwd ? 460 : 700; pa.damping = fwd ? 36 : 44
+            pb.stiffness = fwd ? 700 : 460; pb.damping = fwd ? 44 : 36
+            prev = index
+        }
         Spring { id: pa; stiffness: 700; damping: 44; to: 3 + pm.index * (pm.tabW + 2) }
         Spring { id: pb; stiffness: 460; damping: 36; to: 3 + pm.index * (pm.tabW + 2) + pm.tabW }
         Rectangle { x: pa.value; y: 3; width: Math.max(0, pb.value - pa.value); height: pm.height - 6; radius: 8; color: Theme.accent }
@@ -507,7 +520,8 @@ Window {
                     implicitWidth: 24; implicitHeight: 24
                     enabled: pw.text.length > 0
                     opacity: enabled ? 1 : 0.4
-                    iconName: done ? "check" : "copy"
+                    iconName: "copy"
+                    copyOn: done
                     tip: qsTr("Copy the text")
                     onClicked: { App.copy(pw.text); done = true; inCopyT.restart() }
                     Timer { id: inCopyT; interval: 1600; onTriggered: inCopy.done = false }
@@ -624,10 +638,11 @@ Window {
             RowLayout {
                 anchors.centerIn: parent
                 spacing: 8
-                Text {
+                WaveText {
                     text: act.mine ? (Settings.mode === "translate" ? qsTr("Translating…") : Settings.mode === "fix" ? qsTr("Fixing…") : qsTr("Paraphrasing…"))
                                    : Settings.mode === "translate" ? qsTr("Translate") : Settings.mode === "fix" ? qsTr("Fix") : qsTr("Paraphrase")
-                    color: "white"; font.pixelSize: 13; font.weight: Font.DemiBold
+                    on: act.mine
+                    color: "white"; pixelSize: 13
                 }
                 Rectangle {
                     radius: 5; implicitHeight: 18; implicitWidth: k.implicitWidth + 10
@@ -702,7 +717,14 @@ Window {
                     text: Settings.mode === "translate" ? qsTr("TRANSLATION") : Settings.mode === "fix" ? qsTr("FIXED") : qsTr("RESULT")
                     color: Theme.muted; font.pixelSize: 11; font.weight: Font.DemiBold; font.letterSpacing: 0.55
                 }
-                PanelIcon { visible: pw.result.length > 0; iconName: "copy"; tip: qsTr("Copy"); onClicked: { App.copy(pw.result); if (Settings.saveAfterCopy) res.save() } }
+                PanelIcon {
+                    id: resCopy
+                    property bool done: false
+                    visible: pw.result.length > 0
+                    iconName: "copy"; copyOn: done; tip: qsTr("Copy")
+                    onClicked: { App.copy(pw.result); done = true; resCopyT.restart(); if (Settings.saveAfterCopy) res.save() }
+                    Timer { id: resCopyT; interval: 2000; onTriggered: resCopy.done = false }
+                }
                 PanelIcon {
                     visible: pw.result.length > 0
                     iconName: "bookmark"; tip: qsTr("Save to history")
@@ -903,6 +925,7 @@ Window {
                     Text { Layout.fillWidth: true; text: qsTr("Alphabet"); color: Theme.muted; font.pixelSize: 12 }
                     Seg {
                         tabHeight: 24; sidePad: 10
+                        squash: true
                         model: [{ label: "Lotin", value: "latin" }, { label: "Кирилл", value: "cyrillic" }]
                         value: Settings.targetScript
                         onPicked: (v) => Settings.targetScript = v

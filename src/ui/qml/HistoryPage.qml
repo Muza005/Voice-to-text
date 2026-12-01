@@ -309,8 +309,10 @@ Item {
                         opacity: enabled ? 1 : 0.5
                         label: qsTr("To archive")
                         iconName: "archive"
-                        tone: Theme.danger
-                        borderColor: Qt.alpha(Theme.danger, 0.5)
+                        tone: Theme.dark ? "#ffd5d5" : "#991b1b"
+                        bg: Theme.dark ? "#3a1d22" : "#fde8e8"
+                        borderColor: Theme.dark ? "#7f2a2a" : "#f3b4b4"
+                        fillColor: "#dc2626"
                         onActivated: { History.archiveMany(Object.values(hp.picked)); hp.endSelect() }
                     }
                 }
@@ -433,8 +435,10 @@ Item {
                     visible: !hp.detail.archived && !(hp.detailVersion && hp.detailVersion.archived)
                     label: qsTr("To archive")
                     iconName: "archive"
-                    tone: Theme.danger
-                    borderColor: Qt.alpha(Theme.danger, 0.5)
+                    tone: Theme.dark ? "#ffd5d5" : "#991b1b"
+                    bg: Theme.dark ? "#3a1d22" : "#fde8e8"
+                    borderColor: Theme.dark ? "#7f2a2a" : "#f3b4b4"
+                    fillColor: "#dc2626"
                     onActivated: {
                         if (hp.detailVersion) { History.archiveVersion(hp.detailVersion.id); hp.detailVersion = null }
                         else { History.archiveRecord(hp.detail.id); hp.view = "list" }

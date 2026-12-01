@@ -2,6 +2,7 @@
 #include "app/IconProvider.h"
 #include "app/Overlay.h"
 #include "app/EdgeController.h"
+#include "app/AnimIcon.h"
 #include "update/Updater.h"
 #include "app/SingleInstance.h"
 #include "audio/AudioFileReader.h"
@@ -29,6 +30,11 @@
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
 #include <QQuickStyle>
+#include <QQmlComponent>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QFile>
+#include <QQuickItem>
 #include <QQuickWindow>
 #include <QTimer>
 
@@ -43,6 +49,21 @@ void registerShared(const char *name, T *obj)
         QQmlEngine::setObjectOwnership(obj, QQmlEngine::CppOwnership);
         return obj;
     });
+}
+} // namespace
+
+namespace {
+// Every item on screen, through the visual tree (list delegates have no QObject parent).
+QList<QQuickItem *> visualItems(QQuickItem *root)
+{
+    QList<QQuickItem *> out;
+    QList<QQuickItem *> todo{root};
+    while (!todo.isEmpty()) {
+        QQuickItem *it = todo.takeFirst();
+        out << it;
+        todo += it->childItems();
+    }
+    return out;
 }
 } // namespace
 
@@ -183,6 +204,7 @@ int main(int argc, char *argv[])
                      [&dictation, &audioFiles](const QVector<float> &s, const QString &) { dictation.transcribeSamples(s, audioFiles.source()); });
     registerShared("Motion", MotionClock::instance());
     qmlRegisterType<Spring>("VoiceToText.Core", 1, 0, "Spring");
+    qmlRegisterType<AnimIcon>("VoiceToText.Core", 1, 0, "AnimIcon");
     engine.addImageProvider(QStringLiteral("icon"), new IconProvider);
 
     QObject::connect(&engine, &QQmlApplicationEngine::objectCreationFailed, &app, [] { QCoreApplication::exit(1); }, Qt::QueuedConnection);
@@ -252,6 +274,61 @@ int main(int argc, char *argv[])
                         QMetaObject::invokeMethod(tw, "devState", Q_ARG(QVariant, qEnvironmentVariable("VT_PANEL")));
             });
         }
+        // VT_ICON_GRID=seconds: every animated icon in a grid, playing from the start for that long,
+        // grabbed into VT_SHOT_ICONS (compared with the canvas icons).
+        if (qEnvironmentVariableIsSet("VT_ICON_GRID")) {
+            auto *comp = new QQmlComponent(&engine, &app);
+            comp->setData(R"(import QtQuick
+import VoiceToText.Core
+Window {
+    width: 760; height: 420; visible: true; color: "#0f1115"
+    property bool play: false
+    Grid { x: 20; y: 20; columns: 11; spacing: 22
+        Repeater { model: names
+            Column { spacing: 4; width: 46
+                AnimIcon { width: 36; height: 36; name: modelData; color: "#eceef2"; active: play }
+                Text { text: modelData; color: "#9aa1ad"; font.pixelSize: 7; width: 46; elide: Text.ElideRight } } } }
+})", QUrl());
+            QStringList names;
+            QFile f(QStringLiteral(":/motion/icons.json"));
+            if (f.open(QIODevice::ReadOnly))
+                names = QJsonDocument::fromJson(f.readAll()).object().keys();
+            engine.rootContext()->setContextProperty(QStringLiteral("names"), names);
+            QObject *gw = comp->create();
+            const int playMs = int(qEnvironmentVariable("VT_ICON_GRID").toDouble() * 1000);
+            QTimer::singleShot(600, gw, [gw] { gw->setProperty("play", true); });
+            QTimer::singleShot(600 + playMs, gw, [gw] {
+                if (auto *w = qobject_cast<QQuickWindow *>(gw))
+                    w->grabWindow().save(qEnvironmentVariable("VT_SHOT_ICONS"));
+            });
+        }
+        // VT_INVOKE="start@800,complete@1400": call the method on the first visible item that has it,
+        // at that time in ms (presses, holds and other interactions for screenshots).
+        if (qEnvironmentVariableIsSet("VT_INVOKE"))
+            for (const QString &part : qEnvironmentVariable("VT_INVOKE").split(QLatin1Char(','), Qt::SkipEmptyParts)) {
+                const QString method = part.section(QLatin1Char('@'), 0, 0);
+                const int at = part.section(QLatin1Char('@'), 1, 1).toInt();
+                QTimer::singleShot(at, window, [window, method] {
+                    const QByteArray sig = method.toLatin1() + "()";
+                    for (QQuickItem *it : visualItems(window->contentItem()))
+                        if (it->metaObject()->indexOfMethod(sig.constData()) >= 0 && it->isVisible()) {
+                            QMetaObject::invokeMethod(it, method.toLatin1().constData());
+                            break;
+                        }
+                });
+            }
+        // VT_OPEN_DROPDOWN=n: open the n-th visible drop-down list of the page (0 = first).
+        if (qEnvironmentVariableIsSet("VT_OPEN_DROPDOWN"))
+            QTimer::singleShot(900, window, [window] {
+                int n = qEnvironmentVariableIntValue("VT_OPEN_DROPDOWN");
+                const auto all = visualItems(window->contentItem());
+                for (QQuickItem *it : all)
+                    if (it->metaObject()->indexOfMethod("openMenu()") >= 0 && it->isVisible()
+                        && n-- == 0) {
+                        QMetaObject::invokeMethod(it, "openMenu");
+                        break;
+                    }
+            });
         // VT_UPDATES=new|old: open the update dialog (with VT_RELEASES_URL pointing at a list).
         if (qEnvironmentVariableIsSet("VT_UPDATES"))
             QTimer::singleShot(900, window, [window] {

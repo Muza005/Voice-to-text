@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Controls.Basic
 import QtQuick.Dialogs
 import QtQuick.Layouts
+import QtQuick.Effects
 import VoiceToText.Core
 
 // Main window. Stage 2: the left pane dictates (button, wave, timer, part strip, audio files,
@@ -285,6 +286,7 @@ Item {
                         Seg {
                             visible: Settings.speechLanguage === "uz"
                             tabHeight: 24
+                            squash: true
                             model: [{ label: "Lotin", value: "latin" }, { label: "Кирилл", value: "cyrillic" }]
                             value: Settings.uzScript
                             onPicked: (v) => Settings.uzScript = v
@@ -575,24 +577,24 @@ Item {
             onClicked: page.run()
             Accessible.name: runText.text
             readonly property bool lift: hovered && enabled && Motion.level > 0
-            scale: pressed ? 0.97 : 1
-            Behavior on scale { NumberAnimation { duration: 160; easing.type: Easing.OutBack } }
-            transform: Translate { y: runBtn.lift ? -2 : 0; Behavior on y { NumberAnimation { duration: 350; easing.type: Easing.OutExpo } } }
+            // canvas .runbtn:active: back down and 0.98 in 0.12 s
+            scale: pressed ? 0.98 : 1
+            Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
+            transform: Translate { y: runBtn.lift && !runBtn.pressed ? -2 : 0; Behavior on y { NumberAnimation { duration: 350; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.16, 1, 0.3, 1, 1, 1] } } }
             background: Item {
-                // glow under the button
-                Rectangle {
-                    anchors.fill: parent
-                    anchors.topMargin: 12
-                    anchors.leftMargin: 10
-                    anchors.rightMargin: 10
-                    anchors.bottomMargin: -10
-                    radius: 18
-                    color: Theme.accent
-                    opacity: runBtn.lift ? 0.35 : 0
-                    Behavior on opacity { NumberAnimation { duration: 350 } }
-                    layer.enabled: opacity > 0 && Motion.level >= 2
-                    layer.effect: null
-                    scale: 0.96
+                // the glow: box-shadow 0 12px 30px -8px in the accent, on hover
+                MultiEffect {
+                    source: face
+                    anchors.fill: face
+                    visible: Motion.level >= 2
+                    shadowEnabled: true
+                    shadowColor: Theme.accent
+                    shadowBlur: 0.55
+                    shadowVerticalOffset: 12
+                    shadowScale: 0.88
+                    shadowOpacity: runBtn.lift ? 1 : 0
+                    Behavior on shadowOpacity { NumberAnimation { duration: 350 } }
+                    autoPaddingEnabled: true
                 }
                 Rectangle {
                     id: face
@@ -627,12 +629,14 @@ Item {
                 id: runRow
                 anchors.centerIn: parent
                 spacing: 12
-                Text {
+                // canvas data-ms-wave: the verb comes in letter by letter and pulses while it works
+                // (the part counter is in the result header, "part 1 of 3")
+                WaveText {
                     id: runText
                     text: TextJob.busy ? (Settings.mode === "translate" ? qsTr("Translating…") : Settings.mode === "fix" ? qsTr("Fixing…") : qsTr("Paraphrasing…"))
-                                         + (TextJob.total > 1 ? "  " + Math.min(TextJob.done + 1, TextJob.total) + "/" + TextJob.total : "")
                                        : Settings.mode === "translate" ? qsTr("Translate") : Settings.mode === "fix" ? qsTr("Fix") : qsTr("Paraphrase")
-                    color: "white"; font.pixelSize: 16; font.weight: Font.DemiBold
+                    on: TextJob.busy
+                    color: "white"; pixelSize: 16
                 }
                 Rectangle {
                     radius: 6

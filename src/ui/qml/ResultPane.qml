@@ -110,6 +110,7 @@ Rectangle {
                 visible: opacity > 0.01
                 opacity: Settings.mode === "translate" && Settings.target === "uz" ? 1 : 0
                 Behavior on opacity { NumberAnimation { duration: 300 } }
+                squash: true
                 tabHeight: 26
                 sidePad: 10
                 model: pane.width < 640 ? [{ label: "Lat", value: "latin" }, { label: "Кир", value: "cyrillic" }]
@@ -241,10 +242,7 @@ Rectangle {
                 background: Rectangle { radius: 12; color: copyBtn.hovered ? Theme.surface3 : Theme.surface; border.color: Theme.border }
                 contentItem: Item {
                     opacity: copyBtn.enabled ? 1 : 0.4
-                    Icon { anchors.centerIn: parent; name: "copy"; size: 19; color: Theme.text; opacity: copyBtn.copied ? 0 : 1; scale: copyBtn.copied ? 0.6 : 1
-                        Behavior on opacity { NumberAnimation { duration: 160 } } Behavior on scale { NumberAnimation { duration: 220; easing.type: Easing.OutBack } } }
-                    Icon { anchors.centerIn: parent; name: "check"; size: 18; color: Theme.accentText; opacity: copyBtn.copied ? 1 : 0; scale: copyBtn.copied ? 1 : 0.6
-                        Behavior on opacity { NumberAnimation { duration: 160 } } Behavior on scale { NumberAnimation { duration: 220; easing.type: Easing.OutBack } } }
+                    CopyGlyph { anchors.centerIn: parent; size: 19; on: copyBtn.copied; color: Theme.text }
                 }
             }
             // Canvas .savebtn: 136×44; a 32 px gradient square with the bookmark and the label;
