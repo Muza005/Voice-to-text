@@ -18,13 +18,14 @@ ComboBox {
     onActivated: (i) => picked(model[i].value)
     hoverEnabled: true
 
+    // Canvas: 40 px, radius 10, the raised field colour.
     background: Rectangle {
-        radius: 11
-        color: c.hovered ? Theme.surface2 : Theme.surface
+        radius: 10
+        color: c.hovered ? Qt.lighter(Theme.surface3, Theme.dark ? 1.12 : 0.98) : Theme.surface3
         border.color: c.visualFocus || c.popup.visible ? Theme.accentText : Theme.border
     }
     contentItem: Text {
-        leftPadding: 12
+        leftPadding: 14
         rightPadding: 34
         text: c.displayText
         color: Theme.text
@@ -67,7 +68,7 @@ ComboBox {
             model: c.popup.visible ? c.delegateModel : null
             currentIndex: c.highlightedIndex
         }
-        background: Rectangle { radius: 12; color: Theme.surface; border.color: Theme.border2 }
+        background: Rectangle { radius: 14; color: Theme.menu; border.color: Theme.border2 }
         enter: Transition { NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Motion.level === 0 ? 0 : 140 } }
     }
 }

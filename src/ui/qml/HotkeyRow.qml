@@ -19,7 +19,7 @@ ColumnLayout {
     property bool capturing: false
     property string conflict: ""
     Layout.fillWidth: true
-    spacing: 8
+    spacing: 6
 
     function finish() {
         if (!capturing) return
@@ -37,7 +37,7 @@ ColumnLayout {
     }
     function pretty(k) { return k ? k.replace(/\+/g, " + ").replace("Mouse4", qsTr("Mouse back")).replace("Mouse5", qsTr("Mouse forward")).replace("MouseMiddle", qsTr("Mouse wheel")) : qsTr("Not set") }
 
-    Item { Layout.preferredHeight: 6 }
+    Item { Layout.preferredHeight: 4 }
     RowLayout {
         Layout.fillWidth: true
         spacing: 14
@@ -50,7 +50,7 @@ ColumnLayout {
         }
         AbstractButton {
             id: field
-            implicitWidth: Math.max(150, label.implicitWidth + 28)
+            implicitWidth: Math.max(140, label.implicitWidth + 28)
             implicitHeight: 40
             opacity: row.on ? 1 : 0.4
             focusPolicy: Qt.StrongFocus
@@ -76,7 +76,7 @@ ColumnLayout {
             }
             background: Rectangle {
                 radius: 10
-                color: Theme.surface2
+                color: Theme.surface3
                 border.color: row.conflict ? Theme.danger : row.capturing ? Theme.accentText : Theme.border2
                 Behavior on border.color { ColorAnimation { duration: 150 } }
             }
@@ -101,6 +101,6 @@ ColumnLayout {
         font.pixelSize: 13
         wrapMode: Text.Wrap
     }
-    Item { Layout.preferredHeight: 6 }
+    Item { Layout.preferredHeight: 2 }
     Rectangle { visible: row.divider; Layout.fillWidth: true; Layout.preferredHeight: 1; color: Theme.border }
 }

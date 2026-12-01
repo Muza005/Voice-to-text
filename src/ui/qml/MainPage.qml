@@ -170,11 +170,13 @@ Item {
         onAccepted: AudioFiles.read(selectedFile)
     }
 
+    // Canvas main: padding 20 28 28, 16 px between blocks.
     ColumnLayout {
         anchors.fill: parent
-        anchors.leftMargin: 24
-        anchors.rightMargin: 24
-        anchors.bottomMargin: 24
+        anchors.topMargin: 20
+        anchors.leftMargin: 28
+        anchors.rightMargin: 28
+        anchors.bottomMargin: 28
         spacing: 16
 
         ModeBar {
@@ -251,7 +253,7 @@ Item {
                 id: leftPane
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                radius: Theme.radius
+                radius: 18
                 color: Theme.surface
                 border.color: input.activeFocus || drop.containsDrag ? Theme.accentText : Theme.border
                 Behavior on border.color { ColorAnimation { duration: 200 } }
@@ -268,9 +270,10 @@ Item {
                     RowLayout {
                         Layout.fillWidth: true
                         Layout.fillHeight: false
-                        Layout.preferredHeight: 48
+                        Layout.preferredHeight: 44
+                        Layout.topMargin: 12
                         Layout.leftMargin: 18
-                        Layout.rightMargin: 12
+                        Layout.rightMargin: 14
                         spacing: 10
                         Text { text: qsTr("YOUR TEXT"); color: Theme.muted; font.pixelSize: 12; font.weight: Font.DemiBold; font.letterSpacing: 0.7 }
                         // Language of the text and of dictation: one choice for both (canvas).
@@ -283,11 +286,38 @@ Item {
                             onPicked: (v) => Settings.uzScript = v
                         }
                         Item { Layout.fillWidth: true }
-                        Text {
-                            text: input.length.toLocaleString(Qt.locale(), "f", 0) + " / " + (100000).toLocaleString(Qt.locale(), "f", 0)
-                            color: input.length > 100000 ? Theme.danger : input.length > 90000 ? Theme.warning : Theme.muted
-                            font.pixelSize: 12
-                            font.features: { "tnum": 1 }
+                        // Characters with a small filling ring (canvas data-ms-limit): orange near the
+                        // limit, red over it.
+                        RowLayout {
+                            spacing: 6
+                            Layout.rightMargin: 8
+                            readonly property color tone: input.length > 100000 ? "#ef4444" : input.length > 90000 ? "#ff9f0a" : Theme.text2
+                            Canvas {
+                                id: ring
+                                width: 20; height: 20
+                                property real p: Math.min(1, input.length / 100000)
+                                property color c: parent.tone
+                                onPChanged: requestPaint()
+                                onCChanged: requestPaint()
+                                onPaint: {
+                                    const g = getContext("2d")
+                                    g.reset()
+                                    g.lineWidth = 2.6
+                                    g.strokeStyle = Theme.dark ? "rgba(255,255,255,0.14)" : "rgba(23,24,26,0.12)"
+                                    g.beginPath(); g.arc(10, 10, 8, 0, Math.PI * 2); g.stroke()
+                                    if (p > 0) {
+                                        g.lineCap = "round"
+                                        g.strokeStyle = c
+                                        g.beginPath(); g.arc(10, 10, 8, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.max(p, 0.01)); g.stroke()
+                                    }
+                                }
+                            }
+                            Text {
+                                text: qsTr("%1 of %2").arg(input.length.toLocaleString(Qt.locale(), "f", 0)).arg((100000).toLocaleString(Qt.locale(), "f", 0))
+                                color: input.length > 90000 ? parent.tone : Theme.muted
+                                font.pixelSize: 12
+                                font.features: { "tnum": 1 }
+                            }
                         }
                         // Font size for both panes: A↓ 100 % A↑
                         Rectangle {
@@ -530,19 +560,52 @@ Item {
             hoverEnabled: true
             onClicked: page.run()
             Accessible.name: runText.text
+            readonly property bool lift: hovered && enabled && Motion.level > 0
             scale: pressed ? 0.97 : 1
             Behavior on scale { NumberAnimation { duration: 160; easing.type: Easing.OutBack } }
-            background: Rectangle {
-                radius: 14
-                color: Theme.accent
-                opacity: runBtn.enabled || TextJob.busy ? 1 : 0.45
-                Behavior on opacity { NumberAnimation { duration: 200 } }
+            transform: Translate { y: runBtn.lift ? -2 : 0; Behavior on y { NumberAnimation { duration: 350; easing.type: Easing.OutExpo } } }
+            background: Item {
+                // glow under the button
                 Rectangle {
                     anchors.fill: parent
+                    anchors.topMargin: 12
+                    anchors.leftMargin: 10
+                    anchors.rightMargin: 10
+                    anchors.bottomMargin: -10
+                    radius: 18
+                    color: Theme.accent
+                    opacity: runBtn.lift ? 0.35 : 0
+                    Behavior on opacity { NumberAnimation { duration: 350 } }
+                    layer.enabled: opacity > 0 && Motion.level >= 2
+                    layer.effect: null
+                    scale: 0.96
+                }
+                Rectangle {
+                    id: face
+                    anchors.fill: parent
                     radius: 14
-                    color: "white"
-                    opacity: runBtn.hovered && runBtn.enabled ? 0.08 : 0
-                    Behavior on opacity { NumberAnimation { duration: 180 } }
+                    color: Theme.accent
+                    opacity: runBtn.enabled || TextJob.busy ? 1 : 0.45
+                    clip: true
+                    Behavior on opacity { NumberAnimation { duration: 200 } }
+                    border.width: runBtn.lift ? 1 : 0
+                    border.color: Qt.rgba(1, 1, 1, 0.08)
+                    // shine sweep
+                    Rectangle {
+                        width: parent.width * 0.4
+                        height: parent.height * 2
+                        y: -parent.height / 2
+                        rotation: 20
+                        x: runBtn.lift ? parent.width * 1.2 : -width * 1.5
+                        Behavior on x { NumberAnimation { duration: runBtn.lift ? 900 : 0; easing.type: Easing.OutExpo } }
+                        visible: Motion.level >= 2
+                        gradient: Gradient {
+                            orientation: Gradient.Horizontal
+                            GradientStop { position: 0; color: "transparent" }
+                            GradientStop { position: 0.5; color: Qt.rgba(1, 1, 1, 0.22) }
+                            GradientStop { position: 1; color: "transparent" }
+                        }
+                    }
                 }
             }
             contentItem: Item {

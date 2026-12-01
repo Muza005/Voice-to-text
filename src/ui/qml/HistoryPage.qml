@@ -90,155 +90,106 @@ Item {
         anchors.fill: parent
         spacing: 0
 
-        // ================= sidebar
-        Rectangle {
-            id: side
+        // ================= sidebar (shared with Settings), filters below the tabs
+        SideNav {
             Layout.fillHeight: true
-            Layout.preferredWidth: hp.sideOpen ? 268 : 70
-            Behavior on Layout.preferredWidth { NumberAnimation { duration: 450; easing.type: Easing.OutBack; easing.overshoot: 0.8 } }
-            color: Theme.dark ? "#12141a" : "#efede8"
-            clip: true
-            Rectangle { anchors.right: parent.right; width: 1; height: parent.height; color: Theme.border }
+            openWidth: 268
+            open: hp.sideOpen
+            onOpenChanged: hp.sideOpen = open
+            title: qsTr("History")
+            items: [
+                { id: "all", label: qsTr("Records"), icon: "file-text", count: History.activeCount },
+                { id: "fav", label: qsTr("Favourites"), icon: "heart", count: History.favoriteCount },
+                { id: "archive", label: qsTr("Archive"), icon: "archive", count: History.archiveCount }
+            ]
+            current: HistoryList.tab
+            onPicked: (id) => { HistoryList.tab = id; hp.view = "list"; hp.endSelect() }
+            onBack: hp.back()
 
-            ColumnLayout {
+            Flickable {
                 anchors.fill: parent
-                anchors.margins: 12
-                anchors.topMargin: 14
-                spacing: 4
-
-                RowLayout {
-                    Layout.preferredHeight: 48
-                    Layout.bottomMargin: 10
-                    spacing: 12
-                    IconButton { iconName: "arrow-left"; tip: qsTr("Back to the editor"); implicitWidth: 34; implicitHeight: 34; Layout.leftMargin: 6; onClicked: hp.back() }
-                    Text { text: qsTr("History"); color: Theme.text; font.pixelSize: 18; font.weight: Font.DemiBold; opacity: hp.sideOpen ? 1 : 0; Behavior on opacity { NumberAnimation { duration: 200 } } }
-                }
-
-                Repeater {
-                    model: [
-                        { id: "all", label: qsTr("Records"), icon: "file-text", count: History.activeCount },
-                        { id: "fav", label: qsTr("Favourites"), icon: "heart", count: History.favoriteCount },
-                        { id: "archive", label: qsTr("Archive"), icon: "archive", count: History.archiveCount }
-                    ]
-                    AbstractButton {
-                        id: tabBtn
-                        required property var modelData
-                        readonly property bool on: HistoryList.tab === modelData.id
-                        Layout.fillWidth: true
-                        implicitHeight: 42
-                        hoverEnabled: true
-                        onClicked: { HistoryList.tab = modelData.id; hp.view = "list"; hp.endSelect() }
-                        ToolTip.visible: hovered && !hp.sideOpen; ToolTip.text: modelData.label
-                        background: Rectangle { radius: 11; color: tabBtn.on ? (Theme.dark ? "#1f232b" : "#e4e1da") : tabBtn.hovered ? Theme.tint : "transparent" }
-                        contentItem: RowLayout {
-                            spacing: 12
-                            Icon { Layout.leftMargin: 13; name: tabBtn.modelData.icon; size: 18; color: tabBtn.on ? Theme.text : Theme.muted }
-                            Text { Layout.fillWidth: true; text: tabBtn.modelData.label; color: tabBtn.on ? Theme.text : Theme.muted; font.pixelSize: 14; font.weight: tabBtn.on ? Font.DemiBold : Font.Medium; opacity: hp.sideOpen ? 1 : 0 }
-                            Text { Layout.rightMargin: 10; text: tabBtn.modelData.count; color: Theme.muted; font.pixelSize: 12; font.features: { "tnum": 1 }; opacity: hp.sideOpen ? 1 : 0 }
-                        }
-                    }
-                }
-                Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; Layout.margins: 4; Layout.topMargin: 12; Layout.bottomMargin: 12; color: Theme.border }
-
-                // filters
-                Flickable {
-                    Layout.fillWidth: true
-                    Layout.fillHeight: true
-                    contentHeight: filters.implicitHeight
-                    clip: true
-                    visible: hp.sideOpen
-                    opacity: hp.sideOpen ? 1 : 0
-                    Behavior on opacity { NumberAnimation { duration: 250 } }
-                    ScrollBar.vertical: ThinScrollBar {}
+                contentHeight: filters.implicitHeight + 16
+                clip: true
+                boundsBehavior: Flickable.StopAtBounds
+                ScrollBar.vertical: ThinScrollBar {}
+                ColumnLayout {
+                    id: filters
+                    width: parent.width
+                    spacing: 18
+                    Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; Layout.leftMargin: 4; Layout.rightMargin: 4; Layout.topMargin: 8; Layout.bottomMargin: -6; color: Theme.border }
                     ColumnLayout {
-                        id: filters
-                        width: parent.width
-                        spacing: 18
-                        ColumnLayout {
-                            Layout.fillWidth: true
-                            spacing: 4
-                            Text { text: qsTr("TYPE"); color: Theme.muted; font.pixelSize: 12; font.weight: Font.DemiBold; font.letterSpacing: 0.7; Layout.leftMargin: 6; Layout.bottomMargin: 4 }
-                            Repeater {
-                                model: [
-                                    { id: "all", label: qsTr("All") }, { id: "voice", label: qsTr("Voice", "history kind") },
-                                    { id: "paraphrase", label: qsTr("Paraphrase", "history kind") }, { id: "translate", label: qsTr("Translation", "history kind") },
-                                    { id: "fix", label: qsTr("Fix", "history kind") }
-                                ]
-                                AbstractButton {
-                                    id: typeBtn
-                                    required property var modelData
-                                    readonly property bool on: HistoryList.type === modelData.id
-                                    Layout.fillWidth: true
-                                    implicitHeight: 34
-                                    hoverEnabled: true
-                                    onClicked: HistoryList.type = modelData.id
-                                    background: Rectangle { radius: 9; color: typeBtn.on ? Theme.tint : typeBtn.hovered ? Qt.alpha(Theme.tint, 0.5) : "transparent" }
-                                    contentItem: RowLayout {
-                                        Text { Layout.leftMargin: 10; Layout.fillWidth: true; text: typeBtn.modelData.label; color: typeBtn.on ? Theme.accentText : Theme.text; font.pixelSize: 14; font.weight: Font.Medium }
-                                        Text { Layout.rightMargin: 10; text: hp.counts[typeBtn.modelData.id] ?? ""; color: Theme.muted; font.pixelSize: 12 }
-                                    }
-                                }
-                            }
-                        }
-                        ColumnLayout {
-                            Layout.fillWidth: true
-                            spacing: 8
-                            RowLayout {
-                                Layout.leftMargin: 6
-                                Layout.rightMargin: 6
-                                Text { Layout.fillWidth: true; text: qsTr("TAGS"); color: Theme.muted; font.pixelSize: 12; font.weight: Font.DemiBold; font.letterSpacing: 0.7 }
-                                Text { text: qsTr("%1 of %2").arg(History.tags.length).arg(20); color: Theme.muted; font.pixelSize: 11 }
-                            }
-                            Flow {
-                                Layout.fillWidth: true
-                                Layout.leftMargin: 6
-                                spacing: 6
-                                Repeater {
-                                    model: History.tags
-                                    TagFold {
-                                        required property var modelData
-                                        name: modelData.name
-                                        colorName: modelData.color
-                                        active: HistoryList.tagIds.indexOf(modelData.id) >= 0
-                                        dim: HistoryList.tagIds.length > 0 && !active
-                                        onClicked: {
-                                            const l = HistoryList.tagIds.slice()
-                                            const i = l.indexOf(modelData.id)
-                                            if (i >= 0) l.splice(i, 1); else l.push(modelData.id)
-                                            HistoryList.tagIds = l
-                                        }
-                                    }
-                                }
-                            }
+                        Layout.fillWidth: true
+                        Layout.leftMargin: 4
+                        Layout.rightMargin: 4
+                        spacing: 4
+                        Text { text: qsTr("TYPE"); color: Theme.muted; font.pixelSize: 12; font.weight: Font.DemiBold; font.letterSpacing: 0.7; Layout.leftMargin: 6; Layout.bottomMargin: 4 }
+                        Repeater {
+                            model: [
+                                { id: "all", label: qsTr("All") }, { id: "voice", label: qsTr("Voice", "history kind") },
+                                { id: "paraphrase", label: qsTr("Paraphrase", "history kind") }, { id: "translate", label: qsTr("Translation", "history kind") },
+                                { id: "fix", label: qsTr("Fix", "history kind") }
+                            ]
                             AbstractButton {
-                                id: newTagBtn
-                                Layout.leftMargin: 6
-                                implicitHeight: 28
-                                implicitWidth: newTagRow.implicitWidth + 16
+                                id: typeBtn
+                                required property var modelData
+                                readonly property bool on: HistoryList.type === modelData.id
+                                Layout.fillWidth: true
+                                implicitHeight: 34
                                 hoverEnabled: true
-                                visible: History.tags.length < 20
-                                onClicked: tagEditor.openFor(-1, [])
-                                background: Rectangle { radius: 8; color: newTagBtn.hovered ? Theme.tint : "transparent"; border.color: Theme.border }
-                                contentItem: RowLayout { id: newTagRow; spacing: 6
-                                    Text { Layout.leftMargin: 8; text: "+"; color: Theme.muted; font.pixelSize: 14 }
-                                    Text { Layout.rightMargin: 8; text: qsTr("New tag"); color: Theme.muted; font.pixelSize: 12 } }
+                                onClicked: HistoryList.type = modelData.id
+                                background: Rectangle { radius: 9; color: typeBtn.on ? Theme.surface3 : typeBtn.hovered ? Qt.alpha(Theme.surface3, 0.6) : "transparent" }
+                                contentItem: RowLayout {
+                                    Text { Layout.leftMargin: 10; Layout.fillWidth: true; text: typeBtn.modelData.label; color: typeBtn.on ? Theme.text : Theme.text2; font.pixelSize: 14; font.weight: Font.Medium }
+                                    Text { Layout.rightMargin: 10; text: hp.counts[typeBtn.modelData.id] ?? ""; color: Theme.muted; font.pixelSize: 12 }
+                                }
                             }
                         }
                     }
-                }
-                Item { Layout.fillHeight: true; visible: !hp.sideOpen }
-                AbstractButton {
-                    id: collapse
-                    Layout.fillWidth: true
-                    implicitHeight: 42
-                    hoverEnabled: true
-                    onClicked: hp.sideOpen = !hp.sideOpen
-                    Accessible.name: hp.sideOpen ? qsTr("Collapse the panel") : qsTr("Expand the panel")
-                    background: Rectangle { radius: 11; color: collapse.hovered ? Theme.tint : "transparent" }
-                    contentItem: RowLayout {
-                        spacing: 12
-                        Icon { Layout.leftMargin: 13; name: hp.sideOpen ? "panel-left-close" : "panel-left-open"; size: 18; color: Theme.muted }
-                        Text { text: qsTr("Collapse the panel"); color: Theme.muted; font.pixelSize: 13; font.weight: Font.Medium; opacity: hp.sideOpen ? 1 : 0 }
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        Layout.leftMargin: 4
+                        Layout.rightMargin: 4
+                        spacing: 8
+                        RowLayout {
+                            Layout.leftMargin: 6
+                            Layout.rightMargin: 6
+                            Text { Layout.fillWidth: true; text: qsTr("TAGS"); color: Theme.muted; font.pixelSize: 12; font.weight: Font.DemiBold; font.letterSpacing: 0.7 }
+                            Text { text: qsTr("%1 of %2").arg(History.tags.length).arg(20); color: Theme.muted; font.pixelSize: 11 }
+                        }
+                        Flow {
+                            Layout.fillWidth: true
+                            Layout.leftMargin: 6
+                            spacing: 6
+                            Repeater {
+                                model: History.tags
+                                TagFold {
+                                    required property var modelData
+                                    name: modelData.name
+                                    colorName: modelData.color
+                                    active: HistoryList.tagIds.indexOf(modelData.id) >= 0
+                                    dim: HistoryList.tagIds.length > 0 && !active
+                                    onClicked: {
+                                        const l = HistoryList.tagIds.slice()
+                                        const i = l.indexOf(modelData.id)
+                                        if (i >= 0) l.splice(i, 1); else l.push(modelData.id)
+                                        HistoryList.tagIds = l
+                                    }
+                                }
+                            }
+                        }
+                        AbstractButton {
+                            id: newTagBtn
+                            Layout.leftMargin: 6
+                            implicitHeight: 28
+                            implicitWidth: newTagRow.implicitWidth + 16
+                            hoverEnabled: true
+                            visible: History.tags.length < 20
+                            onClicked: tagEditor.openFor(-1, [])
+                            background: Rectangle { radius: 8; color: newTagBtn.hovered ? Theme.tint : "transparent"; border.color: Theme.border }
+                            contentItem: RowLayout { id: newTagRow; spacing: 6
+                                Text { Layout.leftMargin: 8; text: "+"; color: Theme.muted; font.pixelSize: 14 }
+                                Text { Layout.rightMargin: 8; text: qsTr("New tag"); color: Theme.muted; font.pixelSize: 12 } }
+                        }
                     }
                 }
             }
@@ -258,8 +209,8 @@ Item {
                 Layout.rightMargin: 28
                 spacing: 12
                 Text {
-                    text: HistoryList.tab === "fav" ? qsTr("Favourites") : HistoryList.tab === "archive" ? qsTr("Archive") : qsTr("Records")
-                    color: Theme.text; font.pixelSize: 22; font.weight: Font.DemiBold
+                    text: HistoryList.tab === "fav" ? qsTr("Favourites") : HistoryList.tab === "archive" ? qsTr("Archive") : qsTr("All records")
+                    color: Theme.text; font.pixelSize: 22; font.weight: Font.Bold
                 }
                 Item { Layout.fillWidth: true }
                 Rectangle {
@@ -420,7 +371,7 @@ Item {
                         anchors.bottom: parent.bottom
                         anchors.bottomMargin: 6
                         spacing: 6
-                        Icon { visible: section === "pinned"; name: "bookmark"; size: 13; color: Theme.muted }
+                        Icon { visible: section === "pinned"; name: "pin"; size: 13; color: Theme.muted }
                         Text { text: hp.dayLabel(section).toUpperCase(); color: Theme.muted; font.pixelSize: 12; font.weight: Font.DemiBold; font.letterSpacing: 0.7 }
                     }
                 }

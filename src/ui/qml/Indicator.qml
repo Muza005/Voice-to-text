@@ -26,6 +26,9 @@ Window {
            | Qt.NoDropShadowWindowHint
     title: "Voice to text"
 
+    // Wayland drag: the window covers the screen and the pill moves inside it.
+    property bool bigDrag: false
+    property point dragOff: Qt.point(0, 0)
     readonly property var sizes: ({ idle: [126, 36], rec: [250, 44], busy: [286, 56], done: [286, 56], err: [286, 56] })
     property string flash: ""            // "done" or "err" for a moment after the work ends
     property string flashTitle
@@ -79,9 +82,9 @@ Window {
     Rectangle {
         id: island
         anchors.right: parent.right
-        anchors.rightMargin: 6
+        anchors.rightMargin: 6 + (win.bigDrag ? win.dragOff.x : 0)
         anchors.top: parent.top
-        anchors.topMargin: 6
+        anchors.topMargin: 6 + (win.bigDrag ? win.dragOff.y : 0)
         property string shown: "idle"
         color: "#1c2027"
         border.color: "#3a404b"
@@ -125,15 +128,34 @@ Window {
             on: island.shown === "rec"
             RowLayout {
                 spacing: 10
+                // 10 px dot with a 4 px soft ring (canvas box-shadow 0 0 0 4px), 18 px in all.
                 Rectangle {
-                    width: 10; height: 10; radius: 5; color: "#ef4444"
-                    Rectangle { anchors.centerIn: parent; width: 18; height: 18; radius: 9; color: "#ef4444"; opacity: 0.22; z: -1 }
+                    width: 18; height: 18; radius: 9
+                    color: Qt.rgba(239 / 255, 68 / 255, 68 / 255, 0.22)
+                    Rectangle { anchors.centerIn: parent; width: 10; height: 10; radius: 5; color: "#ef4444" }
                 }
-                VoiceWave {
+                // Canvas: a 245 px wave in a 140 px window, aligned right (newest samples), the left
+                // 30 % fading into the pill.
+                Item {
                     Layout.preferredWidth: 140
                     Layout.preferredHeight: 24
-                    live: island.shown === "rec" && win.visible
-                    color: Theme.acc.soft
+                    clip: true
+                    VoiceWave {
+                        x: parent.width - width
+                        width: 245
+                        height: 24
+                        live: island.shown === "rec" && win.visible
+                        color: Theme.acc.soft
+                    }
+                    Rectangle {
+                        width: parent.width * 0.3
+                        height: parent.height
+                        gradient: Gradient {
+                            orientation: Gradient.Horizontal
+                            GradientStop { position: 0; color: island.color }
+                            GradientStop { position: 1; color: Qt.alpha(island.color, 0) }
+                        }
+                    }
                 }
                 Text {
                     text: win.mmss(Dictation.elapsedMs / 1000)
@@ -210,30 +232,41 @@ Window {
             property bool dragged: false
             property real lx: 0
             property real ly: 0
+            property bool needAnchor: false
+            property point startP
+            property point startOff
             onPressed: (m) => { px = m.x; py = m.y; dragged = false }
             onPositionChanged: (m) => {
                 const dx = m.x - px, dy = m.y - py
                 if (!dragged && Math.abs(dx) + Math.abs(dy) < 4) return
-                if (!dragged && !Overlay.layerShell) {
-                    // Windows and X11: the system moves the window, smooth and without jumps.
+                if (!dragged) {
                     dragged = true
-                    win.startSystemMove()
+                    if (!Overlay.layerShell) { win.startSystemMove(); return }   // Windows, X11
+                    win.dragOff = Overlay.beginDrag(win)
+                    win.bigDrag = true
+                    needAnchor = true
                     return
                 }
-                dragged = true
-                lx = m.x; ly = m.y
-                // Wayland layer-shell: move only after the last move has landed, otherwise the
-                // next pointer event still has the old coordinates and the move counts twice.
-                if (!moveGate.running) { Overlay.dragBy(win, lx - px, ly - py); moveGate.start() }
+                if (!win.bigDrag) return
+                // In the full-screen surface the window's own coordinates are screen coordinates.
+                const p = area.mapToItem(win.contentItem, m.x, m.y)
+                if (needAnchor) { startP = p; startOff = win.dragOff; needAnchor = false; return }
+                const sz = Overlay.screenSize(win)
+                win.dragOff = Qt.point(Math.max(0, Math.min(sz.width - island.width - 12, startOff.x - (p.x - startP.x))),
+                                       Math.max(0, Math.min(sz.height - island.height - 12, startOff.y + (p.y - startP.y))))
             }
-            onReleased: if (dragged) { if (Overlay.layerShell) Overlay.dragBy(win, lx - px, ly - py); else Overlay.remember(win) }
+            onReleased: {
+                if (!dragged) return
+                if (win.bigDrag) { Overlay.endDrag(win, win.dragOff); win.bigDrag = false }
+                else Overlay.remember(win)
+            }
+            onCanceled: if (win.bigDrag) { Overlay.endDrag(win, win.dragOff); win.bigDrag = false }
             onClicked: {
                 if (dragged) return
                 if (island.shown === "rec") Dictation.stop()
                 else if (island.shown === "done" || island.shown === "err") { win.flash = ""; App.showWindow() }
             }
         }
-        Timer { id: moveGate; interval: 34 }
     }
 
     // A content layer of the island: fades in 90 ms after the shape starts to morph.

@@ -43,25 +43,41 @@ ApplicationWindow {
     Shortcut { sequence: "Escape"; enabled: win.page === "settings"; onActivated: win.page = "main" }
     Shortcut { sequence: "Ctrl+H"; onActivated: win.page = win.page === "history" ? "main" : "history" }
 
+    // App header (canvas Main): 36 px logo, the name, and text links to History and Settings.
+    // Only the editor has it; History and Settings have their own side panel with a back button.
     header: Item {
-        implicitHeight: 64
+        implicitHeight: win.page === "main" ? 76 : 0
+        visible: implicitHeight > 0
         RowLayout {
             anchors.fill: parent
-            anchors.leftMargin: 24
-            anchors.rightMargin: 20
+            anchors.leftMargin: 28
+            anchors.rightMargin: 28
             spacing: 12
-            Image { source: "qrc:/icons/app.svg"; sourceSize: Qt.size(56, 56); Layout.preferredWidth: 28; Layout.preferredHeight: 28 }
-            Text { text: "Voice to text"; color: Theme.text; font.pixelSize: 19; font.weight: Font.DemiBold }
+            Image { source: "qrc:/icons/app.svg"; sourceSize: Qt.size(72, 72); Layout.preferredWidth: 36; Layout.preferredHeight: 36 }
+            Text { text: "Voice to text"; color: Theme.text; font.pixelSize: 19; font.weight: Font.DemiBold; font.letterSpacing: -0.3 }
             Item { Layout.fillWidth: true }
-            IconButton {
-                iconName: "history"; tip: qsTr("History")
-                active: win.page === "history"
-                onClicked: win.page = win.page === "history" ? "main" : "history"
-            }
-            IconButton {
-                iconName: "settings"; tip: qsTr("Settings")
-                active: win.page === "settings"
-                onClicked: win.page = win.page === "settings" ? "main" : "settings"
+            HeaderLink { iconName: "history"; label: qsTr("History"); onClicked: win.page = "history" }
+            HeaderLink { iconName: "settings"; label: qsTr("Settings"); onClicked: win.page = "settings" }
+        }
+        Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: Theme.border }
+    }
+
+    component HeaderLink: AbstractButton {
+        id: hl
+        property string iconName
+        property string label
+        implicitHeight: 44
+        implicitWidth: hlRow.implicitWidth + 28
+        hoverEnabled: true
+        Accessible.name: label
+        background: Rectangle { radius: 10; color: hl.hovered ? Theme.tint : "transparent"; Behavior on color { ColorAnimation { duration: 200 } } }
+        contentItem: Item {
+            RowLayout {
+                id: hlRow
+                anchors.centerIn: parent
+                spacing: 8
+                Icon { name: hl.iconName; size: 18; color: hl.hovered ? Theme.text : Theme.muted }
+                Text { text: hl.label; color: hl.hovered ? Theme.text : Theme.muted; font.pixelSize: 14; font.weight: Font.Medium }
             }
         }
     }

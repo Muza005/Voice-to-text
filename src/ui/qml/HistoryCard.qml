@@ -24,7 +24,8 @@ Rectangle {
 
     radius: 14
     color: Theme.surface
-    border.color: hover.hovered ? Theme.border2 : Theme.border
+    // Pinned records carry an accent outline (canvas).
+    border.color: model.pinned && !archiveTab ? Theme.accent : hover.hovered ? Theme.border2 : Theme.border
     implicitHeight: col.implicitHeight
     HoverHandler { id: hover }
 
@@ -65,7 +66,7 @@ Rectangle {
                     card.page.expanded = e
                 }
                 Accessible.name: card.open ? qsTr("Hide versions") : qsTr("Show versions")
-                background: Rectangle { radius: 8; color: chev.hovered ? Theme.tint : "transparent" }
+                background: Rectangle { radius: 8; color: card.open ? Theme.surface3 : chev.hovered ? Theme.tint : "transparent" }
                 contentItem: Item {
                     Icon {
                         anchors.centerIn: parent
@@ -80,6 +81,7 @@ Rectangle {
                 Layout.fillWidth: true
                 spacing: 7
                 RowLayout {
+                    Layout.fillWidth: true
                     spacing: 8
                     Repeater {
                         model: card.model.tags
@@ -107,6 +109,7 @@ Rectangle {
                         Icon { name: "clock"; size: 12; color: Theme.muted }
                         Text { text: card.page.timeLabel(card.model.created, card.model.pinned); color: Theme.muted; font.pixelSize: 12; font.features: { "tnum": 1 } }
                     }
+                    Item { Layout.fillWidth: true }
                     Rectangle {
                         visible: card.model.versionCount > 0 && !card.archiveTab
                         radius: 11
@@ -200,7 +203,7 @@ Rectangle {
                         spacing: 2
                         Repeater {
                             model: [
-                                { id: "pin", label: card.model.pinned ? qsTr("Unpin") : qsTr("Pin to the top"), icon: "bookmark" },
+                                { id: "pin", label: card.model.pinned ? qsTr("Unpin") : qsTr("Pin to the top"), icon: "pin" },
                                 { id: "fav", label: card.model.favorite ? qsTr("Remove from favourites") : qsTr("Add to favourites"), icon: "heart" },
                                 { id: "tags", label: qsTr("Tags…"), icon: "layers" },
                                 { id: "edit", label: qsTr("Open in the editor"), icon: "square-pen" },
@@ -274,12 +277,25 @@ Rectangle {
                                     Text { id: kt; anchors.centerIn: parent; text: parent.kk.label; color: parent.kk.fg; font.pixelSize: 12; font.weight: Font.DemiBold }
                                 }
                                 Rectangle {
-                                    radius: 7; implicitHeight: 22; implicitWidth: nt.implicitWidth + 18
-                                    color: "transparent"; border.color: Theme.border
-                                    Text { id: nt; anchors.centerIn: parent; text: card.page.note(vr.modelData); color: Theme.muted; font.pixelSize: 12 }
+                                    radius: 7; implicitHeight: 22; implicitWidth: ntRow.implicitWidth + 17
+                                    color: Theme.dark ? Qt.rgba(1, 1, 1, 0.04) : Qt.rgba(0, 0, 0, 0.03); border.color: Theme.border
+                                    RowLayout {
+                                        id: ntRow
+                                        anchors.centerIn: parent
+                                        spacing: 6
+                                        Icon {
+                                            size: 12; color: Theme.text2
+                                            name: ({ paraphrase: "sliders-horizontal", translate: "languages", fix: "check-check", edit: "square-pen" })[vr.modelData.kind] || "square-pen"
+                                        }
+                                        Text { text: card.page.note(vr.modelData); color: Theme.text2; font.pixelSize: 12 }
+                                    }
                                 }
                                 Item { Layout.fillWidth: true }
-                                Text { text: new Date(vr.modelData.created).toLocaleTimeString(Qt.locale(), "HH:mm"); color: Theme.muted; font.pixelSize: 12 }
+                                RowLayout {
+                                    spacing: 5
+                                    Icon { name: "clock"; size: 12; color: Theme.muted }
+                                    Text { text: new Date(vr.modelData.created).toLocaleTimeString(Qt.locale(), "HH:mm"); color: Theme.muted; font.pixelSize: 12; font.features: { "tnum": 1 } }
+                                }
                             }
                             Text {
                                 Layout.fillWidth: true

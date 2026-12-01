@@ -175,7 +175,9 @@ int main(int argc, char *argv[])
     // Screenshots for development must not grab keys on the developer's desktop.
     if (!qEnvironmentVariableIsSet("VT_SCREENSHOT"))
         rebind();
-    secrets.load();
+    // Development screenshots never read the user's real key from the system store.
+    if (!qEnvironmentVariableIsSet("VT_SCREENSHOT"))
+        secrets.load();
     dictation.scanPending();
 
     // Development aid: VT_SCREENSHOT=file.png [VT_PAGE=settings] [VT_SECTION=key] grabs the window and quits.

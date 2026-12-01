@@ -4,7 +4,7 @@
 <context>
     <name>HistoryCard</name>
     <message numerus="yes">
-        <location filename="../src/ui/qml/HistoryCard.qml" line="311"/>
+        <location filename="../src/ui/qml/HistoryCard.qml" line="327"/>
         <source>Will be deleted in %n day(s)</source>
         <translation>
             <numerusform>Will be deleted in %n day</numerusform>
@@ -15,7 +15,7 @@
 <context>
     <name>HistoryPage</name>
     <message numerus="yes">
-        <location filename="../src/ui/qml/HistoryPage.qml" line="392"/>
+        <location filename="../src/ui/qml/HistoryPage.qml" line="343"/>
         <source>Records are deleted by themselves after %n day(s), the term is set in Settings.</source>
         <translation>
             <numerusform>Records are deleted by themselves after %n day, the term is set in Settings.</numerusform>
@@ -26,7 +26,7 @@
 <context>
     <name>Indicator</name>
     <message numerus="yes">
-        <location filename="../src/ui/qml/Indicator.qml" line="44"/>
+        <location filename="../src/ui/qml/Indicator.qml" line="47"/>
         <source>%n character(s)</source>
         <translation>
             <numerusform>%n character</numerusform>
@@ -37,7 +37,7 @@
 <context>
     <name>MainPage</name>
     <message numerus="yes">
-        <location filename="../src/ui/qml/MainPage.qml" line="236"/>
+        <location filename="../src/ui/qml/MainPage.qml" line="238"/>
         <source>%n more waiting.</source>
         <translation>
             <numerusform>%n more waiting.</numerusform>

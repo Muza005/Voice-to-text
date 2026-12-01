@@ -21,24 +21,34 @@ Rectangle {
     function showSaved(message) { saved.text = message; saved.opacity = 1; savedTimer.restart() }
 
     readonly property bool busy: TextJob.busy
-    readonly property string mode: busy || !result ? Settings.mode : (params.mode || Settings.mode)
+    readonly property string mode: Settings.mode
     readonly property var langNames: ({ en: "English", ru: "Русский", tr: "Türkçe", uz: "Oʻzbekcha" })
     readonly property var shortNames: ({ en: "EN", ru: "RU", tr: "TR", uz: "UZ" })
 
     function verb() {
         return Settings.mode === "translate" ? qsTr("Translating") : Settings.mode === "fix" ? qsTr("Fixing") : qsTr("Paraphrasing")
     }
-    function tag() {
-        const p = params
-        if (busy && TextJob.total > 1) return qsTr("part %1 of %2").arg(Math.min(TextJob.done + 1, TextJob.total)).arg(TextJob.total)
-        if (!result || busy) return ""
-        if (p.mode === "translate") return (shortNames[p.sourceLanguage] || "…") + " → " + shortNames[p.target]
-        if (p.mode === "fix") return qsTr("Spelling and punctuation")
-        const s = { light: qsTr("slightly"), notable: qsTr("noticeably"), retell: qsTr("retold") }[p.strength] || ""
-        return (p.auto ? qsTr("Length auto") : qsTr("Length %1%").arg(p.length)) + ", " + s
+    // The tag after the title (canvas): the current paraphrase settings, the number of fixes once
+    // there is a result, the part counter while a long text runs. Translation shows the targets instead.
+    function fixCount() {
+        if (!result || params.mode !== "fix") return 0
+        const a = sourceText.split(/\s+/), b = result.split(/\s+/)
+        let n = 0
+        for (let i = 0; i < Math.max(a.length, b.length); ++i) if (a[i] !== b[i]) ++n
+        return n
     }
+    function tag() {
+        if (busy && TextJob.total > 1) return qsTr("part %1 of %2").arg(Math.min(TextJob.done + 1, TextJob.total)).arg(TextJob.total)
+        if (Settings.mode === "fix") return result && params.mode === "fix" ? qsTr("Fixes made: %1").arg(fixCount()) : qsTr("Spelling and punctuation")
+        if (Settings.mode !== "paraphrase") return ""
+        const s = { light: qsTr("slightly"), notable: qsTr("noticeably"), retell: qsTr("retold") }[Settings.paraStrength] || ""
+        return (Settings.paraAuto ? qsTr("Length auto") : qsTr("Length %1%").arg(Settings.paraLength)) + ", " + s
+    }
+    property string shownTag: tag()
+    onShownTagChanged: if (shownTag) lastTag = shownTag
+    property string lastTag: shownTag
 
-    radius: Theme.radius
+    radius: 18
     color: Theme.surface2
     border.color: out.activeFocus ? Theme.accentText : Theme.border
     Behavior on border.color { ColorAnimation { duration: 200 } }
@@ -51,16 +61,22 @@ Rectangle {
         RowLayout {
             Layout.fillWidth: true
             Layout.fillHeight: false
-            Layout.preferredHeight: 48
+            Layout.preferredHeight: 44
+            Layout.topMargin: 12
             Layout.leftMargin: 18
-            Layout.rightMargin: 12
+            Layout.rightMargin: 14
             spacing: 10
             Text {
                 text: pane.mode === "translate" ? qsTr("TRANSLATION") : pane.mode === "fix" ? qsTr("FIXED") : qsTr("PARAPHRASE")
                 color: Theme.muted; font.pixelSize: 12; font.weight: Font.DemiBold; font.letterSpacing: 0.7
             }
             Rectangle {
-                visible: pane.tag().length > 0
+                // Keeps the last text while it fades, so the pill does not collapse mid-fade.
+                readonly property bool on: pane.shownTag.length > 0
+                opacity: on ? 1 : 0
+                visible: opacity > 0.01
+                transform: Translate { y: parent.on ? 0 : 4 }
+                Behavior on opacity { NumberAnimation { duration: 300 } }
                 radius: height / 2
                 implicitHeight: 24
                 implicitWidth: tagText.implicitWidth + 20
@@ -70,14 +86,17 @@ Rectangle {
                 color: Theme.tint
                 clip: true
                 Text { id: tagText; anchors.fill: parent; anchors.leftMargin: 10; anchors.rightMargin: 10; verticalAlignment: Text.AlignVCenter
-                       text: pane.tag(); color: Theme.accentText; font.pixelSize: 12; font.weight: Font.DemiBold; elide: Text.ElideRight }
+                       text: pane.lastTag; color: Theme.accentText; font.pixelSize: 12; font.weight: Font.DemiBold; elide: Text.ElideRight }
             }
             Item { Layout.fillWidth: true }
-            // Full names when there is room, short codes when the pane is narrow.
+            // Full names (canvas); short codes only when the window is very narrow.
             Seg {
-                visible: Settings.mode === "translate"
+                visible: opacity > 0.01
+                opacity: Settings.mode === "translate" ? 1 : 0
+                Behavior on opacity { NumberAnimation { duration: 350 } }
+                transform: Translate { y: Settings.mode === "translate" ? 0 : 8; Behavior on y { NumberAnimation { duration: 350; easing.type: Easing.OutCubic } } }
                 tabHeight: 26
-                readonly property bool compact: pane.width < (Settings.target === "uz" ? 700 : 560)
+                readonly property bool compact: pane.width < (Settings.target === "uz" ? 560 : 420)
                 model: compact ? [{ label: "EN", value: "en" }, { label: "RU", value: "ru" }, { label: "TR", value: "tr" }, { label: "UZ", value: "uz" }]
                                : [{ label: "English", value: "en" }, { label: "Русский", value: "ru" },
                                   { label: "Türkçe", value: "tr" }, { label: "Oʻzbekcha", value: "uz" }]
@@ -85,9 +104,12 @@ Rectangle {
                 onPicked: (v) => { Settings.target = v; pane.manualTarget = v }
             }
             Seg {
-                visible: Settings.mode === "translate" && Settings.target === "uz"
+                visible: opacity > 0.01
+                opacity: Settings.mode === "translate" && Settings.target === "uz" ? 1 : 0
+                Behavior on opacity { NumberAnimation { duration: 300 } }
                 tabHeight: 26
-                model: pane.width < 620 ? [{ label: "Lat", value: "latin" }, { label: "Кир", value: "cyrillic" }]
+                sidePad: 10
+                model: pane.width < 560 ? [{ label: "Lat", value: "latin" }, { label: "Кир", value: "cyrillic" }]
                                         : [{ label: "Lotin", value: "latin" }, { label: "Кирилл", value: "cyrillic" }]
                 value: Settings.targetScript
                 onPicked: (v) => Settings.targetScript = v
@@ -213,38 +235,57 @@ Rectangle {
                 ToolTip.visible: hovered; ToolTip.delay: 500; ToolTip.text: qsTr("Copy (Ctrl+Shift+C)")
                 onClicked: { pane.copyRequested(); copied = true; copiedTimer.restart() }
                 Timer { id: copiedTimer; interval: 2000; onTriggered: copyBtn.copied = false }
-                background: Rectangle { radius: 12; color: copyBtn.hovered ? Theme.tint : Theme.surface; border.color: Theme.border }
+                background: Rectangle { radius: 12; color: copyBtn.hovered ? Theme.surface3 : Theme.surface; border.color: Theme.border }
                 contentItem: Item {
                     opacity: copyBtn.enabled ? 1 : 0.4
-                    Icon { anchors.centerIn: parent; name: "copy"; size: 18; color: Theme.text; opacity: copyBtn.copied ? 0 : 1; scale: copyBtn.copied ? 0.6 : 1
+                    Icon { anchors.centerIn: parent; name: "copy"; size: 19; color: Theme.text; opacity: copyBtn.copied ? 0 : 1; scale: copyBtn.copied ? 0.6 : 1
                         Behavior on opacity { NumberAnimation { duration: 160 } } Behavior on scale { NumberAnimation { duration: 220; easing.type: Easing.OutBack } } }
                     Icon { anchors.centerIn: parent; name: "check"; size: 18; color: Theme.accentText; opacity: copyBtn.copied ? 1 : 0; scale: copyBtn.copied ? 1 : 0.6
                         Behavior on opacity { NumberAnimation { duration: 160 } } Behavior on scale { NumberAnimation { duration: 220; easing.type: Easing.OutBack } } }
                 }
             }
+            // Canvas .savebtn: 136×44; a 32 px gradient square with the bookmark and the label;
+            // on hover the square grows over the whole button and the label slides away.
             AbstractButton {
                 id: saveBtn
+                implicitWidth: 136
                 implicitHeight: 44
-                implicitWidth: saveRow.implicitWidth + 28
                 hoverEnabled: true
-                enabled: pane.result.length > 0 && !pane.busy
+                enabled: (pane.result.length > 0 || pane.sourceText.length > 0) && !pane.busy
+                opacity: enabled ? 1 : 0.45
                 Accessible.name: qsTr("Save to history")
                 onClicked: pane.saveRequested()
-                background: Rectangle {
-                    radius: 12
-                    gradient: Gradient {
-                        orientation: Gradient.Horizontal
-                        GradientStop { position: 0; color: saveBtn.hovered ? Theme.accent : Theme.surface }
-                        GradientStop { position: 1; color: saveBtn.hovered ? Theme.accentText : Theme.surface }
+                scale: pressed ? 0.95 : 1
+                Behavior on scale { NumberAnimation { duration: 300 } }
+                readonly property bool open: hovered || visualFocus
+                background: Rectangle { radius: 12; color: Theme.surface; border.color: Theme.border }
+                contentItem: Item {
+                    clip: true
+                    Rectangle {
+                        id: sq
+                        x: 5 - 1; y: (parent.height - 32) / 2
+                        width: saveBtn.open ? 124 : 32
+                        height: 32
+                        radius: 9
+                        Behavior on width { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
+                        gradient: Gradient {
+                            GradientStop { position: 0; color: Theme.accentText }
+                            GradientStop { position: 1; color: Theme.accent }
+                        }
+                        Icon { anchors.centerIn: parent; name: "bookmark"; filled: true; size: 14; color: "white" }
                     }
-                    border.color: saveBtn.hovered ? "transparent" : Theme.border
-                }
-                contentItem: RowLayout {
-                    id: saveRow
-                    spacing: 8
-                    opacity: saveBtn.enabled ? 1 : 0.4
-                    Icon { name: "bookmark"; size: 15; color: saveBtn.hovered ? "white" : Theme.text }
-                    Text { text: qsTr("Save"); color: saveBtn.hovered ? "white" : Theme.text; font.pixelSize: 14; font.weight: Font.Medium }
+                    Text {
+                        x: 36
+                        width: 92
+                        height: parent.height
+                        text: qsTr("Save")
+                        color: Theme.text
+                        font.pixelSize: 14; font.weight: Font.DemiBold
+                        horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
+                        opacity: saveBtn.open ? 0 : 1
+                        transform: Translate { x: saveBtn.open ? 10 : 0; Behavior on x { NumberAnimation { duration: 300 } } }
+                        Behavior on opacity { NumberAnimation { duration: 200 } }
+                    }
                 }
             }
             Text {

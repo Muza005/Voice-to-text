@@ -21,7 +21,12 @@ QtObject {
 
     property color bg:       dark ? "#0f1115" : "#f4f3ef"
     property color surface:  dark ? "#171a20" : "#ffffff"
-    property color surface2: dark ? "#1c2027" : "#faf9f6"
+    property color surface2: dark ? "#1c2027" : "#f7f6f2"
+    // Settings and history boards: side panel, raised fields, menus, secondary text.
+    property color side:     dark ? "#12141a" : "#ebe9e3"
+    property color surface3: dark ? "#1f232b" : "#efede7"
+    property color menu:     dark ? "#20242c" : "#ffffff"
+    property color text2:    dark ? "#c9ced6" : "#3c3b37"
     property color border:   dark ? "#2a2f38" : "#e2dfd8"
     property color border2:  dark ? "#3a404b" : "#d3cfc6"
     property color text:     dark ? "#eceef2" : "#18181b"
@@ -36,6 +41,8 @@ QtObject {
     Behavior on bg { ColorAnimation { duration: t.fade; easing.type: Easing.InOutQuad } }
     Behavior on surface { ColorAnimation { duration: t.fade; easing.type: Easing.InOutQuad } }
     Behavior on surface2 { ColorAnimation { duration: t.fade; easing.type: Easing.InOutQuad } }
+    Behavior on side { ColorAnimation { duration: t.fade; easing.type: Easing.InOutQuad } }
+    Behavior on surface3 { ColorAnimation { duration: t.fade; easing.type: Easing.InOutQuad } }
     Behavior on border { ColorAnimation { duration: t.fade; easing.type: Easing.InOutQuad } }
     Behavior on border2 { ColorAnimation { duration: t.fade; easing.type: Easing.InOutQuad } }
     Behavior on text { ColorAnimation { duration: t.fade; easing.type: Easing.InOutQuad } }

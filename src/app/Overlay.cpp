@@ -126,3 +126,41 @@ void Overlay::remember(QObject *obj)
     const QRect g = s->availableGeometry();
     m_offset = {g.right() - (w->x() + w->width() - 1), w->y() - g.top()};
 }
+
+QSize Overlay::screenSize(QObject *obj) const
+{
+    auto *w = qobject_cast<QWindow *>(obj);
+    const QScreen *s = w && w->screen() ? w->screen() : QGuiApplication::primaryScreen();
+    return s ? s->geometry().size() : QSize(1920, 1080);
+}
+
+QPoint Overlay::beginDrag(QObject *obj)
+{
+    auto *w = qobject_cast<QWindow *>(obj);
+    LayerShell &ls = LayerShell::instance();
+    if (!w || !ls.ok)
+        return m_offset;
+    m_small = w->size();
+    if (QObject *s = ls.get(w)) {
+        ls.setAnchors(s, AnchorTop | AnchorRight | 2 /*bottom*/ | 4 /*left*/);
+        ls.setMargins(s, QMargins());
+    }
+    w->resize(screenSize(w));
+    return m_offset;
+}
+
+void Overlay::endDrag(QObject *obj, QPoint offset)
+{
+    auto *w = qobject_cast<QWindow *>(obj);
+    LayerShell &ls = LayerShell::instance();
+    if (!w || !ls.ok)
+        return;
+    const QSize screen = screenSize(w);
+    const QSize small = m_small.isValid() ? m_small : QSize(300, 76);
+    m_offset = {qBound(0, offset.x(), screen.width() - small.width()), qBound(0, offset.y(), screen.height() - small.height())};
+    if (QObject *s = ls.get(w)) {
+        ls.setAnchors(s, AnchorTop | AnchorRight);
+        ls.setMargins(s, QMargins(0, m_offset.y(), m_offset.x(), 0));
+    }
+    w->resize(small);
+}

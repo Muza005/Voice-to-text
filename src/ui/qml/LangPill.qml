@@ -7,8 +7,11 @@ import VoiceToText.Core
 AbstractButton {
     id: pill
     readonly property var names: ({ auto: qsTr("Auto"), ru: "Русский", en: "English", tr: "Türkçe", uz: "Oʻzbekcha" })
+    // Canvas: 28 px pill, 8 px inside on both sides, 6 px between icon, name and chevron.
     implicitHeight: 28
-    implicitWidth: row.implicitWidth + 18
+    leftPadding: 8
+    rightPadding: 8
+    implicitWidth: row.implicitWidth + leftPadding + rightPadding
     hoverEnabled: true
     Accessible.name: qsTr("Text language: %1").arg(names[Settings.speechLanguage])
     ToolTip.visible: hovered && !menu.visible; ToolTip.delay: 600; ToolTip.text: qsTr("Language of the text and of dictation")

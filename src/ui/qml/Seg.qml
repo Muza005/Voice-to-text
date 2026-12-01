@@ -10,6 +10,14 @@ Rectangle {
     property var value
     property bool fill: false       // tabs share the width equally
     property int tabHeight: 32
+    // Sizes from the canvas: modes 40 px tabs with 20 px sides and 14 px text; small groups 26 px.
+    property int pad: tabHeight >= 36 ? 4 : 3
+    property int sidePad: tabHeight >= 36 ? 20 : 11
+    property int gap: 2
+    property int fontSize: tabHeight >= 36 ? 14 : 12
+    property int fontWeight: Font.DemiBold
+    property bool outline: false     // selected tab as a tinted outline (paraphrase strength) instead of a fill
+    property int pillRadius: tabHeight >= 36 ? 9 : 7
     signal picked(var value)
 
     readonly property int index: {
@@ -17,10 +25,10 @@ Rectangle {
         return -1
     }
 
-    implicitHeight: tabHeight + 8
-    implicitWidth: row.implicitWidth + 8
-    radius: 12
-    color: Theme.surface
+    implicitHeight: tabHeight + pad * 2
+    implicitWidth: row.implicitWidth + pad * 2
+    radius: tabHeight >= 36 ? 12 : 10
+    color: Theme.bg
     border.color: Theme.border
 
     Spring { id: a }
@@ -42,17 +50,20 @@ Rectangle {
 
     Rectangle {
         visible: root.index >= 0
-        x: 4 + a.value
-        y: 4
+        x: root.pad + a.value
+        y: root.pad
         width: Math.max(0, b.value - a.value)
         height: root.tabHeight
-        radius: 9
-        color: Theme.accent
+        radius: root.pillRadius
+        color: root.outline ? Theme.tint : Theme.accent
+        border.width: root.outline ? 1 : 0
+        border.color: Theme.accentText
     }
     Row {
         id: row
-        x: 4; y: 4
-        width: root.fill ? root.width - 8 : implicitWidth
+        x: root.pad; y: root.pad
+        spacing: root.gap
+        width: root.fill ? root.width - root.pad * 2 : implicitWidth
         Repeater {
             id: rep
             model: root.model
@@ -60,8 +71,8 @@ Rectangle {
                 id: tab
                 required property var modelData
                 required property int index
-                width: root.fill ? row.width / root.model.length : implicitWidth
-                implicitWidth: label.implicitWidth + 28
+                width: root.fill ? (row.width - root.gap * (root.model.length - 1)) / root.model.length : implicitWidth
+                implicitWidth: label.implicitWidth + root.sidePad * 2
                 height: root.tabHeight
                 Accessible.role: Accessible.RadioButton
                 Accessible.name: modelData.label
@@ -71,13 +82,14 @@ Rectangle {
                 contentItem: Text {
                     id: label
                     text: tab.modelData.label
-                    font.pixelSize: 13
-                    font.weight: Font.DemiBold
-                    color: root.index === tab.index ? "white" : Theme.muted
+                    font.pixelSize: root.fontSize
+                    font.weight: root.fontWeight
+                    color: root.index === tab.index ? (root.outline ? Theme.accentText : "white") : (tab.hovered ? Theme.text : Theme.muted)
                     horizontalAlignment: Text.AlignHCenter
                     verticalAlignment: Text.AlignVCenter
                     Behavior on color { ColorAnimation { duration: 180 } }
                 }
+                hoverEnabled: true
                 background: null
             }
         }
