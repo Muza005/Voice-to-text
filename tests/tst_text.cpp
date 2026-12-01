@@ -107,6 +107,10 @@ private slots:
         r.mode = "fix";
         const QString f = text::instructions(r, 100, "конец прошлой части");
         QVERIFY(f.contains("конец прошлой части"));
+        // B-007: fixing includes sentence-initial capitals, without license to change words.
+        QVERIFY(f.contains("capitalization"));
+        QVERIFY(f.contains("start every sentence with a capital letter"));
+        QVERIFY(f.contains("keep the words"));
         // Paid with every request: keep them short (about 120 tokens at most).
         QVERIFY2(f.size() < 600, qPrintable(QString::number(f.size())));
         QCOMPARE(text::modelFor("translate"), QString("gpt-6.1-terra"));

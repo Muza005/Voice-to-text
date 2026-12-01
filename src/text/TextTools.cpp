@@ -135,7 +135,9 @@ QString instructions(const Request &r, int sourceChars, const QString &previousT
     // English instructions take fewer tokens than Russian ones; the answer language is set apart.
     QStringList l;
     if (r.mode == QLatin1String("fix")) {
-        l << QStringLiteral("Correct spelling, grammar and punctuation in the text. Change nothing else: keep the words, "
+        // Capital letters are part of correct spelling: without saying so the model keeps "привет, как дела? я ..."
+        l << QStringLiteral("Correct spelling, grammar, punctuation and capitalization in the text: start every sentence "
+                            "with a capital letter, capitalize names. Change nothing else: keep the words, "
                             "word order, meaning, style and language.");
     } else if (r.mode == QLatin1String("paraphrase")) {
         const QString how = r.strength == QLatin1String("light")
