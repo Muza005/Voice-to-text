@@ -752,32 +752,15 @@ Window {
                     leftPadding: 10; rightPadding: 14; topPadding: 6; bottomPadding: 8
                 }
             }
-            // waiting or empty (the sphere comes in the animations stage)
-            Item {
+            // the canvas sphere: idle in the panel accent, amber while the panel's request runs
+            Sphere {
                 visible: !(pw.result.length > 0 || (res.mine && TextJob.partial.length > 0))
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                Row {
-                    anchors.centerIn: parent
-                    spacing: 8
-                    Repeater {
-                        model: 3
-                        Rectangle {
-                            required property int index
-                            width: 8; height: 8; radius: 4
-                            color: res.mine ? "#f59e0b" : Theme.accentText
-                            opacity: 0.3
-                            SequentialAnimation on opacity {
-                                running: res.mine && Motion.level > 0
-                                loops: Animation.Infinite
-                                PauseAnimation { duration: index * 160 }
-                                NumberAnimation { to: 1; duration: 380 }
-                                NumberAnimation { to: 0.3; duration: 380 }
-                                PauseAnimation { duration: (2 - index) * 160 }
-                            }
-                        }
-                    }
-                }
+                phase: res.mine ? "thinking" : "idle"
+                color: res.mine ? "#fbbf24" : Theme.accentText
+                Behavior on color { ColorAnimation { duration: 500 } }
+                onTapped: pw.run()
             }
         }
         function save() {
@@ -798,7 +781,7 @@ Window {
         // From the tab (closed) to a card under the bar (open), on the Dynamic Menu springs
         // (width 320/26, height 240/22, x 380/24).
         readonly property real openW: Math.min(320, content.width)
-        readonly property real openH: pw.popFor === "translate" ? (Settings.target === "uz" ? 150 : 116) : 132
+        readonly property real openH: pw.popFor === "translate" ? (Settings.target === "uz" ? 152 : 118) : 168
         Spring { id: px; stiffness: 380; damping: 24; to: pop.open ? Math.min(modesBlk.x + 3 + pop.tabIndex * (pop.tabW + 2), content.width - pop.openW) : modesBlk.x + 3 + pop.tabIndex * (pop.tabW + 2) }
         Spring { id: pwid; stiffness: 320; damping: 26; to: pop.open ? pop.openW : pop.tabW }
         Spring { id: phei; stiffness: 240; damping: 22; to: pop.open ? pop.openH : 28 }
