@@ -80,8 +80,8 @@ Rectangle {
                 radius: height / 2
                 implicitHeight: 24
                 implicitWidth: tagText.implicitWidth + 20
-                Layout.maximumWidth: implicitWidth
-                Layout.fillWidth: true
+                // Full width; shrinks (with an ellipsis) only when the header has no room left.
+                Layout.preferredWidth: implicitWidth
                 Layout.minimumWidth: 40
                 color: Theme.tint
                 clip: true
