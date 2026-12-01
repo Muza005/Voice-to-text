@@ -28,6 +28,8 @@ class Updater : public QObject
     Q_PROPERTY(QVariantList older READ older NOTIFY stateChanged)            // for a rollback
     Q_PROPERTY(QString latest READ latest NOTIFY stateChanged)               // "" when up to date
     Q_PROPERTY(QDateTime lastCheck READ lastCheck NOTIFY stateChanged)
+    // "Last check today at 23:49." / "yesterday" / "1 December", kept right after midnight too.
+    Q_PROPERTY(QString lastCheckText READ lastCheckText NOTIFY lastCheckTextChanged)
     Q_PROPERTY(QString error READ error NOTIFY stateChanged)
     Q_PROPERTY(QString kind READ kind CONSTANT)                              // windows, appimage, deb, rpm, aur, none
     Q_PROPERTY(bool canInstall READ canInstall CONSTANT)
@@ -42,6 +44,7 @@ public:
     QVariantList older() const { return m_older; }
     QString latest() const;
     QDateTime lastCheck() const { return m_lastCheck; }
+    QString lastCheckText() const { return checkedWhen(m_lastCheck, QDateTime::currentDateTime()); }
     QString error() const { return m_error; }
     QString kind() const { return m_kind; }
     bool canInstall() const;
@@ -58,11 +61,14 @@ public:
     // The file of this install kind among a release's assets, "" if none.
     static QString pickAsset(const QStringList &names, const QString &kind);
     static QString detectKind();
+    // Exposed for tests: the "last check" sentence for a check at `when` seen at `now`; "" if never.
+    static QString checkedWhen(const QDateTime &when, const QDateTime &now);
 
 signals:
     void stateChanged();
     void progressChanged();
     void failed(const QString &message);
+    void lastCheckTextChanged();
 
 private:
     void scheduleNext();
@@ -77,6 +83,8 @@ private:
     AppSettings *m_settings;
     QNetworkAccessManager m_net;
     QTimer m_timer;
+    QTimer m_dayTimer;             // "today" becomes "yesterday" at midnight
+    QDate m_shownDay;
     QPointer<QNetworkReply> m_reply;
     QVariantList m_versions;
     QVariantList m_older;

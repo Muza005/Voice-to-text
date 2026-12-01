@@ -6,6 +6,7 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QLocale>
 #include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QTest>
@@ -20,6 +21,18 @@ private slots:
         QVERIFY(Updater::compare("1.10.0", "1.9.2") > 0);
         QVERIFY(Updater::compare("v1.2", "1.2.0") == 0);
         QVERIFY(Updater::compare("0.9", "v1.0") < 0);
+    }
+    void lastCheckWording()
+    {
+        // B-013: checked at 23:49 on 1 December, read at 00:42 on 2 December, is "yesterday".
+        QLocale::setDefault(QLocale(QLocale::English, QLocale::UnitedKingdom));
+        const QDateTime when(QDate(2026, 12, 1), QTime(23, 49));
+        QCOMPARE(Updater::checkedWhen(when, QDateTime(QDate(2026, 12, 1), QTime(23, 59))), QString("Last check today at 23:49."));
+        QCOMPARE(Updater::checkedWhen(when, QDateTime(QDate(2026, 12, 2), QTime(0, 42))), QString("Last check yesterday at 23:49."));
+        QCOMPARE(Updater::checkedWhen(when, QDateTime(QDate(2026, 12, 4), QTime(9, 0))), QString("Last check 1 December at 23:49."));
+        QCOMPARE(Updater::checkedWhen(when, QDateTime(QDate(2027, 1, 5), QTime(9, 0))), QString("Last check 1 December 2026 at 23:49."));
+        QCOMPARE(Updater::checkedWhen(QDateTime(), QDateTime::currentDateTime()), QString());
+        QLocale::setDefault(QLocale::system());
     }
     void assets()
     {

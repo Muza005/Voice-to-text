@@ -55,6 +55,20 @@ Updater::Updater(AppSettings *settings, QObject *parent)
     m_timer.setSingleShot(true);
     connect(&m_timer, &QTimer::timeout, this, &Updater::check);
     connect(settings, &AppSettings::updatesChanged, this, &Updater::scheduleNext);
+    connect(this, &Updater::stateChanged, this, &Updater::lastCheckTextChanged);
+    // B-013: a check at 23:49 read after midnight is "yesterday". A minute timer rather than one
+    // until midnight, because it also notices a wake from sleep on another day.
+    m_shownDay = QDate::currentDate();
+    m_dayTimer.setInterval(60 * 1000);
+    connect(&m_dayTimer, &QTimer::timeout, this, [this] {
+        const QDate today = QDate::currentDate();
+        if (today == m_shownDay)
+            return;
+        m_shownDay = today;
+        if (m_lastCheck.isValid())
+            emit lastCheckTextChanged();
+    });
+    m_dayTimer.start();
     // A first look shortly after start, then every 3 hours (SPEC 9).
     if (settings->autoUpdate())
         m_timer.start(qEnvironmentVariableIsSet("VT_RELEASES_URL") ? 100 : 8000);
@@ -64,6 +78,23 @@ Updater::Updater(AppSettings *settings, QObject *parent)
         m_progress = 0.46;
         m_target = qEnvironmentVariable("VT_UPDATE_TARGET");
     }
+}
+
+QString Updater::checkedWhen(const QDateTime &when, const QDateTime &now)
+{
+    if (!when.isValid())
+        return {};
+    const QLocale loc;
+    const QDateTime w = when.toLocalTime();
+    const QString time = loc.toString(w.time(), QStringLiteral("HH:mm"));
+    const qint64 days = w.date().daysTo(now.toLocalTime().date());
+    if (days == 0)
+        return tr("Last check today at %1.").arg(time);
+    if (days == 1)
+        return tr("Last check yesterday at %1.").arg(time);
+    const QString format = w.date().year() == now.toLocalTime().date().year() ? QStringLiteral("d MMMM")
+                                                                              : QStringLiteral("d MMMM yyyy");
+    return tr("Last check %1 at %2.").arg(loc.toString(w.date(), format), time);
 }
 
 QString Updater::detectKind()

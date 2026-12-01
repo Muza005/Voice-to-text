@@ -2432,6 +2432,21 @@
 <context>
     <name>Updater</name>
     <message>
+        <location filename="../src/update/Updater.cpp" line="92"/>
+        <source>Last check today at %1.</source>
+        <translation>Последняя проверка сегодня в %1.</translation>
+    </message>
+    <message>
+        <location filename="../src/update/Updater.cpp" line="94"/>
+        <source>Last check yesterday at %1.</source>
+        <translation>Последняя проверка вчера в %1.</translation>
+    </message>
+    <message>
+        <location filename="../src/update/Updater.cpp" line="97"/>
+        <source>Last check %1 at %2.</source>
+        <translation>Последняя проверка %1 в %2.</translation>
+    </message>
+    <message>
         <location filename="../src/update/Updater.cpp" line="153"/>
         <source>GitHub asked to wait. The next check is in 3 hours.</source>
         <translation>GitHub попросил подождать. Следующая проверка через 3 часа.</translation>
