@@ -108,6 +108,74 @@ private slots:
         QCOMPARE(r.store.pending().size(), 0); // delivered: nothing left on disk
     }
 
+    void silenceIsNotSentAndReportsNoSpeech()
+    {
+        // B-011: 8 s of near silence used to come back as "Цепи.".
+        Rig r;
+        r.api.script = {{200, R"({"text":"Цепи."})"}};
+        QSignalSpy fin(&r.d, &Dictation::finished);
+        QSignalSpy none(&r.d, &Dictation::noSpeech);
+        QVERIFY(r.d.start("window"));
+        for (int i = 0; i < 80; ++i)
+            r.input->speak(100, 0.001f);
+        r.d.stop();
+        QTRY_COMPARE_WITH_TIMEOUT(fin.size(), 1, 30000);
+        QCOMPARE(fin[0][0].toString(), QString());
+        QCOMPARE(none.size(), 1);
+        QCOMPARE(none[0][0].toString(), QString("window"));
+        QCOMPARE(r.api.requests.size(), 0); // nothing sent, nothing paid
+        QCOMPARE(r.d.lastDurationMs(), qint64(8000));
+        QCOMPARE(r.store.pending().size(), 0);
+    }
+
+    void silentPartsAreSkippedButSpeechIsKept()
+    {
+        Rig r;
+        r.api.script = {{200, R"({"text":"hello"})"}};
+        QSignalSpy fin(&r.d, &Dictation::finished);
+        QSignalSpy none(&r.d, &Dictation::noSpeech);
+        QVERIFY(r.d.start());
+        for (int i = 0; i < 60; ++i)
+            r.input->speak(100, 0.f); // 6 s of silence: becomes a part that is not sent
+        QCOMPARE(r.d.chunks().size(), 1);
+        for (int i = 0; i < 20; ++i)
+            r.input->speak(100);      // then 2 s of speech
+        r.d.stop();
+        QTRY_COMPARE_WITH_TIMEOUT(fin.size(), 1, 30000);
+        QCOMPARE(fin[0][0].toString(), QString("hello"));
+        QCOMPARE(none.size(), 0);
+        QCOMPARE(r.api.requests.size(), 1);
+    }
+
+    void knownSilencePhrasesOnWeakAudioAreDropped()
+    {
+        QVERIFY(Dictation::isSilenceHallucination("Продолжение следует..."));
+        QVERIFY(Dictation::isSilenceHallucination(" Thanks for watching! "));
+        QVERIFY(Dictation::isSilenceHallucination("Субтитры сделал DimaTorzok"));
+        QVERIFY(Dictation::isSilenceHallucination("..."));
+        QVERIFY(!Dictation::isSilenceHallucination("Продолжение следует завтра утром"));
+        QVERIFY(!Dictation::isSilenceHallucination("Привет"));
+        QVERIFY(!Dictation::isSilenceHallucination("Цепи."));
+
+        // 0.3 s of speech in a quiet part: a known phrase is dropped, a real word is kept.
+        for (const auto &[reply, want] : {std::pair{QByteArray(R"({"text":"Продолжение следует..."})"), QString()},
+                                          std::pair{QByteArray(R"({"text":"Да."})"), QString("Да.")}}) {
+            Rig r;
+            r.api.script = {{200, reply}};
+            QSignalSpy fin(&r.d, &Dictation::finished);
+            QVERIFY(r.d.start());
+            for (int i = 0; i < 10; ++i)
+                r.input->speak(100, 0.f);
+            r.input->speak(300);
+            for (int i = 0; i < 10; ++i)
+                r.input->speak(100, 0.f);
+            r.d.stop();
+            QTRY_COMPARE_WITH_TIMEOUT(fin.size(), 1, 30000);
+            QCOMPARE(fin[0][0].toString(), want);
+            QCOMPARE(r.api.requests.size(), 1);
+        }
+    }
+
     void stopsAtFifteenMinutes()
     {
         Rig r;

@@ -102,6 +102,45 @@ private slots:
         QCOMPARE(dsp::quietestCut(s, 100, 200), 200);
     }
 
+    void speechCheckTellsSilenceFromQuietSpeech()
+    {
+        // Deterministic noise in -amp..amp (RMS about amp / 1.7).
+        auto noise = [](int n, float amp) {
+            QVector<float> s(n);
+            quint32 x = 12345;
+            for (int i = 0; i < n; ++i) {
+                x = x * 1664525u + 1013904223u;
+                s[i] = amp * (float(x >> 8) / float(1 << 23) - 1.f);
+            }
+            return s;
+        };
+        auto mix = [](QVector<float> a, const QVector<float> &b, int at) {
+            for (int i = 0; i < b.size() && at + i < a.size(); ++i)
+                a[at + i] += b[i];
+            return a;
+        };
+        // Digital silence and a quiet room (-60 dBFS) for 8 s: no speech.
+        QVERIFY(!dsp::hasSpeech(QVector<float>(16000 * 8, 0.f), 0, 16000 * 8));
+        const QVector<float> room = noise(16000 * 8, 0.0017f);
+        QVERIFY(!dsp::hasSpeech(room, 0, room.size()));
+        // An even hiss well above the floor (about -40 dBFS) is still not speech.
+        const QVector<float> hiss = noise(16000 * 8, 0.017f);
+        QVERIFY(!dsp::hasSpeech(hiss, 0, hiss.size()));
+        // A single click is not speech either.
+        QVERIFY(!dsp::hasSpeech(mix(room, tone(16 * 40, 0.5f), 16000 * 4), 0, room.size()));
+        // Quiet speech: 0.4 s at about -45 dBFS in the quiet room counts.
+        const QVector<float> quiet = mix(room, tone(16000 * 4 / 10, 0.008f), 16000 * 3);
+        QVERIFY(dsp::hasSpeech(quiet, 0, quiet.size()));
+        QVERIFY(dsp::speechStats(quiet, 0, quiet.size()).voicedMs >= 380);
+        // Speech over the hiss counts too, and so does loud sound with no pauses at all.
+        QVERIFY(dsp::hasSpeech(mix(hiss, tone(16000, 0.1f), 16000 * 2), 0, hiss.size()));
+        const QVector<float> loud = tone(16000 * 5, 0.3f);
+        QVERIFY(dsp::hasSpeech(loud, 0, loud.size()));
+        QCOMPARE(dsp::speechStats(loud, 0, loud.size()).voicedMs, 5000);
+        // Empty range.
+        QCOMPARE(dsp::speechStats(loud, 10, 10).voicedMs, 0);
+    }
+
     void waveLevelRange()
     {
         QCOMPARE(dsp::waveLevel(0), 0.f);

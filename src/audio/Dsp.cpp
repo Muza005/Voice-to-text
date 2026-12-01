@@ -87,6 +87,45 @@ int quietestCut(const QVector<float> &s, int from, int to, int rate)
     return from + (bestAt + span / 2) * frame;
 }
 
+SpeechStats speechStats(const QVector<float> &s, int from, int to, int rate)
+{
+    constexpr float kAbsFloor = 0.0025f;  // about -52 dBFS: below this nothing is speech
+    constexpr float kLoudFloor = 0.03f;   // about -30 dBFS: a background this loud is not silence
+    constexpr float kOverFloor = 2.f;     // speech stands at least 6 dB over the background
+    from = std::clamp(from, 0, int(s.size()));
+    to = std::clamp(to, from, int(s.size()));
+    const int frame = std::max(1, rate / 50); // 20 ms
+    const int frames = (to - from) / frame;
+    SpeechStats st;
+    if (frames <= 0)
+        return st;
+    QVector<float> e(frames);
+    for (int f = 0; f < frames; ++f) {
+        double sum = 0;
+        const int a = from + f * frame;
+        for (int i = a; i < a + frame; ++i)
+            sum += double(s[i]) * s[i];
+        e[f] = float(std::sqrt(sum / frame));
+    }
+    QVector<float> sorted = e;
+    const int p10 = frames / 10;
+    std::nth_element(sorted.begin(), sorted.begin() + p10, sorted.end());
+    st.floorRms = sorted[p10];
+    st.peakRms = *std::max_element(e.cbegin(), e.cend());
+    // Anything at -30 dBFS or louder always counts, so dense speech without pauses is never dropped.
+    const float thr = std::min(kLoudFloor, std::max(kAbsFloor, st.floorRms * kOverFloor));
+    int voiced = 0;
+    for (float v : e)
+        voiced += v >= thr;
+    st.voicedMs = int(qint64(voiced) * frame * 1000 / rate);
+    return st;
+}
+
+bool hasSpeech(const QVector<float> &s, int from, int to, int rate)
+{
+    return speechStats(s, from, to, rate).voicedMs >= kMinSpeechMs;
+}
+
 float waveLevel(float r)
 {
     // -60 dB .. -12 dB mapped to 0..1.

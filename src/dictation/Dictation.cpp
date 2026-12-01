@@ -156,6 +156,7 @@ void Dictation::resetLive()
     m_levelSum = 0;
     m_level = 0;
     m_sending = -1;
+    m_weak.clear();
 }
 
 void Dictation::onSamples(const QVector<float> &s)
@@ -196,6 +197,14 @@ void Dictation::cutChunk(int at)
         setProblem(ServiceError);
         return;
     }
+    // B-011: a part with no speech is not sent at all: on silence the recognizer invents text.
+    // It stays in the list (its length counts) as recognized with no text.
+    const dsp::SpeechStats speech = dsp::speechStats(m_buf, 0, at);
+    const int index = int(m_session.chunks.size()) - 1;
+    if (speech.voicedMs < dsp::kMinSpeechMs)
+        m_store->setText(m_session, index, QString());
+    else if (speech.voicedMs < 1000)
+        m_weak.insert(index);
     m_buf.remove(0, at);
     // live.pcm now holds only what is not in a part yet.
     m_store->clearLive(m_session);
@@ -313,7 +322,8 @@ void Dictation::onDone(Transcriber::Outcome o, const QString &text)
     if (o == KeyChecker::Valid) {
         m_attempt = 0;
         emit partRecognized(m_session.chunks[idx].ms);
-        m_store->setText(m_session, idx, text);
+        const bool invented = m_weak.contains(idx) && isSilenceHallucination(text);
+        m_store->setText(m_session, idx, invented ? QString() : text);
         if (m_problem == Offline || m_problem == ServiceError)
             setProblem(NoProblem);
         emit chunksChanged();
@@ -359,7 +369,43 @@ void Dictation::maybeFinish()
     resetLive();
     emit chunksChanged();
     setState(Idle);
+    if (text.trimmed().isEmpty())
+        emit noSpeech(src);
     emit finished(text, src);
+}
+
+bool Dictation::isSilenceHallucination(const QString &text)
+{
+    // Lower case letters and digits only, single spaces: "Продолжение следует..." -> "продолжение следует".
+    QString n;
+    for (const QChar c : text.toLower()) {
+        if (c.isLetterOrNumber())
+            n += c;
+        else if (!n.isEmpty() && !n.endsWith(QLatin1Char(' ')))
+            n += QLatin1Char(' ');
+    }
+    n = n.trimmed().replace(QChar(0x0451), QChar(0x0435)); // ё -> е
+    if (n.isEmpty())
+        return true;
+    // Subtitle credits and video endings from the recognizer's training data.
+    static const QStringList exact{
+        QStringLiteral("продолжение следует"),
+        QStringLiteral("спасибо за просмотр"),
+        QStringLiteral("подписывайтесь на канал"),
+        QStringLiteral("thank you for watching"),
+        QStringLiteral("thanks for watching"),
+        QStringLiteral("please subscribe"),
+        QStringLiteral("субтитры сделал dimatorzok"),
+        QStringLiteral("субтитры создавал dimatorzok"),
+    };
+    if (exact.contains(n))
+        return true;
+    static const QStringList anywhere{QStringLiteral("dimatorzok"), QStringLiteral("amara org"),
+                                      QStringLiteral("редактор субтитров"), QStringLiteral("корректор а егорова")};
+    for (const QString &a : anywhere)
+        if (n.contains(a))
+            return true;
+    return false;
 }
 
 bool Dictation::transcribeSamples(const QVector<float> &samples, const QString &source)

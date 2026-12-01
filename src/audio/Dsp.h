@@ -30,6 +30,20 @@ float rms(const QVector<float> &s, int from, int to);
 // measured in 20 ms frames. Ties go to the later stretch so parts stay close to the set length.
 int quietestCut(const QVector<float> &s, int from, int to, int rate = kRate);
 
+// How much of samples [from, to) sounds like speech rather than silence or steady noise, in 20 ms
+// frames. A frame counts when it is above an absolute floor (about -52 dBFS) and at least twice the
+// background (the 10th percentile frame), so a quiet room or an even hiss does not count but quiet
+// speech does. Frames at -30 dBFS or louder always count, so loud sound is never called silence.
+struct SpeechStats {
+    int voicedMs = 0;     // total length of frames that count as speech
+    float floorRms = 0;   // background level
+    float peakRms = 0;    // loudest frame
+};
+SpeechStats speechStats(const QVector<float> &s, int from, int to, int rate = kRate);
+// Conservative: true unless the stretch has less than 120 ms of speech-like frames.
+bool hasSpeech(const QVector<float> &s, int from, int to, int rate = kRate);
+constexpr int kMinSpeechMs = 120;
+
 // Loudness for the live wave: 0 for silence, 1 for loud speech, perceptually spread.
 float waveLevel(float rmsValue);
 

@@ -5,6 +5,7 @@
 
 #include <QObject>
 #include <QPointer>
+#include <QSet>
 #include <QTimer>
 #include <QVariantList>
 
@@ -81,6 +82,10 @@ public:
     // Feeds already-decoded 16 kHz audio (a file) through the same parts and queue.
     bool transcribeSamples(const QVector<float> &samples, const QString &source);
 
+    // Phrases speech recognition is known to invent on silence ("Продолжение следует...",
+    // "Thanks for watching!"). Only dropped when the part had almost no speech.
+    static bool isSilenceHallucination(const QString &text);
+
 signals:
     void stateChanged();
     void elapsedChanged();
@@ -92,6 +97,9 @@ signals:
     void stopped(const QString &source);
     // All parts are in. Empty text when nothing was said.
     void finished(const QString &text, const QString &source);
+    // Comes right before an empty finished(): the recording (or file) had no speech in it,
+    // so nothing is inserted. For a "no speech heard" notice.
+    void noSpeech(const QString &source);
     // A part was recognized: audio length for counting what was spent.
     void partRecognized(qint64 ms);
 
@@ -132,5 +140,6 @@ private:
     QTimer m_retryTimer;
     QTimer m_flushTimer;
     QVector<ChunkStore::Session> m_pending;
+    QSet<int> m_weak;          // parts of this session with under a second of speech
     qint64 m_lastDurationMs = 0;
 };
