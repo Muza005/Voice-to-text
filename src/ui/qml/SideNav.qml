@@ -17,13 +17,16 @@ Rectangle {
     signal picked(string id)
     signal back()
 
-    implicitWidth: open ? openWidth : 70
+    // canvas data-ms-side: width on a 260/24 spring, the toggle turns and the title fades on
+    // 300/22, labels come back one after another (0.06 s + 0.04 s each, 300/26, from 10 px left)
+    Spring { id: wS; stiffness: 260; damping: 24; to: nav.open ? nav.openWidth : 70 }
+    Spring { id: rS; stiffness: 300; damping: 22; to: nav.open ? 0 : 1 }
+    implicitWidth: wS.value
     // While the panel folds, the buttons slide away under a still cursor and Qt keeps them
     // "hovered" (a stuck grey square). Hover is off for the fold and comes back after it.
     property bool hoverOk: true
     onOpenChanged: { hoverOk = false; hoverBack.restart() }
     Timer { id: hoverBack; interval: 560; onTriggered: nav.hoverOk = true }
-    Behavior on implicitWidth { NumberAnimation { duration: 500; easing.type: Easing.OutBack; easing.overshoot: 0.9 } }
     color: Theme.side
     clip: true
     Rectangle { anchors.right: parent.right; width: 1; height: parent.height; color: Theme.border }
@@ -56,8 +59,7 @@ Rectangle {
                 text: nav.title
                 color: Theme.text; font.pixelSize: 18; font.weight: Font.DemiBold
                 elide: Text.ElideRight
-                opacity: nav.open ? 1 : 0
-                Behavior on opacity { NumberAnimation { duration: 200 } }
+                opacity: Math.max(0, Math.min(1, 1 - rS.value * 2))
             }
         }
 
@@ -66,7 +68,7 @@ Rectangle {
             Layout.fillWidth: true
             implicitHeight: col.implicitHeight
             // The highlight moves between items on a spring (canvas data-ms-nav).
-            Spring { id: hl; stiffness: 420; damping: 34; to: col.yOf(nav.current) }
+            Spring { id: hl; stiffness: 380; damping: 28; to: col.yOf(nav.current) }
             Rectangle {
                 width: parent.width; height: 42; radius: 11
                 y: hl.value
@@ -86,6 +88,8 @@ Rectangle {
                     AbstractButton {
                         id: it
                         required property var modelData
+                        required property int index
+                        LabelFade { id: lb; order: it.index }
                         readonly property bool on: nav.current === modelData.id
                         width: col.width
                         height: 42
@@ -103,14 +107,16 @@ Rectangle {
                                 color: it.on ? Theme.text : Theme.muted
                                 font.pixelSize: 14; font.weight: it.on ? Font.DemiBold : Font.Medium
                                 elide: Text.ElideRight
-                                opacity: nav.open ? 1 : 0
+                                opacity: lb.o
+                                transform: Translate { x: (1 - lb.o) * -10 }
                             }
                             Text {
                                 Layout.rightMargin: 10
                                 visible: it.modelData.count !== undefined
                                 text: it.modelData.count ?? ""
                                 color: Theme.muted; font.pixelSize: 12; font.features: { "tnum": 1 }
-                                opacity: nav.open ? 1 : 0
+                                opacity: lb.o
+                                transform: Translate { x: (1 - lb.o) * -10 }
                             }
                         }
                     }
@@ -141,11 +147,28 @@ Rectangle {
                 Icon {
                     Layout.leftMargin: 13
                     name: "chevron-down"; size: 18; color: Theme.muted
-                    rotation: nav.open ? 90 : -90
-                    Behavior on rotation { NumberAnimation { duration: 450; easing.type: Easing.OutBack } }
+                    rotation: 90 - 180 * rS.value        // turns over on the toggle spring
                 }
-                Text { Layout.fillWidth: true; text: qsTr("Collapse the panel"); color: Theme.muted; font.pixelSize: 13; font.weight: Font.Medium; opacity: nav.open ? 1 : 0 }
+                Text {
+                    Layout.fillWidth: true; text: qsTr("Collapse the panel"); color: Theme.muted; font.pixelSize: 13; font.weight: Font.Medium
+                    LabelFade { id: colLb; order: nav.items.length }
+                    opacity: colLb.o
+                    transform: Translate { x: (1 - colLb.o) * -10 }
+                }
             }
+        }
+    }
+
+    // A label's fade: gone at once when the panel folds, back in turn when it opens.
+    component LabelFade: QtObject {
+        id: lf
+        property int order: 0
+        readonly property real o: Math.max(0, Math.min(1, sp.value))
+        property Spring sp: Spring { stiffness: 300; damping: 26; to: nav.open ? 1 : 0 }
+        property Timer t: Timer { interval: 60 + lf.order * 40; onTriggered: lf.sp.to = 1 }
+        property Connections c: Connections {
+            target: nav
+            function onOpenChanged() { if (nav.open) { lf.sp.to = 0; lf.t.restart() } else { lf.t.stop(); lf.sp.to = 0 } }
         }
     }
 }

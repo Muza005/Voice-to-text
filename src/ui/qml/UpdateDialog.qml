@@ -216,16 +216,18 @@ Popup {
         contentItem: Text { id: obText; text: ob.text; color: Theme.text; font.pixelSize: 14; font.weight: Font.DemiBold; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
     }
 
-    // Four dots on a track (canvas ms-steps): done = accent with a tick, current = white, the rest grey.
+    // Four dots on a track (canvas ms-steps): the bar follows on 160/22; a passed step fills with
+    // the accent (260/24) and its tick draws 0.12 s later (140/20); the current one turns white
+    // (300/26); the step that became current pops (from 0.7, 500/14); names light up to it.
     component Steps: Item {
         id: st
         property int current: 0
         property var names: []
-        implicitHeight: 56
+        implicitHeight: 32 + 10 + 18
         readonly property real span: width - 28
-        Spring { id: fillS; stiffness: 220; damping: 26; to: Math.max(0, Math.min(1, st.current / (st.names.length - 1))) }
+        Spring { id: barS; stiffness: 160; damping: 22; to: Math.max(0, Math.min(1, Math.min(st.current, st.names.length - 1) / (st.names.length - 1))) }
         Rectangle { x: 14; y: 14; width: st.span; height: 4; radius: 2; color: Theme.border }
-        Rectangle { x: 14; y: 14; width: st.span * fillS.value; height: 4; radius: 2; color: Theme.accent }
+        Rectangle { x: 14; y: 14; width: st.span * Math.max(0, Math.min(1, barS.value)); height: 4; radius: 2; color: Theme.accent }
         Repeater {
             model: st.names
             Item {
@@ -235,27 +237,44 @@ Popup {
                 readonly property bool done: index < st.current
                 readonly property bool cur: index === st.current
                 x: 14 + st.span * index / (st.names.length - 1)
+                Spring { id: fS; stiffness: 260; damping: 24; to: dot.done ? 1 : 0 }
+                Spring { id: oS2; stiffness: 300; damping: 26; to: dot.cur ? 1 : 0 }
+                Spring { id: cS; stiffness: 140; damping: 20; to: 0 }
+                Spring { id: popS; stiffness: 500; damping: 14; to: 1; value: 1 }
+                Timer { id: tickLater; interval: 120; onTriggered: cS.to = 1 }
+                onDoneChanged: if (done) tickLater.restart(); else { tickLater.stop(); cS.to = 0 }
+                onCurChanged: if (cur && Motion.level > 0) { popS.jump(0.7); popS.kick(6) }
+                Component.onCompleted: if (done) { cS.jump(1); cS.to = 1 }
+                readonly property real f: Math.max(0, Math.min(1, fS.value))
+                readonly property real o: Math.max(0, Math.min(1, oS2.value))
+                readonly property color surface: Theme.border
                 Rectangle {
                     x: -16; y: 0
                     width: 32; height: 32; radius: 16
-                    color: dot.done ? Theme.accent : dot.cur ? (Theme.dark ? "#ffffff" : Theme.text) : Theme.border
-                    scale: dot.cur ? 1.06 : 1
-                    Behavior on color { enabled: !Theme.changing; ColorAnimation { duration: 250 } }
-                    Behavior on scale { NumberAnimation { duration: 300; easing.type: Easing.OutBack } }
+                    scale: popS.value
+                    color: dot.f > 0.01 ? Qt.tint(dot.surface, Qt.alpha(Theme.accent, dot.f))
+                         : dot.o > 0.01 ? Qt.tint(dot.surface, Qt.alpha(Theme.dark ? "#ffffff" : "#0e0f11", dot.o)) : dot.surface
                     Text {
                         anchors.centerIn: parent
-                        visible: !dot.done
                         text: dot.index + 1
-                        color: dot.cur ? (Theme.dark ? "#18181b" : "#ffffff") : Theme.muted
+                        opacity: 1 - dot.f
+                        color: dot.o > 0.5 ? (Theme.dark ? "#000000" : "#f4f3f1") : Theme.muted
                         font.pixelSize: 13; font.weight: Font.DemiBold
                     }
-                    Icon { anchors.centerIn: parent; visible: dot.done; name: "check"; size: 15; color: "white" }
+                    DrawCheck {
+                        anchors.centerIn: parent
+                        width: 16; height: 16
+                        color: "white"
+                        lineWidth: 2.8 * 24 / 16
+                        progress: Math.max(0, Math.min(1, cS.value))
+                    }
                 }
                 Text {
-                    y: 40
+                    y: 42
                     anchors.horizontalCenter: parent.left
                     text: dot.modelData
-                    color: dot.done || dot.cur ? Theme.text : Theme.muted
+                    color: dot.index <= st.current ? Theme.text : Theme.muted
+                    Behavior on color { enabled: !Theme.changing; ColorAnimation { duration: 300 } }
                     font.pixelSize: 12
                 }
             }
