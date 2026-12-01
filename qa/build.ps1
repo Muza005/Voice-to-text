@@ -15,9 +15,13 @@ $vcvars = @(
 if (-not $vcvars) { throw 'vcvars64.bat not found: Visual Studio Build Tools are not installed yet' }
 if (-not (Test-Path "$qt\bin\qmake.exe")) { throw "Qt not found at $qt" }
 
-# import the MSVC environment into this PowerShell
+# import the MSVC environment into this PowerShell (vcvars needs vswhere on PATH, else it writes to stderr
+# and Windows PowerShell 5.1 turns that into a terminating error)
+$env:PATH = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer;$env:PATH"
+$ErrorActionPreference = 'Continue'
 cmd /c "`"$vcvars`" >nul && set" | ForEach-Object { if ($_ -match '^([^=]+)=(.*)$') { Set-Item "env:$($matches[1])" $matches[2] } }
 $env:PATH = "$qt\bin;$ninja;C:\Program Files\CMake\bin;$env:PATH"
+$ErrorActionPreference = 'Stop'
 
 $build = Join-Path $repo 'build\qa'
 $dist  = Join-Path $repo 'build\qa-dist'
