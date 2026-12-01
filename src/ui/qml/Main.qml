@@ -35,7 +35,7 @@ ApplicationWindow {
     }
 
     Indicator {
-        mainActive: win.active && win.visible
+        mainShown: win.visible && win.visibility !== Window.Minimized
     }
 
     Shortcut { sequence: "Ctrl+,"; onActivated: win.page = win.page === "settings" ? "main" : "settings" }

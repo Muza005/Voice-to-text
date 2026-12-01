@@ -164,6 +164,17 @@ int main(int argc, char *argv[])
             dictation.setRetryDelays({});
             QTimer::singleShot(200, &dictation, [&dictation] { dictation.start(qEnvironmentVariable("VT_SOURCE", QStringLiteral("window"))); });
         }
+        // VT_INDICATOR=done|err: show the indicator in that state for the shot.
+        if (qEnvironmentVariableIsSet("VT_INDICATOR")) {
+            QTimer::singleShot(300, window, [window] {
+                for (QWindow *tw : QGuiApplication::topLevelWindows())
+                    if (tw != window && tw->property("flash").isValid()) {
+                        tw->setProperty("flashTitle", QObject::tr("No OpenAI key"));
+                        tw->setProperty("flashSub", QStringLiteral("Подробности в окне программы"));
+                        tw->setProperty("flash", qEnvironmentVariable("VT_INDICATOR"));
+                    }
+            });
+        }
         QTimer::singleShot(shotMs, window, [window] {
             window->grabWindow().save(qEnvironmentVariable("VT_SCREENSHOT"));
             if (qEnvironmentVariableIsSet("VT_SHOT_INDICATOR"))

@@ -99,6 +99,7 @@ private:
     void park();
     void setState(State s);
     void setProblem(Problem p);
+    void setSource(const QString &s);
     void resetLive();
 
     ChunkStore *m_store;

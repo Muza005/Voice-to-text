@@ -63,6 +63,14 @@ void Dictation::setState(State s)
     emit stateChanged();
 }
 
+void Dictation::setSource(const QString &s)
+{
+    if (m_source == s)
+        return;
+    m_source = s;
+    emit stateChanged();
+}
+
 void Dictation::setProblem(Problem p)
 {
     if (m_problem == p)
@@ -101,6 +109,7 @@ bool Dictation::start(const QString &source)
 {
     if (m_state != Idle)
         return false;
+    setSource(source);
     if (m_key().trimmed().isEmpty()) {
         setProblem(NoKey);
         return false;
@@ -355,6 +364,7 @@ bool Dictation::transcribeSamples(const QVector<float> &samples, const QString &
 {
     if (m_state != Idle)
         return false;
+    setSource(source);
     if (m_key().trimmed().isEmpty()) {
         setProblem(NoKey);
         return false;

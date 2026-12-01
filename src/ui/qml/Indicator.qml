@@ -8,7 +8,8 @@ import VoiceToText.Core
 // shape morphs. Top right, draggable, never takes focus; a tap stops the recording.
 Window {
     id: win
-    property bool mainActive: false
+    // The main window is on screen (not hidden to the tray and not minimized).
+    property bool mainShown: false
     property string mainText: ""
 
     width: 300
@@ -23,9 +24,10 @@ Window {
     property string flashTitle
     property string flashSub
     readonly property bool working: Dictation.state !== Dictation.Idle
-    // Shown for dictation that does not happen in the active main window.
-    readonly property bool wanted: Settings.recordingIndicator
-        && ((working && (Dictation.source !== "window" || !mainActive)) || flash !== "")
+    // Shown for hotkey dictation, and for any dictation while the main window is out of sight.
+    // With the window on screen it shows progress and problems itself.
+    readonly property bool forMe: Dictation.source === "hotkey" || !mainShown
+    readonly property bool wanted: Settings.recordingIndicator && ((working && forMe) || flash !== "")
     readonly property string state: flash !== "" ? flash
         : Dictation.state === Dictation.Recording ? "rec"
         : Dictation.state === Dictation.Finishing ? "busy" : "idle"
@@ -49,14 +51,14 @@ Window {
     Connections {
         target: Dictation
         function onFinished(text, source) {
-            if (source === "window" && win.mainActive) return
+            if (!win.forMe) return
             win.flashTitle = !text ? qsTr("Nothing recognized") : source === "hotkey" ? qsTr("Copied") : qsTr("Done")
             win.flashSub = !text ? qsTr("Try again a little louder") : win.plural(text.length) + ", " + qsTr("text in the field")
             win.flash = "done"
             flashTimer.restart()
         }
         function onProblemChanged() {
-            if (Dictation.problem === Dictation.NoProblem || Dictation.problem === Dictation.NoKey && win.mainActive) return
+            if (Dictation.problem === Dictation.NoProblem || !win.forMe) return
             win.flashTitle = Dictation.problem === Dictation.Offline ? qsTr("No connection")
                            : Dictation.problem === Dictation.MicError ? qsTr("No microphone")
                            : Dictation.problem === Dictation.NoKey ? qsTr("No OpenAI key") : qsTr("OpenAI error")
@@ -95,6 +97,20 @@ Window {
             w.to = sz[0]; h.to = sz[1]
             press.velocity = grow ? -1.6 : -1
             shown = next
+            settleTimer.restart()
+        }
+        // Safety net: if the springs did not reach the target (a stalled frame clock was seen on
+        // Windows), snap to the final size and repaint, so the content is never cut.
+        Timer {
+            id: settleTimer
+            interval: 900
+            onTriggered: {
+                if (Math.abs(w.value - w.to) > 0.5 || Math.abs(h.value - h.to) > 0.5) {
+                    w.value = w.to
+                    h.value = h.to
+                }
+                win.contentItem.update()
+            }
         }
 
         // ---- recording: red dot, live wave, time
@@ -124,7 +140,7 @@ Window {
             on: island.shown === "busy"
             RowLayout {
                 spacing: 12
-                width: 258
+                width: Math.min(258, island.width - 24)
                 readonly property int total: Math.max(1, Dictation.chunks.length)
                 readonly property int done: Dictation.chunks.filter(c => c.state === "done").length
                 Item {
@@ -163,7 +179,7 @@ Window {
             on: island.shown === "done" || island.shown === "err"
             RowLayout {
                 spacing: 12
-                width: 258
+                width: Math.min(258, island.width - 24)
                 Rectangle {
                     width: 32; height: 32; radius: 16
                     color: island.shown === "err" ? "#dc2626" : Theme.accent
@@ -205,8 +221,9 @@ Window {
         property bool on: false
         default property alias body: holder.data
         anchors.centerIn: parent
-        width: holder.childrenRect.width
+        width: Math.min(holder.childrenRect.width, island.width - 24)
         height: holder.childrenRect.height
+        clip: true
         opacity: on ? 1 : 0
         scale: on ? 1 : 0.9
         visible: opacity > 0.01
