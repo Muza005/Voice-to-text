@@ -71,6 +71,7 @@ Item {
     function refreshCounts() { counts = History.typeCounts() }
     function tagEditorFor(id, tags) { tagEditor.openFor(id, tags) }
     // Development screenshots only (VT_HISTORY): put the screen into a state.
+    signal vanishIds(var ids)
     function devState(s) {
         const [what, arg] = s.split(":")
         if (what === "expand") { const e = {}; e[Number(arg)] = true; expanded = e }
@@ -314,7 +315,15 @@ Item {
                         bg: Theme.dark ? "#3a1d22" : "#fde8e8"
                         borderColor: Theme.dark ? "#7f2a2a" : "#f3b4b4"
                         fillColor: "#dc2626"
-                        onActivated: { History.archiveMany(Object.values(hp.picked)); hp.endSelect() }
+                        onActivated: {
+                            // the picked cards blow away first (canvas vanish), then they move
+                            const picked = Object.values(hp.picked)
+                            hp.vanishIds(picked.filter(p => p.record !== undefined).map(p => p.record))
+                            hp.endSelect()
+                            bulkLater.picked = picked
+                            bulkLater.restart()
+                        }
+                        Timer { id: bulkLater; property var picked: []; interval: 1280; onTriggered: History.archiveMany(picked) }
                     }
                 }
             }

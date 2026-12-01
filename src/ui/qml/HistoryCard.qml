@@ -26,7 +26,33 @@ Rectangle {
     color: Theme.surface
     // Pinned records carry an accent outline (canvas).
     border.color: model.pinned && !archiveTab ? Theme.accent : hover.hovered ? Theme.border2 : Theme.border
-    implicitHeight: archiveTab ? arch.implicitHeight : col.implicitHeight
+    // the canvas "vanish": dust at once, the place folds at 0.8 s (0.45 s, cubic-bezier .3 1.1 .4 1),
+    // the action runs at 1.28 s
+    property real fold: 0
+    property bool vanishing: false
+    implicitHeight: (archiveTab ? arch.implicitHeight : col.implicitHeight) * (1 - fold)
+    clip: fold > 0
+    NumberAnimation on fold { id: foldA; running: false; from: 0; to: 1; duration: 450; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.3, 1.1, 0.4, 1, 1, 1] }
+    Timer { id: foldT; interval: 800; onTriggered: foldA.start() }
+    property var pendingAction: null
+    Timer { id: actT; interval: 1280; onTriggered: { const a = card.pendingAction; card.pendingAction = null; card.vanishing = false; card.opacity = 1; card.fold = 0; if (a) a() } }
+    function vanish(action) {
+        if (vanishing) return
+        vanishing = true
+        pendingAction = action
+        const win = card.Window.window
+        if (Motion.level === 0 || !win || !win.dust) { vanishing = false; pendingAction = null; if (action) action(); return }
+        if (Motion.level === 1) { fadeA.start(); foldT.start(); actT.start(); return }
+        card.grabToImage(function (r) {
+            const p = card.mapToItem(win.contentItem, 0, 0)
+            win.dust.burst(r.image, Qt.rect(p.x, p.y, card.width, card.height))
+            card.opacity = 0
+            foldT.start()
+            actT.start()
+        })
+    }
+    NumberAnimation { id: fadeA; target: card; property: "opacity"; to: 0; duration: 220 }
+    Connections { target: card.page; function onVanishIds(ids) { if (ids.indexOf(card.rid) >= 0) card.vanish(null) } }
     HoverHandler { id: hover }
 
     readonly property var k: page.kinds[model.source] || page.kinds.text
@@ -224,7 +250,7 @@ Rectangle {
                                     else if (m === "tags") card.page.tagEditorFor(card.rid, card.model.tags)
                                     else if (m === "edit") card.page.openInEditor(History.record(card.rid), null)
                                     else if (m === "open") card.page.openDetail(card.rid, null)
-                                    else if (m === "archive") History.archiveRecord(card.rid)
+                                    else if (m === "archive") card.vanish(() => History.archiveRecord(card.rid))
                                 }
                                 background: Rectangle { radius: 9; color: mi.hovered ? Theme.tint : "transparent" }
                                 contentItem: RowLayout {
@@ -419,10 +445,10 @@ Rectangle {
                 label: qsTr("Hold to restore")
                 iconName: "rotate-ccw"
                 fillColor: Theme.accent
-                onActivated: {
+                onActivated: card.vanish(() => {
                     if (card.model.archived) History.restoreRecord(card.rid)
                     else for (const v of card.vers) if (v.archived) History.restoreVersion(v.id)
-                }
+                })
             }
             HoldButton {
                 fullWidth: 262
@@ -432,10 +458,10 @@ Rectangle {
                 tone: Theme.dark ? "#f2a3a3" : "#b91c1c"
                 borderColor: Theme.dark ? "#5a2a2a" : "#f3c4c4"
                 fillColor: "#dc2626"
-                onActivated: {
+                onActivated: card.vanish(() => {
                     if (card.model.archived) History.deleteRecord(card.rid)
                     else for (const v of card.vers) if (v.archived) History.deleteVersion(v.id)
-                }
+                })
             }
         }
     }

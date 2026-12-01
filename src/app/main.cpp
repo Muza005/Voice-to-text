@@ -4,6 +4,7 @@
 #include "app/EdgeController.h"
 #include "app/AnimIcon.h"
 #include "app/GooItem.h"
+#include "app/DustItem.h"
 #include "update/Updater.h"
 #include "app/SingleInstance.h"
 #include "audio/AudioFileReader.h"
@@ -207,6 +208,7 @@ int main(int argc, char *argv[])
     qmlRegisterType<Spring>("VoiceToText.Core", 1, 0, "Spring");
     qmlRegisterType<AnimIcon>("VoiceToText.Core", 1, 0, "AnimIcon");
     qmlRegisterType<GooItem>("VoiceToText.Core", 1, 0, "Goo");
+    qmlRegisterType<DustItem>("VoiceToText.Core", 1, 0, "Dust");
     engine.addImageProvider(QStringLiteral("icon"), new IconProvider);
 
     QObject::connect(&engine, &QQmlApplicationEngine::objectCreationFailed, &app, [] { QCoreApplication::exit(1); }, Qt::QueuedConnection);

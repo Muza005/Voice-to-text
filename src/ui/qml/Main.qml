@@ -137,6 +137,9 @@ ApplicationWindow {
     Spring { id: histT; stiffness: 420; damping: 32; to: win.page === "history" ? 1 : 0 }
 
     UpdateDialog { id: updateDialog; objectName: "updateDialog" }
+    // canvas Dust Delete: one layer over the whole window, cards hand it their picture
+    property alias dust: dustLayer
+    Dust { id: dustLayer; parent: win.contentItem; anchors.fill: parent; z: 1000 }
     MainPage {
         id: mainPage
         objectName: "mainPage"
