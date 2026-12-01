@@ -171,3 +171,11 @@ QVariantList AppController::microphones() const
 {
     return MicCapture::devices();
 }
+
+void AppController::setTrayRecording(bool on)
+{
+    if (!m_tray)
+        return;
+    m_tray->setIcon(QIcon(on ? QStringLiteral(":/icons/app-rec.svg") : QStringLiteral(":/icons/app.svg")));
+    m_tray->setToolTip(on ? tr("Voice to text: recording") : QStringLiteral("Voice to text"));
+}

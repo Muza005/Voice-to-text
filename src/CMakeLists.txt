@@ -44,12 +44,7 @@ qt_add_executable(voicetotext WIN32
 target_compile_definitions(voicetotext PRIVATE VT_VERSION="${PROJECT_VERSION}")
 target_link_libraries(voicetotext PRIVATE vtcore
     Qt6::Gui Qt6::GuiPrivate Qt6::Widgets Qt6::Qml Qt6::Quick Qt6::QuickControls2 Qt6::Svg Qt6::Multimedia)
-# The recording indicator uses layer-shell on Wayland when the system has LayerShellQt.
-find_package(LayerShellQt QUIET)
-if(LayerShellQt_FOUND)
-    target_link_libraries(voicetotext PRIVATE LayerShellQt::Interface)
-    target_compile_definitions(voicetotext PRIVATE VT_HAVE_LAYERSHELL)
-endif()
+
 
 file(GLOB vt_icons RELATIVE ${CMAKE_SOURCE_DIR}/resources ${CMAKE_SOURCE_DIR}/resources/icons/lucide/*.svg)
 qt_add_resources(voicetotext assets
@@ -57,6 +52,7 @@ qt_add_resources(voicetotext assets
     BASE ${CMAKE_SOURCE_DIR}/resources
     FILES
         ${CMAKE_SOURCE_DIR}/resources/icons/app.svg
+        ${CMAKE_SOURCE_DIR}/resources/icons/app-rec.svg
         ${CMAKE_SOURCE_DIR}/resources/fonts/Onest.ttf
         ${CMAKE_SOURCE_DIR}/resources/sounds/start.wav
         ${CMAKE_SOURCE_DIR}/resources/sounds/stop.wav

@@ -30,8 +30,9 @@ ApplicationWindow {
     SoundEffect { id: stopSound; source: "qrc:/sounds/stop.wav"; volume: 0.6 }
     Connections {
         target: Dictation
-        function onStarted() { if (Settings.sound) startSound.play() }
-        function onStopped() { if (Settings.sound) stopSound.play() }
+        function onStarted() { if (Settings.sound) startSound.play(); App.setTrayRecording(true) }
+        function onStateChanged() { if (Dictation.state === Dictation.Idle) App.setTrayRecording(false) }
+        function onStopped() { if (Settings.sound) stopSound.play(); App.setTrayRecording(false) }
     }
 
     Indicator {

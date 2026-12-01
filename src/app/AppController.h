@@ -37,6 +37,8 @@ public:
     Q_INVOKABLE QVariantList microphones() const;
     // The recording indicator keeps animations running while the main window is hidden.
     Q_INVOKABLE void setOverlayVisible(bool v);
+    // Red dot on the tray icon while recording: the indicator where there is none.
+    Q_INVOKABLE void setTrayRecording(bool on);
 
 signals:
     void animationLevelChanged();
