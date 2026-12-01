@@ -377,28 +377,46 @@ Item {
                             spacing: 6
                             Layout.rightMargin: 8
                             readonly property color tone: input.length > 100000 ? "#ef4444" : input.length > 90000 ? "#ff9f0a" : Theme.text2
+                            // canvas data-ms-limit: the ring fills on a 280/22 spring, the number bumps
+                            // (1.12 → 1, 520/16) on every change, both shake when the limit is reached
+                            Spring { id: limF; stiffness: 280; damping: 22; to: input.length ? Math.max(0.03, Math.min(1, input.length / 100000)) : 0 }
+                            Spring { id: limC; stiffness: 520; damping: 16; to: 1; value: 1 }
+                            Spring { id: limS; stiffness: 700; damping: 12; to: 0 }
+                            property int lastLen: input.length
+                            Connections {
+                                target: input
+                                function onLengthChanged() {
+                                    if (Motion.level > 0) limC.jump(Math.max(limC.value, 1.12))
+                                    if (input.length >= 100000 && input.length !== parent.lastLen) limS.kick(limS.velocity + 34)
+                                    parent.lastLen = input.length
+                                }
+                            }
                             Canvas {
                                 id: ring
                                 width: 20; height: 20
-                                property real p: Math.min(1, input.length / 100000)
+                                property real p: Math.max(0, Math.min(1, limF.value))
                                 property color c: parent.tone
                                 onPChanged: requestPaint()
                                 onCChanged: requestPaint()
+                                transform: Translate { x: limS.value * 0.5 }
                                 onPaint: {
                                     const g = getContext("2d")
                                     g.reset()
-                                    g.lineWidth = 2.6
+                                    // the canvas circle: r 9 of a 24 px box, 2.6 wide, shown at 20 px
+                                    const k = 20 / 24
+                                    g.lineWidth = 2.6 * k
                                     g.strokeStyle = Theme.dark ? "rgba(255,255,255,0.14)" : "rgba(23,24,26,0.12)"
-                                    g.beginPath(); g.arc(10, 10, 8, 0, Math.PI * 2); g.stroke()
+                                    g.beginPath(); g.arc(10, 10, 9 * k, 0, Math.PI * 2); g.stroke()
                                     if (p > 0) {
                                         g.lineCap = "round"
                                         g.strokeStyle = c
-                                        g.beginPath(); g.arc(10, 10, 8, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.max(p, 0.01)); g.stroke()
+                                        g.beginPath(); g.arc(10, 10, 9 * k, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * p); g.stroke()
                                     }
                                 }
                             }
                             Text {
                                 visible: !inHead.tight
+                                transform: [Translate { x: limS.value * 0.5 }, Scale { origin.x: 0; origin.y: 8; xScale: limC.value; yScale: limC.value }]
                                 text: qsTr("%1 of %2").arg(input.length.toLocaleString(Qt.locale(), "f", 0)).arg((100000).toLocaleString(Qt.locale(), "f", 0))
                                 color: input.length > 90000 ? parent.tone : Theme.muted
                                 font.pixelSize: 12
