@@ -10,7 +10,7 @@ class SingleInstance : public QObject
 public:
     explicit SingleInstance(QObject *parent = nullptr);
     // True when this process is the only one; false when another copy was told to show itself.
-    bool claim();
+    bool claim(int waitMs = 0);
 
 signals:
     void showRequested();

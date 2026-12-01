@@ -47,6 +47,7 @@ class AppSettings : public QObject
     Q_PROPERTY(bool saveAfterCopy READ saveAfterCopy WRITE setSaveAfterCopy NOTIFY historyChanged)
     Q_PROPERTY(int archiveDays READ archiveDays WRITE setArchiveDays NOTIFY historyChanged) // 7, 14, 30, 90 or 0 = never
     // Panel at the screen edge (SPEC 7).
+    Q_PROPERTY(bool autoUpdate READ autoUpdate WRITE setAutoUpdate NOTIFY updatesChanged)
     Q_PROPERTY(bool edgeOn READ edgeOn WRITE setEdgeOn NOTIFY edgeChanged)
     Q_PROPERTY(QString edgeSide READ edgeSide WRITE setEdgeSide NOTIFY edgeChanged)   // right left top bottom tr tl br bl
     Q_PROPERTY(QString edgeFrom READ edgeFrom WRITE setEdgeFrom NOTIFY edgeChanged)   // corners: side (left/right) or end (top/bottom)
@@ -95,6 +96,8 @@ public:
     bool saveAfterProcess() const { return m_saveAfterProcess; }
     bool saveAfterCopy() const { return m_saveAfterCopy; }
     int archiveDays() const { return m_archiveDays; }
+    bool autoUpdate() const { return m_autoUpdate; }
+    void setAutoUpdate(bool v);
     bool edgeOn() const { return m_edgeOn; }
     QString edgeSide() const { return m_edgeSide; }
     QString edgeFrom() const { return m_edgeFrom; }
@@ -168,6 +171,7 @@ signals:
     void textChanged();
     void historyChanged();
     void edgeChanged();
+    void updatesChanged();
 
 private:
     template<typename T, typename Sig>
@@ -207,6 +211,7 @@ private:
     bool m_saveAfterCopy = false;
     int m_archiveDays = 30;
     bool m_edgeOn = true;
+    bool m_autoUpdate = true;
     QString m_edgeSide;
     QString m_edgeFrom;
     int m_edgeDelay = 500;

@@ -23,6 +23,7 @@ add_library(vtcore STATIC
     infra/Store.cpp infra/Store.h
     history/History.cpp history/History.h
     history/HistoryModel.cpp history/HistoryModel.h
+    update/Updater.cpp update/Updater.h
 )
 if(WIN32)
     target_sources(vtcore PRIVATE platform/HotkeysWin.cpp)
@@ -109,6 +110,7 @@ qt_add_qml_module(voicetotext
         ui/qml/UsageCard.qml
         ui/qml/EdgePanel.qml
         ui/qml/EdgeSettings.qml
+        ui/qml/UpdateDialog.qml
 )
 
 qt_add_translations(voicetotext

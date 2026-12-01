@@ -2,6 +2,7 @@
 #include "app/IconProvider.h"
 #include "app/Overlay.h"
 #include "app/EdgeController.h"
+#include "update/Updater.h"
 #include "app/SingleInstance.h"
 #include "audio/AudioFileReader.h"
 #include "audio/MicCapture.h"
@@ -61,11 +62,13 @@ int main(int argc, char *argv[])
     args.addVersionOption();
     QCommandLineOption hidden(QStringLiteral("hidden"), QStringLiteral("Start in the tray (used by autostart)."));
     args.addOption(hidden);
+    QCommandLineOption afterUpdate(QStringLiteral("after-update"), QStringLiteral("Started by the updater: wait for the old copy to close."));
+    args.addOption(afterUpdate);
     args.process(app);
 
     // Development screenshots run beside a working copy and must not wake it.
     SingleInstance single;
-    if (!qEnvironmentVariableIsSet("VT_SCREENSHOT") && !single.claim())
+    if (!qEnvironmentVariableIsSet("VT_SCREENSHOT") && !single.claim(args.isSet(afterUpdate) ? 15000 : 0))
         return 0;
 
     const int fontId = QFontDatabase::addApplicationFont(QStringLiteral(":/fonts/Onest.ttf"));
@@ -173,6 +176,8 @@ int main(int argc, char *argv[])
     // Panel at the screen edge (SPEC 7): its own window and QML engine, created on first show.
     EdgeController edge(&settings, &engine);
     registerShared("Edge", &edge);
+    Updater updater(&settings);
+    registerShared("Updates", &updater);
     registerShared("HistoryList", &historyModel);
     QObject::connect(&audioFiles, &AudioFileReader::done, &dictation,
                      [&dictation](const QVector<float> &s, const QString &) { dictation.transcribeSamples(s, QStringLiteral("file")); });
@@ -247,6 +252,12 @@ int main(int argc, char *argv[])
                         QMetaObject::invokeMethod(tw, "devState", Q_ARG(QVariant, qEnvironmentVariable("VT_PANEL")));
             });
         }
+        // VT_UPDATES=new|old: open the update dialog (with VT_RELEASES_URL pointing at a list).
+        if (qEnvironmentVariableIsSet("VT_UPDATES"))
+            QTimer::singleShot(900, window, [window] {
+                if (QObject *d = window->findChild<QObject *>(QStringLiteral("updateDialog")))
+                    QMetaObject::invokeMethod(d, "openList", Q_ARG(QVariant, qEnvironmentVariable("VT_UPDATES") == QLatin1String("old")));
+            });
         // VT_INDICATOR=done|err: show the indicator in that state for the shot.
         if (qEnvironmentVariableIsSet("VT_INDICATOR")) {
             QTimer::singleShot(300, window, [window] {

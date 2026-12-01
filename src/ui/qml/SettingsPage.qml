@@ -552,7 +552,7 @@ Item {
                     }
                 }
 
-                // ================= About
+                // ================= About (canvas: version card, then the automatic check switch)
                 Card {
                     visible: page.section === "about"
                     RowLayout {
@@ -562,14 +562,81 @@ Item {
                         ColumnLayout {
                             Layout.fillWidth: true
                             spacing: 4
-                            Text { text: "Voice to text " + App.version; color: Theme.text; font.pixelSize: 18; font.weight: Font.DemiBold }
-                            Text { text: qsTr("Update checks come in the next stage."); color: Theme.muted; font.pixelSize: 13 }
+                            Text { text: "Voice to text " + App.version; color: Theme.text; font.pixelSize: 17; font.weight: Font.DemiBold }
+                            Text {
+                                Layout.fillWidth: true
+                                wrapMode: Text.Wrap
+                                text: Updates.checking ? qsTr("Checking GitHub…")
+                                    : Updates.error.length > 0 ? Updates.error
+                                    : !Updates.lastCheck || isNaN(Updates.lastCheck.getTime()) ? qsTr("Not checked yet.")
+                                    : (page.checkedWhen(Updates.lastCheck) + " " + (Updates.latest.length > 0 ? qsTr("Version %1 is available.").arg(Updates.latest) : qsTr("No new versions.")))
+                                color: Updates.error.length > 0 && !Updates.checking ? Theme.warning : Theme.muted
+                                font.pixelSize: 13
+                            }
                         }
-                        PrimaryButton { secondary: true; implicitHeight: 44; text: qsTr("Check now"); enabled: false }
+                        AbstractButton {
+                            id: checkBtn
+                            implicitHeight: 44
+                            implicitWidth: checkRow.implicitWidth + 36
+                            hoverEnabled: true
+                            enabled: !Updates.checking
+                            onClicked: Updates.latest.length > 0 ? page.openUpdates(false) : Updates.check()
+                            scale: pressed ? 0.97 : 1
+                            Behavior on scale { NumberAnimation { duration: 160; easing.type: Easing.OutBack } }
+                            background: Rectangle { radius: 12; color: checkBtn.hovered ? Theme.surface3 : "transparent"; border.color: Theme.border2 }
+                            contentItem: Item {
+                                RowLayout {
+                                    id: checkRow
+                                    anchors.centerIn: parent
+                                    spacing: 8
+                                    Icon {
+                                        name: Updates.latest.length > 0 ? "download" : "refresh-cw"; size: 16; color: Theme.text
+                                        RotationAnimation on rotation { running: Updates.checking; from: 0; to: 360; duration: 900; loops: Animation.Infinite }
+                                        rotation: 0
+                                    }
+                                    Text { text: Updates.latest.length > 0 ? qsTr("What is new") : qsTr("Check now"); color: Theme.text; font.pixelSize: 14; font.weight: Font.DemiBold }
+                                }
+                            }
+                        }
+                    }
+                }
+                Card {
+                    visible: page.section === "about"
+                    topPad: 14; bottomPad: 14
+                    spacing: 4
+                    ToggleLine {
+                        label: qsTr("Check for updates by itself")
+                        hint: qsTr("At start and every 3 hours while the program runs")
+                        checked: Settings.autoUpdate
+                        divider: Updates.older.length > 0
+                        onToggled: (v) => Settings.autoUpdate = v
+                    }
+                    Line {
+                        visible: Updates.older.length > 0
+                        Layout.topMargin: 6
+                        label: qsTr("Return to an earlier version")
+                        weight: Font.Medium
+                        AbstractButton {
+                            id: backBtn
+                            implicitHeight: 36
+                            implicitWidth: backText.implicitWidth + 28
+                            hoverEnabled: true
+                            onClicked: page.openUpdates(true)
+                            background: Rectangle { radius: 10; color: backBtn.hovered ? Theme.surface3 : "transparent"; border.color: Theme.border2 }
+                            contentItem: Text { id: backText; text: qsTr("Choose"); color: Theme.text; font.pixelSize: 13; font.weight: Font.DemiBold; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
+                        }
                     }
                 }
             }
         }
+    }
+
+    signal openUpdates(bool older)
+    function checkedWhen(d) {
+        const now = new Date()
+        const time = d.toLocaleTimeString(Qt.locale(), "HH:mm")
+        if (d.toDateString() === now.toDateString()) return qsTr("Last check today at %1.").arg(time)
+        return qsTr("Last check %1 at %2.").arg(d.toLocaleDateString(Qt.locale(), "d MMMM")).arg(time)
     }
 
     function restore(url) {

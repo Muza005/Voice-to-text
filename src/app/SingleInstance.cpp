@@ -1,6 +1,8 @@
 #include "SingleInstance.h"
 
+#include <QElapsedTimer>
 #include <QLocalSocket>
+#include <QThread>
 
 SingleInstance::SingleInstance(QObject *parent)
     : QObject(parent)
@@ -8,8 +10,19 @@ SingleInstance::SingleInstance(QObject *parent)
 {
 }
 
-bool SingleInstance::claim()
+bool SingleInstance::claim(int waitMs)
 {
+    // After an update the old copy is still closing: wait for it to go instead of waking it.
+    QElapsedTimer t;
+    t.start();
+    while (waitMs > 0 && t.elapsed() < waitMs) {
+        QLocalSocket busy;
+        busy.connectToServer(m_name);
+        if (!busy.waitForConnected(200))
+            break;
+        busy.abort();
+        QThread::msleep(250);
+    }
     QLocalSocket probe;
     probe.connectToServer(m_name);
     if (probe.waitForConnected(300)) {

@@ -99,6 +99,7 @@ AppSettings::AppSettings(const QString &filePath, QObject *parent)
     m_saveAfterCopy = m_store.value("saveAfterCopy", false).toBool();
     m_archiveDays = pickInt(m_store.value("archiveDays", 30).toInt(), kArchiveDays);
     m_edgeOn = m_store.value("edgeOn", true).toBool();
+    m_autoUpdate = m_store.value("autoUpdate", true).toBool();
     m_edgeSide = pick(m_store.value("edgeSide").toString(), kSides);
     m_edgeFrom = pick(m_store.value("edgeFrom").toString(), kFrom);
     m_edgeDelay = pickInt(m_store.value("edgeDelay", 500).toInt(), kDelays);
@@ -160,6 +161,7 @@ void AppSettings::setSaveAfterVoice(bool v) { write(m_saveAfterVoice, v, "saveAf
 void AppSettings::setSaveAfterProcess(bool v) { write(m_saveAfterProcess, v, "saveAfterProcess", &AppSettings::historyChanged); }
 void AppSettings::setSaveAfterCopy(bool v) { write(m_saveAfterCopy, v, "saveAfterCopy", &AppSettings::historyChanged); }
 void AppSettings::setArchiveDays(int v) { write(m_archiveDays, pickInt(v, kArchiveDays), "archiveDays", &AppSettings::historyChanged); }
+void AppSettings::setAutoUpdate(bool v) { write(m_autoUpdate, v, "autoUpdate", &AppSettings::updatesChanged); }
 void AppSettings::setEdgeOn(bool v) { write(m_edgeOn, v, "edgeOn", &AppSettings::edgeChanged); }
 void AppSettings::setEdgeSide(const QString &v) { write(m_edgeSide, pick(v, kSides), "edgeSide", &AppSettings::edgeChanged); }
 void AppSettings::setEdgeFrom(const QString &v) { write(m_edgeFrom, pick(v, kFrom), "edgeFrom", &AppSettings::edgeChanged); }

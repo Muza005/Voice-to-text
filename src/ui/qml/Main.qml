@@ -55,6 +55,55 @@ ApplicationWindow {
             spacing: 12
             Image { source: "qrc:/icons/app.svg"; sourceSize: Qt.size(72, 72); Layout.preferredWidth: 36; Layout.preferredHeight: 36 }
             Text { text: "Voice to text"; color: Theme.text; font.pixelSize: 19; font.weight: Font.DemiBold; font.letterSpacing: -0.3 }
+            // canvas: "Доступно обновление" pill with a light sweeping across it
+            AbstractButton {
+                id: updPill
+                visible: Updates.latest.length > 0
+                Layout.leftMargin: 8
+                implicitHeight: 32
+                implicitWidth: updRow.implicitWidth + 22
+                hoverEnabled: true
+                onClicked: updateDialog.openList(false)
+                Accessible.name: updText.text
+                scale: pressed ? 0.97 : 1
+                Behavior on scale { NumberAnimation { duration: 160; easing.type: Easing.OutBack } }
+                opacity: visible ? 1 : 0
+                Behavior on opacity { NumberAnimation { duration: 400 } }
+                background: Rectangle {
+                    radius: 16
+                    color: updPill.hovered ? Qt.alpha(Theme.accent, Theme.dark ? 0.3 : 0.16) : Theme.tint
+                    border.color: Theme.accentText
+                    clip: true
+                    Rectangle {
+                        id: shine
+                        width: 80; height: parent.height
+                        rotation: 0
+                        gradient: Gradient {
+                            orientation: Gradient.Horizontal
+                            GradientStop { position: 0; color: "transparent" }
+                            GradientStop { position: 0.5; color: Qt.rgba(1, 1, 1, Theme.dark ? 0.28 : 0.5) }
+                            GradientStop { position: 1; color: "transparent" }
+                        }
+                        SequentialAnimation on x {
+                            running: updPill.visible && Motion.level >= 2
+                            loops: Animation.Infinite
+                            NumberAnimation { from: -120; to: updPill.width + 40; duration: 1600; easing.type: Easing.InOutSine }
+                            PauseAnimation { duration: 1600 }
+                        }
+                        x: -120
+                    }
+                }
+                contentItem: Item {
+                    RowLayout {
+                        id: updRow
+                        anchors.verticalCenter: parent.verticalCenter
+                        x: 10
+                        spacing: 8
+                        Icon { name: "download"; size: 14; color: Theme.accentText }
+                        Text { id: updText; text: qsTr("Update available %1").arg(Updates.latest); color: Theme.accentText; font.pixelSize: 12; font.weight: Font.DemiBold }
+                    }
+                }
+            }
             Item { Layout.fillWidth: true }
             HeaderLink { iconName: "history"; label: qsTr("History"); onClicked: win.page = "history" }
             HeaderLink { iconName: "settings"; label: qsTr("Settings"); onClicked: win.page = "settings" }
@@ -87,6 +136,7 @@ ApplicationWindow {
     Spring { id: setT; stiffness: 420; damping: 32; to: win.page === "settings" ? 1 : 0 }
     Spring { id: histT; stiffness: 420; damping: 32; to: win.page === "history" ? 1 : 0 }
 
+    UpdateDialog { id: updateDialog; objectName: "updateDialog" }
     MainPage {
         id: mainPage
         objectName: "mainPage"
@@ -104,6 +154,7 @@ ApplicationWindow {
         visible: opacity > 0.01
         transform: Translate { y: (1 - setT.value) * 8 }
         onBack: win.page = "main"
+        onOpenUpdates: (older) => updateDialog.openList(older)
     }
     HistoryPage {
         id: historyPage

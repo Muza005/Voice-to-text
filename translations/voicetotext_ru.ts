@@ -1043,12 +1043,17 @@
 <context>
     <name>Main</name>
     <message>
-        <location filename="../src/ui/qml/Main.qml" line="59"/>
+        <location filename="../src/ui/qml/Main.qml" line="103"/>
+        <source>Update available %1</source>
+        <translation>Доступно обновление %1</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/qml/Main.qml" line="108"/>
         <source>History</source>
         <translation>История</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/Main.qml" line="60"/>
+        <location filename="../src/ui/qml/Main.qml" line="109"/>
         <source>Settings</source>
         <translation>Настройки</translation>
     </message>
@@ -1411,14 +1416,14 @@
 <context>
     <name>QObject</name>
     <message>
-        <location filename="../src/app/main.cpp" line="83"/>
+        <location filename="../src/app/main.cpp" line="86"/>
         <source>Could not open the history database.
 %1</source>
         <translation>Не удалось открыть базу истории.
 %1</translation>
     </message>
     <message>
-        <location filename="../src/app/main.cpp" line="255"/>
+        <location filename="../src/app/main.cpp" line="266"/>
         <source>No OpenAI key</source>
         <translation>Нет ключа OpenAI</translation>
     </message>
@@ -2023,6 +2028,41 @@
         <translation>Перетащите файл .json сюда или нажмите</translation>
     </message>
     <message>
+        <location filename="../src/ui/qml/SettingsPage.qml" line="597"/>
+        <source>What is new</source>
+        <translation>Что нового</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/qml/SettingsPage.qml" line="608"/>
+        <source>Check for updates by itself</source>
+        <translation>Проверять обновления сами</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/qml/SettingsPage.qml" line="609"/>
+        <source>At start and every 3 hours while the program runs</source>
+        <translation>При запуске и каждые 3 часа, пока программа работает</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/qml/SettingsPage.qml" line="617"/>
+        <source>Return to an earlier version</source>
+        <translation>Вернуться к прошлой версии</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/qml/SettingsPage.qml" line="626"/>
+        <source>Choose</source>
+        <translation>Выбрать</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/qml/SettingsPage.qml" line="638"/>
+        <source>Last check today at %1.</source>
+        <translation>Последняя проверка сегодня в %1.</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/qml/SettingsPage.qml" line="639"/>
+        <source>Last check %1 at %2.</source>
+        <translation>Последняя проверка %1 в %2.</translation>
+    </message>
+    <message>
         <location filename="../src/ui/qml/SettingsPage.qml" line="488"/>
         <source>One JSON file with records, versions, tags, favourites and the archive.</source>
         <translation>Один файл JSON: записи, версии, теги, избранное и архив.</translation>
@@ -2044,12 +2084,7 @@
         <translation>Сохранено.</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/SettingsPage.qml" line="566"/>
-        <source>Update checks come in the next stage.</source>
-        <translation>Проверка обновлений появится на следующем этапе.</translation>
-    </message>
-    <message>
-        <location filename="../src/ui/qml/SettingsPage.qml" line="578"/>
+        <location filename="../src/ui/qml/SettingsPage.qml" line="645"/>
         <source>Restored. The previous history was saved as a file next to the program data.</source>
         <translation>Восстановлено. Прежняя история сохранена файлом в папке программы.</translation>
     </message>
@@ -2084,7 +2119,27 @@
         <translation>OpenAI ответил ошибкой. Попробуйте позже.</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/SettingsPage.qml" line="568"/>
+        <location filename="../src/ui/qml/SettingsPage.qml" line="569"/>
+        <source>Checking GitHub…</source>
+        <translation>Проверяю GitHub…</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/qml/SettingsPage.qml" line="571"/>
+        <source>Not checked yet.</source>
+        <translation>Ещё не проверялось.</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/qml/SettingsPage.qml" line="572"/>
+        <source>Version %1 is available.</source>
+        <translation>Доступна версия %1.</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/qml/SettingsPage.qml" line="572"/>
+        <source>No new versions.</source>
+        <translation>Новых версий нет.</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/qml/SettingsPage.qml" line="597"/>
         <source>Check now</source>
         <translation>Проверить сейчас</translation>
     </message>
@@ -2154,6 +2209,168 @@
         <location filename="../src/ui/qml/TagEditor.qml" line="141"/>
         <source>Done</source>
         <translation>Готово</translation>
+    </message>
+</context>
+<context>
+    <name>UpdateDialog</name>
+    <message>
+        <location filename="../src/ui/qml/UpdateDialog.qml" line="53"/>
+        <source>Earlier versions</source>
+        <translation>Прошлые версии</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/qml/UpdateDialog.qml" line="53"/>
+        <source>Updates available</source>
+        <translation>Доступны обновления</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/qml/UpdateDialog.qml" line="60"/>
+        <source>You have version %1. The history is copied before the change, so an older version opens it safely.</source>
+        <translation>У вас версия %1. Перед сменой история копируется, поэтому старая версия откроет её без потерь.</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/qml/UpdateDialog.qml" line="61"/>
+        <source>You have version %1. Any newer version can be installed straight away, the ones in between are not needed.</source>
+        <translation>У вас версия %1. Можно сразу поставить любую новую версию, промежуточные ставить не нужно.</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/qml/UpdateDialog.qml" line="79"/>
+        <source>Version to install</source>
+        <translation>Версия для установки</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/qml/UpdateDialog.qml" line="94"/>
+        <location filename="../src/ui/qml/UpdateDialog.qml" line="127"/>
+        <source>Version %1</source>
+        <translation>Версия %1</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/qml/UpdateDialog.qml" line="135"/>
+        <source>new</source>
+        <translation>новая</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/qml/UpdateDialog.qml" line="157"/>
+        <source>The program was installed from AUR: update it with pacman or your AUR helper.</source>
+        <translation>Программа установлена из AUR: обновите её через pacman или ваш помощник AUR.</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/qml/UpdateDialog.qml" line="158"/>
+        <source>This copy was not installed from a package, so it cannot replace itself. Download the new version from GitHub.</source>
+        <translation>Эта копия установлена не из пакета, поэтому не может заменить себя сама. Скачайте новую версию с GitHub.</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/qml/UpdateDialog.qml" line="171"/>
+        <source>Download</source>
+        <translation>Скачивание</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/qml/UpdateDialog.qml" line="171"/>
+        <source>Check</source>
+        <translation>Проверка</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/qml/UpdateDialog.qml" line="171"/>
+        <source>Install</source>
+        <translation>Установка</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/qml/UpdateDialog.qml" line="171"/>
+        <source>Restart</source>
+        <translation>Перезапуск</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/qml/UpdateDialog.qml" line="175"/>
+        <source>Downloading version %1. %2%</source>
+        <translation>Скачиваю версию %1. %2%</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/qml/UpdateDialog.qml" line="176"/>
+        <source>Checking the file.</source>
+        <translation>Проверяю подпись файла.</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/qml/UpdateDialog.qml" line="177"/>
+        <source>Installing. History and settings are kept.</source>
+        <translation>Устанавливаю. История и настройки сохранятся.</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/qml/UpdateDialog.qml" line="178"/>
+        <source>Restarting the program.</source>
+        <translation>Перезапускаю программу.</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/qml/UpdateDialog.qml" line="187"/>
+        <source>Later</source>
+        <translation type="unfinished">Позже</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/qml/UpdateDialog.qml" line="195"/>
+        <source>Install %1</source>
+        <translation>Установить %1</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/qml/UpdateDialog.qml" line="195"/>
+        <source>Update to %1</source>
+        <translation>Обновить до %1</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/qml/UpdateDialog.qml" line="201"/>
+        <source>Open GitHub</source>
+        <translation>Открыть GitHub</translation>
+    </message>
+</context>
+<context>
+    <name>Updater</name>
+    <message>
+        <location filename="../src/update/Updater.cpp" line="153"/>
+        <source>GitHub asked to wait. The next check is in 3 hours.</source>
+        <translation>GitHub попросил подождать. Следующая проверка через 3 часа.</translation>
+    </message>
+    <message>
+        <location filename="../src/update/Updater.cpp" line="154"/>
+        <source>No connection to GitHub.</source>
+        <translation>Нет связи с GitHub.</translation>
+    </message>
+    <message>
+        <location filename="../src/update/Updater.cpp" line="208"/>
+        <source>This version has no file for your system.</source>
+        <translation>В этой версии нет файла для вашей системы.</translation>
+    </message>
+    <message>
+        <location filename="../src/update/Updater.cpp" line="253"/>
+        <source>Could not save the update file.</source>
+        <translation>Не получилось сохранить файл обновления.</translation>
+    </message>
+    <message>
+        <location filename="../src/update/Updater.cpp" line="270"/>
+        <source>The download stopped. Check the connection and try again.</source>
+        <translation>Скачивание прервалось. Проверьте связь и попробуйте ещё раз.</translation>
+    </message>
+    <message>
+        <location filename="../src/update/Updater.cpp" line="304"/>
+        <source>Could not read the update file.</source>
+        <translation>Не получилось прочитать файл обновления.</translation>
+    </message>
+    <message>
+        <location filename="../src/update/Updater.cpp" line="313"/>
+        <source>The file did not pass the check and was deleted. Try again later.</source>
+        <translation>Файл не прошёл проверку и удалён. Попробуйте позже.</translation>
+    </message>
+    <message>
+        <location filename="../src/update/Updater.cpp" line="370"/>
+        <source>The installation was cancelled.</source>
+        <translation>Установка отменена.</translation>
+    </message>
+    <message>
+        <location filename="../src/update/Updater.cpp" line="370"/>
+        <source>The package manager could not install the update.</source>
+        <translation>Менеджер пакетов не смог установить обновление.</translation>
+    </message>
+    <message>
+        <location filename="../src/update/Updater.cpp" line="381"/>
+        <source>Could not install the update.</source>
+        <translation>Не получилось установить обновление.</translation>
     </message>
 </context>
 <context>
