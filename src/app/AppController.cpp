@@ -1,5 +1,7 @@
 #include "AppController.h"
 
+#include "app/IconProvider.h"
+
 #include "audio/MicCapture.h"
 #include "core/AppSettings.h"
 #include "motion/MotionClock.h"
@@ -24,6 +26,9 @@ AppController::AppController(AppSettings *settings, QQmlApplicationEngine *engin
     applyLanguage();
     connect(m_settings, &AppSettings::languageChanged, this, &AppController::applyLanguage);
     connect(m_settings, &AppSettings::animationLevelChanged, this, &AppController::applyAnimationLevel);
+    // B-010: the window, taskbar and tray icon follow the accent.
+    connect(m_settings, &AppSettings::accentChanged, this, &AppController::applyAppIcon);
+    applyAppIcon();
     connect(m_settings, &AppSettings::autostartChanged, this, [this] { Autostart::setEnabled(m_settings->autostart()); });
     // The file on disk wins: the user may have removed the autostart entry by hand.
     if (m_settings->autostart() != Autostart::isEnabled())
@@ -99,11 +104,21 @@ void AppController::attachWindow(QQuickWindow *window, bool startHidden)
     applyAnimationLevel();
 }
 
+void AppController::applyAppIcon()
+{
+    const QIcon icon = AppIconProvider::icon(m_settings->accent());
+    QApplication::setWindowIcon(icon);
+    if (m_window)
+        m_window->setIcon(icon);
+    if (m_tray)
+        m_tray->setIcon(AppIconProvider::icon(m_settings->accent(), m_trayRecording));
+}
+
 void AppController::setupTray()
 {
     if (!QSystemTrayIcon::isSystemTrayAvailable() || m_tray)
         return;
-    m_tray = new QSystemTrayIcon(QIcon(QStringLiteral(":/icons/app.svg")), this);
+    m_tray = new QSystemTrayIcon(AppIconProvider::icon(m_settings->accent(), m_trayRecording), this);
     m_tray->setToolTip(QStringLiteral("Voice to text"));
     auto *menu = new QMenu;
     connect(this, &QObject::destroyed, menu, &QObject::deleteLater);
@@ -151,7 +166,7 @@ void AppController::hideToTray()
     m_window->hide();
     if (!m_trayHintShown && m_tray) {
         m_trayHintShown = true;
-        m_tray->showMessage(QStringLiteral("Voice to text"), tr("The program keeps working in the tray."), QIcon(QStringLiteral(":/icons/app.svg")), 4000);
+        m_tray->showMessage(QStringLiteral("Voice to text"), tr("The program keeps working in the tray."), AppIconProvider::icon(m_settings->accent()), 4000);
     }
 }
 
@@ -174,9 +189,10 @@ QVariantList AppController::microphones() const
 
 void AppController::setTrayRecording(bool on)
 {
+    m_trayRecording = on;
     if (!m_tray)
         return;
-    m_tray->setIcon(QIcon(on ? QStringLiteral(":/icons/app-rec.svg") : QStringLiteral(":/icons/app.svg")));
+    m_tray->setIcon(AppIconProvider::icon(m_settings->accent(), on));
     m_tray->setToolTip(on ? tr("Voice to text: recording") : QStringLiteral("Voice to text"));
 }
 

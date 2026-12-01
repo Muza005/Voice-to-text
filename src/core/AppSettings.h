@@ -66,6 +66,8 @@ public:
 
     QString theme() const { return m_theme; }
     QString accent() const { return m_accent; }
+    // "#rrggbb" fill of an accent (the app icon background, Theme.qml accents.*.fill); indigo if unknown.
+    static QString accentColor(const QString &accent);
     QString language() const { return m_language; }
     bool autostart() const { return m_autostart; }
     bool closeToTray() const { return m_closeToTray; }

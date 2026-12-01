@@ -212,6 +212,8 @@ int main(int argc, char *argv[])
     qmlRegisterType<DustItem>("VoiceToText.Core", 1, 0, "Dust");
     qmlRegisterType<SphereItem>("VoiceToText.Core", 1, 0, "Sphere");
     engine.addImageProvider(QStringLiteral("icon"), new IconProvider);
+    // The program icon in the accent colour, for the header: image://appicon/<Settings.accent>.
+    engine.addImageProvider(QStringLiteral("appicon"), new AppIconProvider);
 
     QObject::connect(&engine, &QQmlApplicationEngine::objectCreationFailed, &app, [] { QCoreApplication::exit(1); }, Qt::QueuedConnection);
     engine.loadFromModule("VoiceToText", "Main");

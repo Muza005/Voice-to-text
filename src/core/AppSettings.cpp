@@ -130,6 +130,14 @@ void AppSettings::write(T &field, const T &value, const char *key, Sig signal)
 }
 
 void AppSettings::setTheme(const QString &v) { write(m_theme, pick(v, kThemes), "theme", &AppSettings::themeChanged); }
+QString AppSettings::accentColor(const QString &accent)
+{
+    if (accent == QLatin1String("coral")) return QStringLiteral("#c2410c");
+    if (accent == QLatin1String("teal")) return QStringLiteral("#0f766e");
+    if (accent == QLatin1String("plum")) return QStringLiteral("#9333ea");
+    return QStringLiteral("#4f46e5");
+}
+
 void AppSettings::setAccent(const QString &v) { write(m_accent, pick(v, kAccents), "accent", &AppSettings::accentChanged); }
 void AppSettings::setLanguage(const QString &v) { write(m_language, pick(v, kLanguages), "language", &AppSettings::languageChanged); }
 void AppSettings::setAutostart(bool v) { write(m_autostart, v, "autostart", &AppSettings::autostartChanged); }

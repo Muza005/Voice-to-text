@@ -19,6 +19,15 @@ private slots:
         QVERIFY(s.closeToTray());
         QVERIFY(s.sound());
     }
+    void accentColors()
+    {
+        // B-010: the icon background for each accent, as in Theme.qml and Brand.dc.html.
+        QCOMPARE(AppSettings::accentColor("indigo"), QString("#4f46e5"));
+        QCOMPARE(AppSettings::accentColor("coral"), QString("#c2410c"));
+        QCOMPARE(AppSettings::accentColor("teal"), QString("#0f766e"));
+        QCOMPARE(AppSettings::accentColor("plum"), QString("#9333ea"));
+        QCOMPARE(AppSettings::accentColor("nonsense"), QString("#4f46e5"));
+    }
     void persistsAndValidates()
     {
         QTemporaryDir dir;

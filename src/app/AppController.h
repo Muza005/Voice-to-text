@@ -54,6 +54,7 @@ private:
     void applyLanguage();
     void applyAnimationLevel();
     void setupTray();
+    void applyAppIcon();
 
     AppSettings *m_settings;
     QQmlApplicationEngine *m_engine;
@@ -63,6 +64,7 @@ private:
     int m_recommended = 3;
     int m_level = 3;
     bool m_trayHintShown = false;
+    bool m_trayRecording = false;
     bool m_overlayVisible = false;
     bool m_panelVisible = false;
     QString m_draft;
