@@ -114,3 +114,15 @@ QPoint Overlay::dragBy(QObject *obj, int dx, int dy)
     w->setPosition(g.right() - m_offset.x() - w->width() + 1, g.top() + m_offset.y());
     return m_offset;
 }
+
+void Overlay::remember(QObject *obj)
+{
+    auto *w = qobject_cast<QWindow *>(obj);
+    if (!w || LayerShell::instance().ok)
+        return;
+    const QScreen *s = w->screen() ? w->screen() : QGuiApplication::primaryScreen();
+    if (!s)
+        return;
+    const QRect g = s->availableGeometry();
+    m_offset = {g.right() - (w->x() + w->width() - 1), w->y() - g.top()};
+}

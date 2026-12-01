@@ -24,6 +24,8 @@ public:
     Q_INVOKABLE void setup(QObject *window, int right, int top);
     // Moves by a drag delta in pixels and returns the new offset from the top right corner.
     Q_INVOKABLE QPoint dragBy(QObject *window, int dx, int dy);
+    // After the system moved the window (Windows, X11), remember where it is now.
+    Q_INVOKABLE void remember(QObject *window);
 
 private:
     QPoint m_offset{16, 16};

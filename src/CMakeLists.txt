@@ -21,6 +21,8 @@ add_library(vtcore STATIC
     text/TextJob.cpp text/TextJob.h
     infra/TextClient.cpp infra/TextClient.h
     infra/Store.cpp infra/Store.h
+    history/History.cpp history/History.h
+    history/HistoryModel.cpp history/HistoryModel.h
 )
 if(WIN32)
     target_sources(vtcore PRIVATE platform/HotkeysWin.cpp)
@@ -90,6 +92,11 @@ qt_add_qml_module(voicetotext
         ui/qml/ModeBar.qml
         ui/qml/ResultPane.qml
         ui/qml/LangPill.qml
+        ui/qml/ThinScrollBar.qml
+        ui/qml/TagFold.qml
+        ui/qml/HoldButton.qml
+        ui/qml/CopyButton.qml
+        ui/qml/DateRangePopup.qml
 )
 
 qt_add_translations(voicetotext

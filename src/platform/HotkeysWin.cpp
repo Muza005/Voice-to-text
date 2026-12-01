@@ -3,6 +3,11 @@
 #include <QHash>
 #include <QMetaObject>
 
+#include <atomic>
+#include <future>
+#include <mutex>
+#include <thread>
+
 #ifndef NOMINMAX
 #define NOMINMAX
 #endif
@@ -61,8 +66,16 @@ bool isModifierVk(DWORD vk)
 
 bool held(int vk) { return (GetAsyncKeyState(vk) & 0x8000) != 0; }
 
+// Windows hands every key and mouse event in the system to the low-level hooks and waits for the
+// answer. The hooks therefore live on their own thread with nothing else to do: a busy GUI thread
+// (rendering, animations) would delay all typing on the computer and can break system shortcuts
+// such as Alt+Shift for the keyboard layout. Bindings are read under a mutex; actions go to the
+// GUI thread as queued calls.
 class WinHotkeys;
-WinHotkeys *g_self = nullptr;
+std::mutex g_mutex;
+QList<Binding> g_bindings;       // guarded by g_mutex
+std::atomic<bool> g_paused{false};
+WinHotkeys *g_self = nullptr;    // set before the thread starts, cleared after it ends
 
 class WinHotkeys final : public Hotkeys
 {
@@ -72,18 +85,33 @@ public:
         : Hotkeys(parent)
     {
         g_self = this;
-        HINSTANCE inst = GetModuleHandleW(nullptr);
-        m_kb = SetWindowsHookExW(WH_KEYBOARD_LL, &WinHotkeys::kbProc, inst, 0);
-        m_ms = SetWindowsHookExW(WH_MOUSE_LL, &WinHotkeys::msProc, inst, 0);
-        if (m_kb)
+        std::promise<bool> ready;
+        auto ok = ready.get_future();
+        m_thread = std::thread([this, &ready] {
+            m_threadId = GetCurrentThreadId();
+            HINSTANCE inst = GetModuleHandleW(nullptr);
+            HHOOK kb = SetWindowsHookExW(WH_KEYBOARD_LL, &WinHotkeys::kbProc, inst, 0);
+            HHOOK ms = SetWindowsHookExW(WH_MOUSE_LL, &WinHotkeys::msProc, inst, 0);
+            ready.set_value(kb != nullptr);
+            MSG msg;
+            while (GetMessageW(&msg, nullptr, 0, 0) > 0) {
+                TranslateMessage(&msg);
+                DispatchMessageW(&msg);
+            }
+            if (kb) UnhookWindowsHookEx(kb);
+            if (ms) UnhookWindowsHookEx(ms);
+        });
+        if (ok.get())
             setAvailable(true);
         else
             setAvailable(false, tr("Windows did not allow the keyboard hook."));
     }
     ~WinHotkeys() override
     {
-        if (m_kb) UnhookWindowsHookEx(m_kb);
-        if (m_ms) UnhookWindowsHookEx(m_ms);
+        if (m_thread.joinable()) {
+            PostThreadMessageW(m_threadId, WM_QUIT, 0, 0);
+            m_thread.join();
+        }
         g_self = nullptr;
     }
 
@@ -93,7 +121,7 @@ public:
     void bind(const Bindings &b) override
     {
         releaseAll();
-        m_bindings.clear();
+        QList<Binding> list;
         for (auto it = b.begin(); it != b.end(); ++it) {
             const hotkey::Parsed p = hotkey::parse(it.value());
             if (!p.valid)
@@ -104,39 +132,57 @@ public:
             x.mouse = p.mouse;
             x.ctrl = p.ctrl; x.shift = p.shift; x.alt = p.alt; x.win = p.meta;
             if (x.vk || x.mouse)
-                m_bindings.append(x);
+                list.append(x);
         }
+        std::lock_guard lock(g_mutex);
+        g_bindings = list;
     }
 
     void setPaused(bool paused) override
     {
         if (paused)
             releaseAll();
+        g_paused = paused;
         Hotkeys::setPaused(paused);
     }
 
 private:
     void releaseAll()
     {
-        for (Binding &b : m_bindings)
-            if (b.down) {
-                b.down = false;
-                emit released(b.action);
-            }
+        QStringList up;
+        {
+            std::lock_guard lock(g_mutex);
+            for (Binding &b : g_bindings)
+                if (b.down) {
+                    b.down = false;
+                    up << b.action;
+                }
+        }
+        for (const QString &a : std::as_const(up))
+            emit released(a);
     }
 
-    bool modsMatch(const Binding &b) const
+    static bool modsMatch(const Binding &b)
     {
-        return b.ctrl == (held(VK_CONTROL)) && b.shift == (held(VK_SHIFT)) && b.alt == (held(VK_MENU))
+        return b.ctrl == held(VK_CONTROL) && b.shift == held(VK_SHIFT) && b.alt == held(VK_MENU)
             && b.win == (held(VK_LWIN) || held(VK_RWIN));
     }
 
-    // Returns true to swallow the event.
-    bool onInput(UINT vk, int mouse, bool down)
+    static void post(const QString &action, bool down)
     {
-        if (m_paused)
+        if (WinHotkeys *self = g_self)
+            QMetaObject::invokeMethod(self, [self, action, down] {
+                if (down) emit self->pressed(action); else emit self->released(action);
+            }, Qt::QueuedConnection);
+    }
+
+    // Runs on the hook thread. Returns true to swallow the event.
+    static bool onInput(UINT vk, int mouse, bool down)
+    {
+        if (g_paused)
             return false;
-        for (Binding &b : m_bindings) {
+        std::lock_guard lock(g_mutex);
+        for (Binding &b : g_bindings) {
             const bool match = mouse ? b.mouse == mouse : (b.vk && b.vk == vk);
             if (!match)
                 continue;
@@ -146,34 +192,34 @@ private:
                 if (!modsMatch(b))
                     continue;
                 b.down = true;
-                QMetaObject::invokeMethod(this, [this, a = b.action] { emit pressed(a); }, Qt::QueuedConnection);
+                post(b.action, true);
                 return true;
             }
             if (b.down) {
                 b.down = false;
-                QMetaObject::invokeMethod(this, [this, a = b.action] { emit released(a); }, Qt::QueuedConnection);
+                post(b.action, false);
                 return true;
             }
         }
         // Letting go of a modifier ends a held combination too, so "hold" never sticks.
         if (!down && isModifierVk(vk))
-            for (Binding &b : m_bindings)
+            for (Binding &b : g_bindings)
                 if (b.down && b.vk && (b.ctrl || b.shift || b.alt || b.win) && !modsMatch(b)) {
                     b.down = false;
-                    QMetaObject::invokeMethod(this, [this, a = b.action] { emit released(a); }, Qt::QueuedConnection);
+                    post(b.action, false);
                 }
         return false;
     }
 
     static LRESULT CALLBACK kbProc(int code, WPARAM w, LPARAM l)
     {
-        if (code == HC_ACTION && g_self) {
+        if (code == HC_ACTION) {
             const auto *k = reinterpret_cast<const KBDLLHOOKSTRUCT *>(l);
             // Keys we type into other programs ourselves would come back here; ignore injected ones.
             if (!(k->flags & LLKHF_INJECTED)) {
                 const bool down = w == WM_KEYDOWN || w == WM_SYSKEYDOWN;
                 const bool up = w == WM_KEYUP || w == WM_SYSKEYUP;
-                if ((down || up) && g_self->onInput(k->vkCode, 0, down))
+                if ((down || up) && onInput(k->vkCode, 0, down))
                     return 1;
             }
         }
@@ -182,7 +228,7 @@ private:
 
     static LRESULT CALLBACK msProc(int code, WPARAM w, LPARAM l)
     {
-        if (code == HC_ACTION && g_self) {
+        if (code == HC_ACTION) {
             const auto *m = reinterpret_cast<const MSLLHOOKSTRUCT *>(l);
             int button = 0;
             bool down = false;
@@ -198,15 +244,15 @@ private:
             default:
                 break;
             }
-            if (button && !(m->flags & LLMHF_INJECTED) && g_self->onInput(0, button, down))
+            // Only the bound mouse buttons cost a lock; plain moves pass straight on.
+            if (button && !(m->flags & LLMHF_INJECTED) && onInput(0, button, down))
                 return 1;
         }
         return CallNextHookEx(nullptr, code, w, l);
     }
 
-    HHOOK m_kb = nullptr;
-    HHOOK m_ms = nullptr;
-    QList<Binding> m_bindings;
+    std::thread m_thread;
+    DWORD m_threadId = 0;
 };
 
 } // namespace

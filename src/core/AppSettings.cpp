@@ -10,6 +10,7 @@ const QStringList kLanguages{QStringLiteral("system"), QStringLiteral("ru"), QSt
 const QStringList kSpeech{QStringLiteral("auto"), QStringLiteral("ru"), QStringLiteral("en"), QStringLiteral("tr"), QStringLiteral("uz")};
 const QStringList kScripts{QStringLiteral("latin"), QStringLiteral("cyrillic")};
 const QList<int> kChunks{60, 30, 120, 300};
+const QList<int> kArchiveDays{30, 7, 14, 90, 0};
 const QStringList kModes{QStringLiteral("paraphrase"), QStringLiteral("translate"), QStringLiteral("fix")};
 const QStringList kStrengths{QStringLiteral("notable"), QStringLiteral("light"), QStringLiteral("retell")};
 const QStringList kTargets{QStringLiteral("en"), QStringLiteral("ru"), QStringLiteral("tr"), QStringLiteral("uz")};
@@ -71,6 +72,13 @@ AppSettings::AppSettings(const QString &filePath, QObject *parent)
     m_target = pick(m_store.value("target").toString(), kTargets);
     m_targetScript = pick(m_store.value("targetScript").toString(), kScripts);
     m_fontPx = std::clamp(m_store.value("fontPx", 17).toInt(), 12, 28);
+    m_autoCopyVoice = m_store.value("autoCopyVoice", true).toBool();
+    m_autoCopyResult = m_store.value("autoCopyResult", false).toBool();
+    m_copyToast = m_store.value("copyToast", true).toBool();
+    m_saveAfterVoice = m_store.value("saveAfterVoice", true).toBool();
+    m_saveAfterProcess = m_store.value("saveAfterProcess", true).toBool();
+    m_saveAfterCopy = m_store.value("saveAfterCopy", false).toBool();
+    m_archiveDays = pickInt(m_store.value("archiveDays", 30).toInt(), kArchiveDays);
     m_store.endGroup();
 }
 
@@ -116,3 +124,10 @@ void AppSettings::setParaStrength(const QString &v) { write(m_paraStrength, pick
 void AppSettings::setTarget(const QString &v) { write(m_target, pick(v, kTargets), "target", &AppSettings::textChanged); }
 void AppSettings::setTargetScript(const QString &v) { write(m_targetScript, pick(v, kScripts), "targetScript", &AppSettings::textChanged); }
 void AppSettings::setFontPx(int v) { write(m_fontPx, std::clamp(v, 12, 28), "fontPx", &AppSettings::textChanged); }
+void AppSettings::setAutoCopyVoice(bool v) { write(m_autoCopyVoice, v, "autoCopyVoice", &AppSettings::historyChanged); }
+void AppSettings::setAutoCopyResult(bool v) { write(m_autoCopyResult, v, "autoCopyResult", &AppSettings::historyChanged); }
+void AppSettings::setCopyToast(bool v) { write(m_copyToast, v, "copyToast", &AppSettings::historyChanged); }
+void AppSettings::setSaveAfterVoice(bool v) { write(m_saveAfterVoice, v, "saveAfterVoice", &AppSettings::historyChanged); }
+void AppSettings::setSaveAfterProcess(bool v) { write(m_saveAfterProcess, v, "saveAfterProcess", &AppSettings::historyChanged); }
+void AppSettings::setSaveAfterCopy(bool v) { write(m_saveAfterCopy, v, "saveAfterCopy", &AppSettings::historyChanged); }
+void AppSettings::setArchiveDays(int v) { write(m_archiveDays, pickInt(v, kArchiveDays), "archiveDays", &AppSettings::historyChanged); }

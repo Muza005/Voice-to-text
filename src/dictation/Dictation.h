@@ -27,6 +27,8 @@ class Dictation : public QObject
     Q_PROPERTY(QVariantList chunks READ chunks NOTIFY chunksChanged)
     Q_PROPERTY(QVariantList pendingSessions READ pendingSessions NOTIFY pendingChanged)
     Q_PROPERTY(Problem problem READ problem NOTIFY problemChanged)
+    // Length of the recording that finished last, for the history card.
+    Q_PROPERTY(qint64 lastDurationMs READ lastDurationMs NOTIFY finished)
 
 public:
     enum State { Idle, Recording, Finishing };
@@ -59,6 +61,7 @@ public:
     QVariantList chunks() const;
     QVariantList pendingSessions() const;
     Problem problem() const { return m_problem; }
+    qint64 lastDurationMs() const { return m_lastDurationMs; }
 
     // source: "window" or "hotkey"; it comes back with the text.
     Q_INVOKABLE bool start(const QString &source = QStringLiteral("window"));
@@ -129,4 +132,5 @@ private:
     QTimer m_retryTimer;
     QTimer m_flushTimer;
     QVector<ChunkStore::Session> m_pending;
+    qint64 m_lastDurationMs = 0;
 };

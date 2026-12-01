@@ -55,6 +55,21 @@ const std::vector<Database::Migration> &Database::migrations()
              "INSERT INTO tags(name, color) VALUES"
              " ('Идеи','amber'),('Промпты','indigo'),('Учёба','teal'),('Работа','coral'),('Главное','plum')",
          }},
+        {2,
+         {
+             // Stage 4. search: record text, version texts and tag names in Unicode case-folded form,
+             // filled by History (SQLite's lower() knows only ASCII, and Cyrillic must match too).
+             "ALTER TABLE records ADD COLUMN search TEXT",
+             "ALTER TABLE records ADD COLUMN duration_ms INTEGER",
+             "CREATE INDEX records_pinned ON records(pinned_at)",
+             "CREATE INDEX records_favorite ON records(favorite)",
+             "CREATE INDEX versions_archived ON versions(archived_at)",
+             // Tag colours from the tag component palette (design/components/tag-fold.md).
+             "UPDATE tags SET color = 'pink' WHERE name = 'Промпты'",
+             "UPDATE tags SET color = 'green' WHERE name = 'Учёба'",
+             "UPDATE tags SET color = 'indigo' WHERE name = 'Работа'",
+             "UPDATE tags SET color = 'red' WHERE name = 'Главное'",
+         }},
     };
     return list;
 }

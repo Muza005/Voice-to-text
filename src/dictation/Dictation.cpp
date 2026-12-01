@@ -353,6 +353,7 @@ void Dictation::maybeFinish()
         return;
     const QString text = m_session.text();
     const QString src = m_source;
+    m_lastDurationMs = m_session.durationMs();
     m_store->remove(m_session);
     m_session = {};
     resetLive();

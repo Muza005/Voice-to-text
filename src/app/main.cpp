@@ -11,6 +11,8 @@
 #include "infra/KeyChecker.h"
 #include "infra/SecretStore.h"
 #include "infra/Store.h"
+#include "history/History.h"
+#include "history/HistoryModel.h"
 #include "text/TextJob.h"
 #include "text/TextTools.h"
 #include "motion/MotionClock.h"
@@ -89,6 +91,16 @@ int main(int argc, char *argv[])
     });
     AudioFileReader audioFiles;
 
+    // History (SPEC 6): limits and archive expiry now and every hour.
+    History history(db.handle());
+    HistoryModel historyModel(&history);
+    history.enforceLimits(settings.archiveDays());
+    QTimer historyTimer;
+    historyTimer.setInterval(60 * 60 * 1000);
+    QObject::connect(&historyTimer, &QTimer::timeout, &history, [&] { history.enforceLimits(settings.archiveDays()); });
+    QObject::connect(&settings, &AppSettings::historyChanged, &history, [&] { history.enforceLimits(settings.archiveDays()); });
+    historyTimer.start();
+
     // Text work and what it costs (SPEC 3, 4).
     Store store(db.handle());
     TextJob textJob([&secrets] { return secrets.key(); });
@@ -142,6 +154,8 @@ int main(int argc, char *argv[])
     qmlRegisterSingletonInstance("VoiceToText.Core", 1, 0, "Overlay", &overlay);
     qmlRegisterSingletonInstance("VoiceToText.Core", 1, 0, "TextJob", &textJob);
     qmlRegisterSingletonInstance("VoiceToText.Core", 1, 0, "Store", &store);
+    qmlRegisterSingletonInstance("VoiceToText.Core", 1, 0, "History", &history);
+    qmlRegisterSingletonInstance("VoiceToText.Core", 1, 0, "HistoryList", &historyModel);
     QObject::connect(&audioFiles, &AudioFileReader::done, &dictation,
                      [&dictation](const QVector<float> &s, const QString &) { dictation.transcribeSamples(s, QStringLiteral("file")); });
     qmlRegisterSingletonInstance("VoiceToText.Core", 1, 0, "Motion", MotionClock::instance());

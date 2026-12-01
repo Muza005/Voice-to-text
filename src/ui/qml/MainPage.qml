@@ -11,6 +11,69 @@ Item {
     signal openSettings(string section)
     property string sourceKind: "text"   // voice, text or file: what the left text came from
 
+    // ---- history (SPEC 6)
+    // The record the left text belongs to, and the version the right text was saved as.
+    property var recordId: -1
+    property string recordText: ""
+    property var versionId: -1
+    property string versionText: ""
+    property string versionKind: ""
+    signal saved(string message)
+    onSaved: (m) => resultPane.showSaved(m)
+
+    // The record for the current left text: reused while the text is the same, otherwise a new one.
+    function ensureRecord() {
+        const t = input.text.trim()
+        if (!t) return -1
+        if (recordId >= 0 && recordText === t) return recordId
+        recordId = History.addRecord(sourceKind, t, TextJob.detectLanguage(t), sourceKind === "text" ? 0 : Dictation.lastDurationMs)
+        recordText = t
+        versionId = -1
+        return recordId
+    }
+    // Saves the result as a version: a manual change of a saved version becomes "Правка".
+    function saveResult() {
+        const r = resultPane.result.trim()
+        if (!r) return false
+        const rid = ensureRecord()
+        if (rid < 0) return false
+        if (versionId >= 0 && versionText === r) return true
+        const kind = versionId >= 0 || (versionKind && resultPane.generated && resultPane.generated !== r) ? "edit" : (resultPane.params.mode || versionKind)
+        const vid = History.addVersion(rid, kind, r, resultPane.params)
+        if (vid < 0) return false
+        versionId = vid
+        versionText = r
+        return true
+    }
+    function saveNow() {
+        const ok = resultPane.result.trim() ? saveResult() : ensureRecord() >= 0
+        saved(ok ? qsTr("Saved to history") : qsTr("Could not save"))
+    }
+    function copyResult() {
+        App.copy(resultPane.result)
+        if (Settings.saveAfterCopy) saveResult()
+    }
+    // Opens a record (and one of its versions) from the history in the editor.
+    function openRecord(rec, version) {
+        TextJob.cancel()
+        input.text = rec.text
+        sourceKind = rec.source
+        recordId = rec.id
+        recordText = rec.text.trim()
+        if (version) {
+            resultPane.params = version.params || ({ mode: version.kind })
+            resultPane.generated = version.text
+            resultPane.result = version.text
+            versionId = version.id
+            versionText = version.text.trim()
+            versionKind = version.kind
+            if (version.kind !== "edit") Settings.mode = version.kind
+        } else {
+            resultPane.result = ""
+            versionId = -1
+        }
+    }
+
     function run() {
         if (TextJob.busy || page.recording || page.finishing) return
         const t = input.text
@@ -30,6 +93,8 @@ Item {
     property var pendingParams: ({})
     function resetAll() {
         TextJob.cancel()
+        recordId = -1
+        versionId = -1
         input.text = ""
         resultPane.result = ""
         resultPane.params = ({})
@@ -38,7 +103,15 @@ Item {
     }
     Connections {
         target: TextJob
-        function onFinished(result, params) { resultPane.params = page.pendingParams; resultPane.result = result }
+        function onFinished(result, params) {
+            resultPane.params = page.pendingParams
+            resultPane.generated = result
+            resultPane.result = result
+            page.versionId = -1
+            page.versionKind = page.pendingParams.mode
+            if (Settings.saveAfterProcess) page.saveResult()
+            if (Settings.autoCopyResult) App.copy(result)
+        }
     }
     Shortcut { sequences: ["Ctrl+Return", "Ctrl+Enter"]; onActivated: page.run() }
     Shortcut { sequences: ["Ctrl+=", "Ctrl++"]; onActivated: Settings.fontPx = Settings.fontPx + 1 }
@@ -66,11 +139,17 @@ Item {
         // New text goes after what is already there, on a new line if that ends a sentence.
         const cur = input.text
         const glue = cur.length === 0 ? "" : /[.!?…]\s*$/.test(cur) ? "\n" : /\s$/.test(cur) ? "" : " "
+        const extend = cur.length > 0 && page.recordId >= 0 && page.recordText === cur.trim()
         input.text = cur + glue + text
         input.cursorPosition = input.length
         if (cur.length === 0) page.sourceKind = source === "file" ? "file" : "voice"
-        // Dictation from a hotkey is copied at once; the window stays where it is (SPEC 5).
-        if (source === "hotkey") App.copy(text)
+        // Dictation from a hotkey is always copied; the window stays where it is (SPEC 5).
+        if (source === "hotkey" || Settings.autoCopyVoice) App.copy(text)
+        // Repeated dictation adds to the same record until the field is cleared (SPEC 5).
+        if (Settings.saveAfterVoice) {
+            if (extend && History.appendToRecord(page.recordId, text, Dictation.lastDurationMs)) page.recordText = input.text.trim()
+            else page.ensureRecord()
+        }
     }
 
     Connections {
@@ -236,6 +315,7 @@ Item {
                         Layout.leftMargin: 16
                         Layout.rightMargin: 16
                         ScrollView {
+                            ScrollBar.vertical: ThinScrollBar {}
                             anchors.fill: parent
                             TextArea {
                                 id: input
@@ -246,8 +326,9 @@ Item {
                                 wrapMode: TextArea.Wrap
                                 font.pixelSize: Settings.fontPx
                                 background: null
-                                onTextChanged: if (length === 0) page.sourceKind = "text"
+                                onTextChanged: if (length === 0) { page.sourceKind = "text"; page.recordId = -1 }
                                 padding: 0
+                                rightPadding: 14
                                 topPadding: 8
                                 bottomPadding: 10
                             }
@@ -431,6 +512,8 @@ Item {
                 Layout.fillHeight: true
                 onOpenSettings: (section) => page.openSettings(section)
                 onResetAll: page.resetAll()
+                onSaveRequested: page.saveNow()
+                onCopyRequested: page.copyResult()
             }
         }
 
@@ -468,6 +551,7 @@ Item {
                 Text {
                     id: runText
                     text: TextJob.busy ? (Settings.mode === "translate" ? qsTr("Translating…") : Settings.mode === "fix" ? qsTr("Fixing…") : qsTr("Paraphrasing…"))
+                                         + (TextJob.total > 1 ? "  " + Math.min(TextJob.done + 1, TextJob.total) + "/" + TextJob.total : "")
                                        : Settings.mode === "translate" ? qsTr("Translate") : Settings.mode === "fix" ? qsTr("Fix") : qsTr("Paraphrase")
                     color: "white"; font.pixelSize: 16; font.weight: Font.DemiBold
                 }

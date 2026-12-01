@@ -55,6 +55,8 @@ Item {
         }
 
         ScrollView {
+
+            ScrollBar.vertical: ThinScrollBar {}
             Layout.fillWidth: true
             Layout.fillHeight: true
             contentWidth: availableWidth

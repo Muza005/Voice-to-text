@@ -19,6 +19,9 @@ Window {
     // and showing it brings the owner to the front on Windows.
     transientParent: null
     onVisibleChanged: App.setOverlayVisible(visible)
+    // After a system move the release may never reach us: remember the place whenever it changes.
+    onXChanged: if (visible && !Overlay.layerShell) Overlay.remember(win)
+    onYChanged: if (visible && !Overlay.layerShell) Overlay.remember(win)
     flags: Qt.Tool | Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint | Qt.WindowDoesNotAcceptFocus
            | Qt.NoDropShadowWindowHint
     title: "Voice to text"
@@ -205,19 +208,32 @@ Window {
             property real px: 0
             property real py: 0
             property bool dragged: false
+            property real lx: 0
+            property real ly: 0
             onPressed: (m) => { px = m.x; py = m.y; dragged = false }
             onPositionChanged: (m) => {
                 const dx = m.x - px, dy = m.y - py
                 if (!dragged && Math.abs(dx) + Math.abs(dy) < 4) return
+                if (!dragged && !Overlay.layerShell) {
+                    // Windows and X11: the system moves the window, smooth and without jumps.
+                    dragged = true
+                    win.startSystemMove()
+                    return
+                }
                 dragged = true
-                Overlay.dragBy(win, dx, dy)
+                lx = m.x; ly = m.y
+                // Wayland layer-shell: move only after the last move has landed, otherwise the
+                // next pointer event still has the old coordinates and the move counts twice.
+                if (!moveGate.running) { Overlay.dragBy(win, lx - px, ly - py); moveGate.start() }
             }
+            onReleased: if (dragged) { if (Overlay.layerShell) Overlay.dragBy(win, lx - px, ly - py); else Overlay.remember(win) }
             onClicked: {
                 if (dragged) return
                 if (island.shown === "rec") Dictation.stop()
                 else if (island.shown === "done" || island.shown === "err") { win.flash = ""; App.showWindow() }
             }
         }
+        Timer { id: moveGate; interval: 34 }
     }
 
     // A content layer of the island: fades in 90 ms after the shape starts to morph.

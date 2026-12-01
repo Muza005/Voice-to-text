@@ -38,6 +38,14 @@ class AppSettings : public QObject
     Q_PROPERTY(QString target READ target WRITE setTarget NOTIFY textChanged)
     Q_PROPERTY(QString targetScript READ targetScript WRITE setTargetScript NOTIFY textChanged)
     Q_PROPERTY(int fontPx READ fontPx WRITE setFontPx NOTIFY textChanged)
+    // Copying and history (SPEC 6, 8).
+    Q_PROPERTY(bool autoCopyVoice READ autoCopyVoice WRITE setAutoCopyVoice NOTIFY historyChanged)
+    Q_PROPERTY(bool autoCopyResult READ autoCopyResult WRITE setAutoCopyResult NOTIFY historyChanged)
+    Q_PROPERTY(bool copyToast READ copyToast WRITE setCopyToast NOTIFY historyChanged)
+    Q_PROPERTY(bool saveAfterVoice READ saveAfterVoice WRITE setSaveAfterVoice NOTIFY historyChanged)
+    Q_PROPERTY(bool saveAfterProcess READ saveAfterProcess WRITE setSaveAfterProcess NOTIFY historyChanged)
+    Q_PROPERTY(bool saveAfterCopy READ saveAfterCopy WRITE setSaveAfterCopy NOTIFY historyChanged)
+    Q_PROPERTY(int archiveDays READ archiveDays WRITE setArchiveDays NOTIFY historyChanged) // 7, 14, 30, 90 or 0 = never
 
 public:
     explicit AppSettings(const QString &filePath, QObject *parent = nullptr);
@@ -69,6 +77,13 @@ public:
     QString target() const { return m_target; }
     QString targetScript() const { return m_targetScript; }
     int fontPx() const { return m_fontPx; }
+    bool autoCopyVoice() const { return m_autoCopyVoice; }
+    bool autoCopyResult() const { return m_autoCopyResult; }
+    bool copyToast() const { return m_copyToast; }
+    bool saveAfterVoice() const { return m_saveAfterVoice; }
+    bool saveAfterProcess() const { return m_saveAfterProcess; }
+    bool saveAfterCopy() const { return m_saveAfterCopy; }
+    int archiveDays() const { return m_archiveDays; }
 
     void setTheme(const QString &v);
     void setAccent(const QString &v);
@@ -95,6 +110,13 @@ public:
     void setTarget(const QString &v);
     void setTargetScript(const QString &v);
     void setFontPx(int v);
+    void setAutoCopyVoice(bool v);
+    void setAutoCopyResult(bool v);
+    void setCopyToast(bool v);
+    void setSaveAfterVoice(bool v);
+    void setSaveAfterProcess(bool v);
+    void setSaveAfterCopy(bool v);
+    void setArchiveDays(int v);
 
     void sync() { m_store.sync(); }
 
@@ -113,6 +135,7 @@ signals:
     void chunkSecondsChanged();
     void hotkeysChanged();
     void textChanged();
+    void historyChanged();
 
 private:
     template<typename T, typename Sig>
@@ -144,4 +167,11 @@ private:
     QString m_target;
     QString m_targetScript;
     int m_fontPx = 17;
+    bool m_autoCopyVoice = true;
+    bool m_autoCopyResult = false;
+    bool m_copyToast = true;
+    bool m_saveAfterVoice = true;
+    bool m_saveAfterProcess = true;
+    bool m_saveAfterCopy = false;
+    int m_archiveDays = 30;
 };

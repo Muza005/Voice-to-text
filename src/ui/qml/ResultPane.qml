@@ -13,9 +13,12 @@ Rectangle {
     property string sourceLanguage: ""
     property string sourceText: ""
     property string sourceKind: "text"
-    property bool canRun: false
+    property string generated: ""   // what OpenAI returned, to tell a manual edit from it
     signal openSettings(string section)
     signal resetAll()
+    signal saveRequested()
+    signal copyRequested()
+    function showSaved(message) { saved.text = message; saved.opacity = 1; savedTimer.restart() }
 
     readonly property bool busy: TextJob.busy
     readonly property string mode: busy || !result ? Settings.mode : (params.mode || Settings.mode)
@@ -61,22 +64,31 @@ Rectangle {
                 radius: height / 2
                 implicitHeight: 24
                 implicitWidth: tagText.implicitWidth + 20
+                Layout.maximumWidth: implicitWidth
+                Layout.fillWidth: true
+                Layout.minimumWidth: 40
                 color: Theme.tint
-                Text { id: tagText; anchors.centerIn: parent; text: pane.tag(); color: Theme.accentText; font.pixelSize: 12; font.weight: Font.DemiBold }
+                clip: true
+                Text { id: tagText; anchors.fill: parent; anchors.leftMargin: 10; anchors.rightMargin: 10; verticalAlignment: Text.AlignVCenter
+                       text: pane.tag(); color: Theme.accentText; font.pixelSize: 12; font.weight: Font.DemiBold; elide: Text.ElideRight }
             }
             Item { Layout.fillWidth: true }
+            // Full names when there is room, short codes when the pane is narrow.
             Seg {
                 visible: Settings.mode === "translate"
                 tabHeight: 26
-                model: [{ label: "English", value: "en" }, { label: "Русский", value: "ru" },
-                        { label: "Türkçe", value: "tr" }, { label: "Oʻzbekcha", value: "uz" }]
+                readonly property bool compact: pane.width < (Settings.target === "uz" ? 700 : 560)
+                model: compact ? [{ label: "EN", value: "en" }, { label: "RU", value: "ru" }, { label: "TR", value: "tr" }, { label: "UZ", value: "uz" }]
+                               : [{ label: "English", value: "en" }, { label: "Русский", value: "ru" },
+                                  { label: "Türkçe", value: "tr" }, { label: "Oʻzbekcha", value: "uz" }]
                 value: Settings.target
                 onPicked: (v) => { Settings.target = v; pane.manualTarget = v }
             }
             Seg {
                 visible: Settings.mode === "translate" && Settings.target === "uz"
                 tabHeight: 26
-                model: [{ label: "Lotin", value: "latin" }, { label: "Кирилл", value: "cyrillic" }]
+                model: pane.width < 620 ? [{ label: "Lat", value: "latin" }, { label: "Кир", value: "cyrillic" }]
+                                        : [{ label: "Lotin", value: "latin" }, { label: "Кирилл", value: "cyrillic" }]
                 value: Settings.targetScript
                 onPicked: (v) => Settings.targetScript = v
             }
@@ -153,6 +165,7 @@ Rectangle {
 
             // result, editable
             ScrollView {
+                ScrollBar.vertical: ThinScrollBar {}
                 anchors.fill: parent
                 anchors.leftMargin: 18
                 anchors.rightMargin: 10
@@ -171,6 +184,7 @@ Rectangle {
                     font.pixelSize: Settings.fontPx
                     background: null
                     padding: 0
+                    rightPadding: 14
                     topPadding: 8
                     bottomPadding: 10
                     Accessible.name: qsTr("Result, can be edited. Ctrl+Z undoes, Ctrl+Shift+Z redoes")
@@ -197,7 +211,7 @@ Rectangle {
                 enabled: pane.result.length > 0 && !pane.busy
                 Accessible.name: copied ? qsTr("Copied") : qsTr("Copy the result")
                 ToolTip.visible: hovered; ToolTip.delay: 500; ToolTip.text: qsTr("Copy (Ctrl+Shift+C)")
-                onClicked: { App.copy(pane.result); copied = true; copiedTimer.restart() }
+                onClicked: { pane.copyRequested(); copied = true; copiedTimer.restart() }
                 Timer { id: copiedTimer; interval: 2000; onTriggered: copyBtn.copied = false }
                 background: Rectangle { radius: 12; color: copyBtn.hovered ? Theme.tint : Theme.surface; border.color: Theme.border }
                 contentItem: Item {
@@ -215,13 +229,7 @@ Rectangle {
                 hoverEnabled: true
                 enabled: pane.result.length > 0 && !pane.busy
                 Accessible.name: qsTr("Save to history")
-                onClicked: {
-                    const p = Object.assign({}, pane.params, { sourceLanguage: pane.sourceLanguage })
-                    const id = Store.saveResult(pane.sourceText, pane.sourceKind, pane.result, p)
-                    saved.text = id >= 0 ? qsTr("Saved to history") : qsTr("Could not save")
-                    saved.opacity = 1
-                    savedTimer.restart()
-                }
+                onClicked: pane.saveRequested()
                 background: Rectangle {
                     radius: 12
                     gradient: Gradient {

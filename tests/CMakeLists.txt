@@ -1,6 +1,6 @@
 find_package(Qt6 REQUIRED COMPONENTS Test)
 
-foreach(name spring database keychecker settings systeminfo audio dictation hotkeys text)
+foreach(name spring database keychecker settings systeminfo audio dictation hotkeys text history)
     add_executable(tst_${name} tst_${name}.cpp)
     set_target_properties(tst_${name} PROPERTIES AUTOMOC ON)
     target_link_libraries(tst_${name} PRIVATE vtcore vt_opus Qt6::Test)

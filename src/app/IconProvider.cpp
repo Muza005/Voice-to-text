@@ -5,6 +5,8 @@
 #include <QSvgRenderer>
 #include <QUrlQuery>
 
+#include <algorithm>
+
 IconProvider::IconProvider()
     : QQuickImageProvider(QQuickImageProvider::Image)
 {
@@ -20,14 +22,16 @@ QImage IconProvider::requestImage(const QString &id, QSize *size, const QSize &r
     QByteArray svg = f.open(QIODevice::ReadOnly) ? f.readAll() : QByteArray();
     svg.replace("currentColor", color.toUtf8());
 
-    const QSize out = requestedSize.isValid() ? requestedSize : QSize(24, 24);
+    // Always square and never empty, whatever size Qt asks for (it multiplies by the display scale).
+    const int side = std::max({requestedSize.width(), requestedSize.height(), 24});
+    const QSize out(side, side);
     QImage img(out, QImage::Format_ARGB32_Premultiplied);
     img.fill(Qt::transparent);
     QSvgRenderer r(svg);
     if (r.isValid()) {
         QPainter p(&img);
         p.setRenderHint(QPainter::Antialiasing);
-        r.render(&p);
+        r.render(&p, QRectF(0, 0, side, side));
     }
     if (size)
         *size = out;
