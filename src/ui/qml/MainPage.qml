@@ -20,7 +20,7 @@ Item {
     property string versionText: ""
     property string versionKind: ""
     signal saved(string message)
-    onSaved: (m) => resultPane.showSaved(m)
+    onSaved: (m) => toasts.show(m, m === qsTr("Saved to history") ? Theme.accentText : "#f87171")
 
     // The record for the current left text: reused while the text is the same, otherwise a new one.
     function ensureRecord() {
@@ -46,12 +46,17 @@ Item {
         versionText = r
         return true
     }
+    // Development screenshots only: a stack of three toasts.
+    function devToasts() { toasts.show(qsTr("Copied and saved to history")); toasts.show(qsTr("Saved to history")); toasts.show("Файл разделён на 4 части", "#fbbf24") }
     function saveNow() {
         const ok = resultPane.result.trim() ? saveResult() : ensureRecord() >= 0
         saved(ok ? qsTr("Saved to history") : qsTr("Could not save"))
     }
     // A short «Copied» card at the bottom right when something was copied by itself (canvas toast).
-    function copiedToast() { if (Settings.copyToast && Qt.application.state === Qt.ApplicationActive) toast.show() }
+    function copiedToast() {
+        if (Settings.copyToast && Qt.application.state === Qt.ApplicationActive)
+            toasts.show(page.recordId >= 0 ? qsTr("Copied and saved to history") : qsTr("Copied"))
+    }
     function copyResult() {
         App.copy(resultPane.result)
         if (Settings.saveAfterCopy) saveResult()
@@ -697,28 +702,6 @@ Item {
         }
     }
 
-    Rectangle {
-        id: toast
-        function show() { opacity = 1; toastTimer.restart() }
-        anchors.right: parent.right
-        anchors.bottom: parent.bottom
-        anchors.margins: 28
-        radius: 14
-        implicitHeight: 44
-        implicitWidth: toastRow.implicitWidth + 32
-        color: Theme.dark ? "#20242c" : Theme.surface
-        border.color: Theme.border2
-        opacity: 0
-        visible: opacity > 0
-        transform: Translate { y: toast.opacity < 1 ? 12 * (1 - toast.opacity) : 0 }
-        Behavior on opacity { NumberAnimation { duration: Motion.level === 0 ? 0 : 300; easing.type: Easing.OutCubic } }
-        Timer { id: toastTimer; interval: 2200; onTriggered: toast.opacity = 0 }
-        RowLayout {
-            id: toastRow
-            anchors.centerIn: parent
-            spacing: 10
-            Rectangle { width: 8; height: 8; radius: 4; color: Theme.accentText }
-            Text { text: qsTr("Copied"); color: Theme.text; font.pixelSize: 14; font.weight: Font.Medium }
-        }
-    }
+    // canvas toasts: bottom right, a stack when there are several, swipe to close
+    Toasts { id: toasts }
 }

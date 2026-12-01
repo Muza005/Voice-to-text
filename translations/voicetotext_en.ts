@@ -15,7 +15,7 @@
 <context>
     <name>HistoryPage</name>
     <message numerus="yes">
-        <location filename="../src/ui/qml/HistoryPage.qml" line="340"/>
+        <location filename="../src/ui/qml/HistoryPage.qml" line="349"/>
         <source>Records are deleted by themselves after %n day(s), the term is set in Settings.</source>
         <translation>
             <numerusform>Records are deleted by themselves after %n day, the term is set in Settings.</numerusform>
@@ -37,7 +37,7 @@
 <context>
     <name>MainPage</name>
     <message numerus="yes">
-        <location filename="../src/ui/qml/MainPage.qml" line="240"/>
+        <location filename="../src/ui/qml/MainPage.qml" line="245"/>
         <source>%n more waiting.</source>
         <translation>
             <numerusform>%n more waiting.</numerusform>

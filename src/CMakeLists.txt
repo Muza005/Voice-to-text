@@ -120,6 +120,7 @@ qt_add_qml_module(voicetotext
         ui/qml/WaveText.qml
         ui/qml/JellySlider.qml
         ui/qml/FileDrop.qml
+        ui/qml/Toasts.qml
 )
 
 qt_add_translations(voicetotext
