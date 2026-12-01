@@ -19,6 +19,8 @@ class AppController : public QObject
     Q_PROPERTY(int animationLevel READ animationLevel NOTIFY animationLevelChanged)
     Q_PROPERTY(int recommendedAnimationLevel READ recommendedAnimationLevel NOTIFY animationLevelChanged)
     Q_PROPERTY(bool trayAvailable READ trayAvailable CONSTANT)
+    // "Your text", shared by the main window and the edge panel: typed or dictated in one, seen in both.
+    Q_PROPERTY(QString draft READ draft WRITE setDraft NOTIFY draftChanged)
 
 public:
     AppController(AppSettings *settings, QQmlApplicationEngine *engine, QObject *parent = nullptr);
@@ -34,6 +36,8 @@ public:
     Q_INVOKABLE void hideToTray();
     Q_INVOKABLE void quit();
     Q_INVOKABLE void copy(const QString &text);
+    QString draft() const { return m_draft; }
+    void setDraft(const QString &t) { if (t != m_draft) { m_draft = t; emit draftChanged(); } }
     Q_INVOKABLE QVariantList microphones() const;
     // The recording indicator keeps animations running while the main window is hidden.
     Q_INVOKABLE void setOverlayVisible(bool v);
@@ -43,6 +47,7 @@ public:
     Q_INVOKABLE void setPanelVisible(bool v);
 
 signals:
+    void draftChanged();
     void animationLevelChanged();
 
 private:
@@ -60,4 +65,5 @@ private:
     bool m_trayHintShown = false;
     bool m_overlayVisible = false;
     bool m_panelVisible = false;
+    QString m_draft;
 };

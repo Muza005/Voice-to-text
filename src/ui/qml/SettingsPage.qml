@@ -5,7 +5,7 @@ import QtQuick.Layouts
 import VoiceToText.Core
 
 // Settings, laid out as the canvas Settings board: side panel with sections, a 24 px title and
-// cards (22 px padding, 16 px radius) on the right, at most 860 px wide.
+// cards (22 px padding, 16 px radius) on the right, as wide as the window allows.
 Item {
     id: page
     signal back()
@@ -56,7 +56,8 @@ Item {
                 id: content
                 x: 40
                 y: 22
-                width: Math.min(scroller.width - 80, 860)
+                // The cards take the whole width next to the side panel (no empty strip on the right).
+                width: Math.min(scroller.width - 80, 1400)
                 spacing: 18
 
                 Text {
@@ -176,7 +177,7 @@ Item {
                                     radius: 14
                                     color: lv.on ? Qt.alpha(Theme.accent, Theme.dark ? 0.16 : 0.08) : Theme.surface2
                                     border.color: lv.on ? Theme.accent : lv.hovered ? Theme.border2 : Theme.border
-                                    Behavior on color { ColorAnimation { duration: 200 } }
+                                    Behavior on color { enabled: !Theme.changing; ColorAnimation { duration: 200 } }
                                 }
                                 contentItem: ColumnLayout {
                                     id: lvCol
@@ -741,8 +742,8 @@ Item {
                     radius: 18
                     color: chip.on ? Theme.tint : chip.hovered ? Qt.alpha(Theme.tint, 0.4) : "transparent"
                     border.color: chip.on ? Theme.accentText : Theme.border
-                    Behavior on color { ColorAnimation { duration: 200 } }
-                    Behavior on border.color { ColorAnimation { duration: 200 } }
+                    Behavior on color { enabled: !Theme.changing; ColorAnimation { duration: 200 } }
+                    Behavior on border.color { enabled: !Theme.changing; ColorAnimation { duration: 200 } }
                 }
                 contentItem: Text {
                     id: chipText

@@ -77,7 +77,7 @@ Rectangle {
                 Accessible.role: Accessible.RadioButton
                 Accessible.name: modelData.label
                 Accessible.checked: root.index === index
-                onClicked: { root.value = modelData.value; root.picked(modelData.value) }
+                onClicked: root.picked(modelData.value)   // the owner stores it; value stays bound
                 onWidthChanged: Qt.callLater(root.place, true)
                 contentItem: Text {
                     id: label
@@ -87,7 +87,7 @@ Rectangle {
                     color: root.index === tab.index ? (root.outline ? Theme.accentText : "white") : (tab.hovered ? Theme.text : Theme.muted)
                     horizontalAlignment: Text.AlignHCenter
                     verticalAlignment: Text.AlignVCenter
-                    Behavior on color { ColorAnimation { duration: 180 } }
+                    Behavior on color { enabled: !Theme.changing; ColorAnimation { duration: 180 } }
                 }
                 hoverEnabled: true
                 background: null

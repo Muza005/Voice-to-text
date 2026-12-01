@@ -98,8 +98,8 @@ Popup {
                                 radius: 14
                                 color: vb.on ? Qt.alpha(Theme.accent, 0.1) : vb.hovered ? Theme.surface3 : Theme.surface2
                                 border.color: vb.on ? Theme.accentText : Theme.border
-                                Behavior on color { ColorAnimation { duration: 220 } }
-                                Behavior on border.color { ColorAnimation { duration: 220 } }
+                                Behavior on color { enabled: !Theme.changing; ColorAnimation { duration: 220 } }
+                                Behavior on border.color { enabled: !Theme.changing; ColorAnimation { duration: 220 } }
                             }
                             contentItem: Item {
                                 // radio ring 18 px, dot 8 px
@@ -240,7 +240,7 @@ Popup {
                     width: 32; height: 32; radius: 16
                     color: dot.done ? Theme.accent : dot.cur ? (Theme.dark ? "#ffffff" : Theme.text) : Theme.border
                     scale: dot.cur ? 1.06 : 1
-                    Behavior on color { ColorAnimation { duration: 250 } }
+                    Behavior on color { enabled: !Theme.changing; ColorAnimation { duration: 250 } }
                     Behavior on scale { NumberAnimation { duration: 300; easing.type: Easing.OutBack } }
                     Text {
                         anchors.centerIn: parent

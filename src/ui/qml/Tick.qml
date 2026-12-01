@@ -17,7 +17,7 @@ CheckBox {
         border.color: Theme.dark ? "#5a606b" : "#b8b4ab"
         scale: cb.pressed ? 0.85 : cb.checked ? 1.08 : 1
         Behavior on scale { NumberAnimation { duration: 250; easing.type: Easing.OutBack; easing.overshoot: 3 } }
-        Behavior on color { ColorAnimation { duration: 200 } }
+        Behavior on color { enabled: !Theme.changing; ColorAnimation { duration: 200 } }
         Icon { anchors.centerIn: parent; name: "check"; size: 13; color: "white"; visible: cb.checked }
     }
     contentItem: Item {}

@@ -55,7 +55,8 @@ bool MicCapture::start()
     m_leftover.clear();
 
     m_source = std::make_unique<QAudioSource>(device, m_format);
-    m_source->setBufferSize(m_format.bytesForDuration(200'000));
+    // Small pieces: the wave follows the voice (200 ms pieces made it lag behind the speech).
+    m_source->setBufferSize(m_format.bytesForDuration(40'000));
     m_io = m_source->start();
     if (!m_io || m_source->error() != QAudio::NoError) {
         m_source.reset();

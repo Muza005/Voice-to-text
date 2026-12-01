@@ -177,7 +177,7 @@ void EdgeController::placeWindow(QWindow *w, bool keyboard)
             ls.setLayer(o, LayerTop);
             ls.setAnchors(o, anchors);
             ls.setKeyboard(o, keyboard ? KeyboardOnDemand : KeyboardNone);
-            ls.setExclusiveZone(o, -1);
+            ls.setExclusiveZone(o, 0); // 0: stays clear of the taskbar and other panels
             ls.setScope(o, keyboard ? QStringLiteral("voicetotext-panel") : QStringLiteral("voicetotext-preview"));
             ls.setMargins(o, QMargins());
         }

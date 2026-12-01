@@ -97,219 +97,230 @@
 <context>
     <name>EdgePanel</name>
     <message>
-        <location filename="../src/ui/qml/EdgePanel.qml" line="94"/>
+        <location filename="../src/ui/qml/EdgePanel.qml" line="99"/>
         <source>Drag the blocks</source>
         <translation>Перетащите блоки</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/EdgePanel.qml" line="101"/>
+        <location filename="../src/ui/qml/EdgePanel.qml" line="106"/>
         <source>Done</source>
         <translation>Готово</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/EdgePanel.qml" line="103"/>
+        <location filename="../src/ui/qml/EdgePanel.qml" line="108"/>
         <source>History</source>
         <translation>История</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/EdgePanel.qml" line="107"/>
+        <location filename="../src/ui/qml/EdgePanel.qml" line="112"/>
         <source>Panel settings</source>
         <translation>Настройки панели</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/EdgePanel.qml" line="128"/>
+        <location filename="../src/ui/qml/EdgePanel.qml" line="133"/>
         <source>Widgets</source>
         <translation>Виджеты</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/EdgePanel.qml" line="129"/>
+        <location filename="../src/ui/qml/EdgePanel.qml" line="134"/>
         <source>Light theme</source>
         <translation>Светлая тема</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/EdgePanel.qml" line="129"/>
+        <location filename="../src/ui/qml/EdgePanel.qml" line="134"/>
         <source>Dark theme</source>
         <translation>Тёмная тема</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/EdgePanel.qml" line="130"/>
+        <location filename="../src/ui/qml/EdgePanel.qml" line="135"/>
         <source>Do not hide the panel</source>
         <translation>Не прятать панель</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/EdgePanel.qml" line="131"/>
+        <location filename="../src/ui/qml/EdgePanel.qml" line="136"/>
         <source>All settings</source>
         <translation>Все настройки</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/EdgePanel.qml" line="162"/>
+        <location filename="../src/ui/qml/EdgePanel.qml" line="167"/>
         <source>Colour</source>
         <translation>Цвет</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/EdgePanel.qml" line="181"/>
+        <location filename="../src/ui/qml/EdgePanel.qml" line="186"/>
         <source>Open the window</source>
         <translation>Открыть окно</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/EdgePanel.qml" line="327"/>
+        <location filename="../src/ui/qml/EdgePanel.qml" line="332"/>
         <source>Paraphrase</source>
         <comment>short</comment>
+        <translation>Перефраз</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/qml/EdgePanel.qml" line="332"/>
+        <location filename="../src/ui/qml/EdgePanel.qml" line="628"/>
+        <location filename="../src/ui/qml/EdgePanel.qml" line="796"/>
+        <source>Paraphrase</source>
         <translation>Перефразировать</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/EdgePanel.qml" line="327"/>
-        <location filename="../src/ui/qml/EdgePanel.qml" line="594"/>
-        <location filename="../src/ui/qml/EdgePanel.qml" line="762"/>
-        <source>Paraphrase</source>
-        <translation>Перефразировать</translation>
-    </message>
-    <message>
-        <location filename="../src/ui/qml/EdgePanel.qml" line="328"/>
+        <location filename="../src/ui/qml/EdgePanel.qml" line="333"/>
         <source>Translate</source>
         <comment>short</comment>
-        <translation>Перевести</translation>
+        <translation>Перевод</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/EdgePanel.qml" line="328"/>
-        <location filename="../src/ui/qml/EdgePanel.qml" line="594"/>
-        <location filename="../src/ui/qml/EdgePanel.qml" line="762"/>
+        <location filename="../src/ui/qml/EdgePanel.qml" line="333"/>
+        <location filename="../src/ui/qml/EdgePanel.qml" line="628"/>
+        <location filename="../src/ui/qml/EdgePanel.qml" line="796"/>
         <source>Translate</source>
         <translation>Перевести</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/EdgePanel.qml" line="329"/>
-        <location filename="../src/ui/qml/EdgePanel.qml" line="594"/>
+        <location filename="../src/ui/qml/EdgePanel.qml" line="334"/>
+        <location filename="../src/ui/qml/EdgePanel.qml" line="334"/>
+        <location filename="../src/ui/qml/EdgePanel.qml" line="628"/>
         <source>Fix</source>
         <translation>Исправить</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/EdgePanel.qml" line="415"/>
+        <location filename="../src/ui/qml/EdgePanel.qml" line="428"/>
         <source>YOUR TEXT</source>
         <translation>ВАШ ТЕКСТ</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/EdgePanel.qml" line="418"/>
+        <location filename="../src/ui/qml/EdgePanel.qml" line="431"/>
         <source>Auto</source>
         <translation>Авто</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/EdgePanel.qml" line="497"/>
+        <location filename="../src/ui/qml/EdgePanel.qml" line="510"/>
+        <source>Copy the text</source>
+        <translation>Скопировать текст</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/qml/EdgePanel.qml" line="519"/>
+        <source>Clear the text</source>
+        <translation>Очистить текст</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/qml/EdgePanel.qml" line="531"/>
         <source>Speak or paste text</source>
         <translation>Говорите или вставьте текст</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/EdgePanel.qml" line="529"/>
+        <location filename="../src/ui/qml/EdgePanel.qml" line="563"/>
         <source>Stop and recognize</source>
         <translation>Остановить и распознать</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/EdgePanel.qml" line="529"/>
+        <location filename="../src/ui/qml/EdgePanel.qml" line="563"/>
         <source>Start recording</source>
         <translation>Начать запись</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/EdgePanel.qml" line="557"/>
+        <location filename="../src/ui/qml/EdgePanel.qml" line="591"/>
         <source>Recognize an audio file</source>
         <translation>Распознать аудиофайл</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/EdgePanel.qml" line="593"/>
+        <location filename="../src/ui/qml/EdgePanel.qml" line="627"/>
         <source>Translating…</source>
         <translation>Перевожу…</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/EdgePanel.qml" line="593"/>
+        <location filename="../src/ui/qml/EdgePanel.qml" line="627"/>
         <source>Fixing…</source>
         <translation>Исправляю…</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/EdgePanel.qml" line="593"/>
+        <location filename="../src/ui/qml/EdgePanel.qml" line="627"/>
         <source>Paraphrasing…</source>
         <translation>Перефразирую…</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/EdgePanel.qml" line="608"/>
+        <location filename="../src/ui/qml/EdgePanel.qml" line="642"/>
         <source>Choose an audio file</source>
         <translation>Выберите аудиофайл</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/EdgePanel.qml" line="609"/>
+        <location filename="../src/ui/qml/EdgePanel.qml" line="643"/>
         <source>Audio (*.mp3 *.wav *.m4a *.ogg *.opus *.flac *.webm *.aac)</source>
         <translation>Аудио (*.mp3 *.wav *.m4a *.ogg *.opus *.flac *.webm *.aac)</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/EdgePanel.qml" line="609"/>
+        <location filename="../src/ui/qml/EdgePanel.qml" line="643"/>
         <source>All files (*)</source>
         <translation>Все файлы (*)</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/EdgePanel.qml" line="667"/>
+        <location filename="../src/ui/qml/EdgePanel.qml" line="701"/>
         <source>TRANSLATION</source>
         <translation>ПЕРЕВОД</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/EdgePanel.qml" line="667"/>
+        <location filename="../src/ui/qml/EdgePanel.qml" line="701"/>
         <source>FIXED</source>
         <translation>ИСПРАВЛЕНО</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/EdgePanel.qml" line="667"/>
+        <location filename="../src/ui/qml/EdgePanel.qml" line="701"/>
         <source>RESULT</source>
         <translation>РЕЗУЛЬТАТ</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/EdgePanel.qml" line="670"/>
+        <location filename="../src/ui/qml/EdgePanel.qml" line="704"/>
         <source>Copy</source>
         <translation>Копировать</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/EdgePanel.qml" line="673"/>
+        <location filename="../src/ui/qml/EdgePanel.qml" line="707"/>
         <source>Save to history</source>
         <translation>Сохранить в историю</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/EdgePanel.qml" line="677"/>
+        <location filename="../src/ui/qml/EdgePanel.qml" line="711"/>
         <source>Reset</source>
         <translation>Сбросить</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/EdgePanel.qml" line="767"/>
+        <location filename="../src/ui/qml/EdgePanel.qml" line="801"/>
         <source>Close the mode settings</source>
         <translation>Закрыть настройки режима</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/EdgePanel.qml" line="793"/>
+        <location filename="../src/ui/qml/EdgePanel.qml" line="827"/>
         <source>Length</source>
         <translation>Длина</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/EdgePanel.qml" line="794"/>
+        <location filename="../src/ui/qml/EdgePanel.qml" line="828"/>
         <source>auto</source>
         <translation>авто</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/EdgePanel.qml" line="823"/>
+        <location filename="../src/ui/qml/EdgePanel.qml" line="857"/>
         <source>Auto: the length is chosen by meaning</source>
         <translation>Авто: длину подберёт сам</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/EdgePanel.qml" line="835"/>
+        <location filename="../src/ui/qml/EdgePanel.qml" line="869"/>
         <source>Slightly</source>
         <translation>Слегка</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/EdgePanel.qml" line="835"/>
+        <location filename="../src/ui/qml/EdgePanel.qml" line="869"/>
         <source>Noticeably</source>
         <translation>Заметно</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/EdgePanel.qml" line="835"/>
+        <location filename="../src/ui/qml/EdgePanel.qml" line="869"/>
         <source>Retell</source>
         <translation>Пересказ</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/EdgePanel.qml" line="868"/>
+        <location filename="../src/ui/qml/EdgePanel.qml" line="902"/>
         <source>Alphabet</source>
         <translation>Алфавит</translation>
     </message>
@@ -922,7 +933,7 @@
 <context>
     <name>Indicator</name>
     <message numerus="yes">
-        <location filename="../src/ui/qml/Indicator.qml" line="63"/>
+        <location filename="../src/ui/qml/Indicator.qml" line="64"/>
         <source>%n character(s)</source>
         <translation>
             <numerusform>%n символ</numerusform>
@@ -931,67 +942,67 @@
         </translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/Indicator.qml" line="81"/>
+        <location filename="../src/ui/qml/Indicator.qml" line="82"/>
         <source>Nothing recognized</source>
         <translation>Ничего не распознано</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/Indicator.qml" line="81"/>
+        <location filename="../src/ui/qml/Indicator.qml" line="82"/>
         <source>Copied</source>
         <translation>Скопировано</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/Indicator.qml" line="81"/>
+        <location filename="../src/ui/qml/Indicator.qml" line="82"/>
         <source>Done</source>
         <translation>Готово</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/Indicator.qml" line="82"/>
+        <location filename="../src/ui/qml/Indicator.qml" line="83"/>
         <source>Try again a little louder</source>
         <translation>Попробуйте чуть громче</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/Indicator.qml" line="82"/>
+        <location filename="../src/ui/qml/Indicator.qml" line="83"/>
         <source>text in the field</source>
         <translation>текст в поле</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/Indicator.qml" line="88"/>
+        <location filename="../src/ui/qml/Indicator.qml" line="89"/>
         <source>No connection</source>
         <translation>Нет связи</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/Indicator.qml" line="89"/>
+        <location filename="../src/ui/qml/Indicator.qml" line="90"/>
         <source>No microphone</source>
         <translation>Нет микрофона</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/Indicator.qml" line="90"/>
+        <location filename="../src/ui/qml/Indicator.qml" line="91"/>
         <source>No OpenAI key</source>
         <translation>Нет ключа OpenAI</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/Indicator.qml" line="90"/>
+        <location filename="../src/ui/qml/Indicator.qml" line="91"/>
         <source>OpenAI error</source>
         <translation>Ошибка OpenAI</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/Indicator.qml" line="92"/>
+        <location filename="../src/ui/qml/Indicator.qml" line="93"/>
         <source>Open the window for details</source>
         <translation>Подробности в окне программы</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/Indicator.qml" line="92"/>
+        <location filename="../src/ui/qml/Indicator.qml" line="93"/>
         <source>The recording is kept</source>
         <translation>Запись сохранена</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/Indicator.qml" line="214"/>
+        <location filename="../src/ui/qml/Indicator.qml" line="215"/>
         <source>Recognizing</source>
         <translation>Распознаю</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/Indicator.qml" line="216"/>
+        <location filename="../src/ui/qml/Indicator.qml" line="217"/>
         <source>part %1 of %2</source>
         <translation>часть %1 из %2</translation>
     </message>
@@ -1111,47 +1122,47 @@
         <translation>Все файлы (*)</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/MainPage.qml" line="279"/>
+        <location filename="../src/ui/qml/MainPage.qml" line="282"/>
         <source>YOUR TEXT</source>
         <translation>ВАШ ТЕКСТ</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/MainPage.qml" line="333"/>
+        <location filename="../src/ui/qml/MainPage.qml" line="337"/>
         <source>Smaller (Ctrl −)</source>
         <translation>Мельче (Ctrl −)</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/MainPage.qml" line="341"/>
+        <location filename="../src/ui/qml/MainPage.qml" line="345"/>
         <source>Larger (Ctrl +)</source>
         <translation>Крупнее (Ctrl +)</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/MainPage.qml" line="619"/>
+        <location filename="../src/ui/qml/MainPage.qml" line="632"/>
         <source>Translating…</source>
         <translation>Перевожу…</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/MainPage.qml" line="619"/>
+        <location filename="../src/ui/qml/MainPage.qml" line="632"/>
         <source>Fixing…</source>
         <translation>Исправляю…</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/MainPage.qml" line="619"/>
+        <location filename="../src/ui/qml/MainPage.qml" line="632"/>
         <source>Paraphrasing…</source>
         <translation>Перефразирую…</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/MainPage.qml" line="621"/>
+        <location filename="../src/ui/qml/MainPage.qml" line="634"/>
         <source>Paraphrase</source>
         <translation>Перефразировать</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/MainPage.qml" line="621"/>
+        <location filename="../src/ui/qml/MainPage.qml" line="634"/>
         <source>Translate</source>
         <translation>Перевести</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/MainPage.qml" line="621"/>
+        <location filename="../src/ui/qml/MainPage.qml" line="634"/>
         <source>Fix</source>
         <translation>Исправить</translation>
     </message>
@@ -1265,43 +1276,43 @@
         <translation>Позже</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/MainPage.qml" line="317"/>
+        <location filename="../src/ui/qml/MainPage.qml" line="321"/>
         <source>%1 of %2</source>
         <translation>%1 из %2</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/MainPage.qml" line="385"/>
+        <location filename="../src/ui/qml/MainPage.qml" line="396"/>
         <source>Speak or paste text</source>
         <translation>Говорите или вставьте текст</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/MainPage.qml" line="408"/>
+        <location filename="../src/ui/qml/MainPage.qml" line="419"/>
         <source>Stop recording</source>
         <translation>Остановить запись</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/MainPage.qml" line="408"/>
+        <location filename="../src/ui/qml/MainPage.qml" line="419"/>
         <source>Start recording</source>
         <translation>Начать запись</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/MainPage.qml" line="505"/>
+        <location filename="../src/ui/qml/MainPage.qml" line="516"/>
         <source>Reading the audio file…</source>
         <translation>Читаю аудиофайл…</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/MainPage.qml" line="505"/>
+        <location filename="../src/ui/qml/MainPage.qml" line="516"/>
         <source>Press to dictate</source>
         <translation>Нажмите, чтобы диктовать</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/MainPage.qml" line="524"/>
-        <location filename="../src/ui/qml/MainPage.qml" line="527"/>
+        <location filename="../src/ui/qml/MainPage.qml" line="537"/>
+        <location filename="../src/ui/qml/MainPage.qml" line="540"/>
         <source>Upload an audio file</source>
         <translation>Загрузить аудиофайл</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/MainPage.qml" line="657"/>
+        <location filename="../src/ui/qml/MainPage.qml" line="670"/>
         <source>Copied</source>
         <translation>Скопировано</translation>
     </message>
@@ -1353,47 +1364,47 @@
         <translation>Исправить</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/ModeBar.qml" line="51"/>
+        <location filename="../src/ui/qml/ModeBar.qml" line="52"/>
         <source>The source language is detected by itself, choose the target on the right</source>
         <translation>Язык исходного текста определяется сам, язык перевода выберите справа</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/ModeBar.qml" line="52"/>
+        <location filename="../src/ui/qml/ModeBar.qml" line="53"/>
         <source>Spelling and punctuation only, the words and the meaning stay</source>
         <translation>Только орфография и пунктуация, слова и смысл не меняются</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/ModeBar.qml" line="70"/>
+        <location filename="../src/ui/qml/ModeBar.qml" line="71"/>
         <source>Length</source>
         <translation>Длина</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/ModeBar.qml" line="84"/>
+        <location filename="../src/ui/qml/ModeBar.qml" line="85"/>
         <source>Length of the paraphrase, 100% is like the original</source>
         <translation>Длина пересказа, 100 % как в исходнике</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/ModeBar.qml" line="122"/>
+        <location filename="../src/ui/qml/ModeBar.qml" line="123"/>
         <source>auto</source>
         <translation>авто</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/ModeBar.qml" line="135"/>
+        <location filename="../src/ui/qml/ModeBar.qml" line="136"/>
         <source>Auto: the length is chosen by meaning</source>
         <translation>Авто: длину подберёт сам</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/ModeBar.qml" line="152"/>
+        <location filename="../src/ui/qml/ModeBar.qml" line="153"/>
         <source>Slightly</source>
         <translation>Слегка</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/ModeBar.qml" line="153"/>
+        <location filename="../src/ui/qml/ModeBar.qml" line="154"/>
         <source>Noticeably</source>
         <translation>Заметно</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/ModeBar.qml" line="154"/>
+        <location filename="../src/ui/qml/ModeBar.qml" line="155"/>
         <source>Retell</source>
         <translation>Пересказ</translation>
     </message>
@@ -1467,7 +1478,7 @@
     </message>
     <message>
         <location filename="../src/ui/qml/ResultPane.qml" line="41"/>
-        <location filename="../src/ui/qml/ResultPane.qml" line="161"/>
+        <location filename="../src/ui/qml/ResultPane.qml" line="164"/>
         <source>part %1 of %2</source>
         <translation>часть %1 из %2</translation>
     </message>
@@ -1522,57 +1533,57 @@
         <translation>ПЕРЕФРАЗ</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/ResultPane.qml" line="178"/>
+        <location filename="../src/ui/qml/ResultPane.qml" line="181"/>
         <source>The result will appear here.</source>
         <translation>Здесь появится результат.</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/ResultPane.qml" line="178"/>
+        <location filename="../src/ui/qml/ResultPane.qml" line="181"/>
         <source>Add your OpenAI key to start.</source>
         <translation>Чтобы начать, добавьте ключ OpenAI.</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/ResultPane.qml" line="183"/>
+        <location filename="../src/ui/qml/ResultPane.qml" line="186"/>
         <source>Open settings</source>
         <translation>Открыть настройки</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/ResultPane.qml" line="212"/>
+        <location filename="../src/ui/qml/ResultPane.qml" line="215"/>
         <source>Result, can be edited. Ctrl+Z undoes, Ctrl+Shift+Z redoes</source>
         <translation>Результат, можно править. Ctrl+Z отменяет правку, Ctrl+Shift+Z возвращает</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/ResultPane.qml" line="234"/>
+        <location filename="../src/ui/qml/ResultPane.qml" line="237"/>
         <source>Copied</source>
         <translation>Скопировано</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/ResultPane.qml" line="234"/>
+        <location filename="../src/ui/qml/ResultPane.qml" line="237"/>
         <source>Copy the result</source>
         <translation>Копировать результат</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/ResultPane.qml" line="235"/>
+        <location filename="../src/ui/qml/ResultPane.qml" line="238"/>
         <source>Copy (Ctrl+Shift+C)</source>
         <translation>Копировать (Ctrl+Shift+C)</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/ResultPane.qml" line="256"/>
+        <location filename="../src/ui/qml/ResultPane.qml" line="259"/>
         <source>Save to history</source>
         <translation>Сохранить в историю</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/ResultPane.qml" line="281"/>
+        <location filename="../src/ui/qml/ResultPane.qml" line="284"/>
         <source>Save</source>
         <translation>Сохранить</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/ResultPane.qml" line="307"/>
+        <location filename="../src/ui/qml/ResultPane.qml" line="310"/>
         <source>Reset</source>
         <translation>Сбросить</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/ResultPane.qml" line="323"/>
+        <location filename="../src/ui/qml/ResultPane.qml" line="326"/>
         <source>The text is already in %1, so %2 is chosen. You can pick any.</source>
         <translation>Текст уже на языке %1, поэтому выбран %2. Можно выбрать любой.</translation>
     </message>
@@ -1606,7 +1617,7 @@
     </message>
     <message>
         <location filename="../src/ui/qml/SettingsPage.qml" line="20"/>
-        <location filename="../src/ui/qml/SettingsPage.qml" line="431"/>
+        <location filename="../src/ui/qml/SettingsPage.qml" line="432"/>
         <source>OpenAI key</source>
         <translation>Ключ OpenAI</translation>
     </message>
@@ -1646,194 +1657,194 @@
         <translation>Максимально</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/SettingsPage.qml" line="74"/>
+        <location filename="../src/ui/qml/SettingsPage.qml" line="75"/>
         <source>Theme</source>
         <translation>Тема</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/SettingsPage.qml" line="77"/>
+        <location filename="../src/ui/qml/SettingsPage.qml" line="78"/>
         <source>Light</source>
         <translation>Светлая</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/SettingsPage.qml" line="77"/>
+        <location filename="../src/ui/qml/SettingsPage.qml" line="78"/>
         <source>Dark</source>
         <translation>Тёмная</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/SettingsPage.qml" line="77"/>
-        <location filename="../src/ui/qml/SettingsPage.qml" line="115"/>
+        <location filename="../src/ui/qml/SettingsPage.qml" line="78"/>
+        <location filename="../src/ui/qml/SettingsPage.qml" line="116"/>
         <source>System</source>
         <translation>Как в системе</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/SettingsPage.qml" line="83"/>
+        <location filename="../src/ui/qml/SettingsPage.qml" line="84"/>
         <source>Accent colour</source>
         <translation>Цвет акцента</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/SettingsPage.qml" line="87"/>
+        <location filename="../src/ui/qml/SettingsPage.qml" line="88"/>
         <source>Indigo</source>
         <translation>Индиго</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/SettingsPage.qml" line="87"/>
+        <location filename="../src/ui/qml/SettingsPage.qml" line="88"/>
         <source>Coral</source>
         <translation>Коралл</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/SettingsPage.qml" line="87"/>
+        <location filename="../src/ui/qml/SettingsPage.qml" line="88"/>
         <source>Teal</source>
         <translation>Морская волна</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/SettingsPage.qml" line="87"/>
+        <location filename="../src/ui/qml/SettingsPage.qml" line="88"/>
         <source>Plum</source>
         <translation>Слива</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/SettingsPage.qml" line="112"/>
+        <location filename="../src/ui/qml/SettingsPage.qml" line="113"/>
         <source>Interface language</source>
         <translation>Язык интерфейса</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/SettingsPage.qml" line="125"/>
+        <location filename="../src/ui/qml/SettingsPage.qml" line="126"/>
         <source>Start with the system</source>
         <translation>Запускать вместе с системой</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/SettingsPage.qml" line="129"/>
+        <location filename="../src/ui/qml/SettingsPage.qml" line="130"/>
         <source>This desktop has no tray, the window will be minimised instead.</source>
         <translation>В этой оболочке нет трея, окно будет сворачиваться.</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/SettingsPage.qml" line="132"/>
+        <location filename="../src/ui/qml/SettingsPage.qml" line="133"/>
         <source>Sound at start and end of recording</source>
         <translation>Звук в начале и в конце записи</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/SettingsPage.qml" line="134"/>
+        <location filename="../src/ui/qml/SettingsPage.qml" line="135"/>
         <source>Recording indicator</source>
         <translation>Индикатор записи</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/SettingsPage.qml" line="147"/>
+        <location filename="../src/ui/qml/SettingsPage.qml" line="148"/>
         <source>Animations</source>
         <translation>Анимации</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/SettingsPage.qml" line="256"/>
+        <location filename="../src/ui/qml/SettingsPage.qml" line="257"/>
         <source>Auto</source>
         <translation>Авто</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/SettingsPage.qml" line="254"/>
+        <location filename="../src/ui/qml/SettingsPage.qml" line="255"/>
         <source>Speech language</source>
         <translation>Язык речи</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/SettingsPage.qml" line="283"/>
+        <location filename="../src/ui/qml/SettingsPage.qml" line="284"/>
         <source>Microphone</source>
         <translation>Микрофон</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/SettingsPage.qml" line="323"/>
+        <location filename="../src/ui/qml/SettingsPage.qml" line="324"/>
         <source>Hold to record</source>
         <translation>Удерживать для записи</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/SettingsPage.qml" line="324"/>
+        <location filename="../src/ui/qml/SettingsPage.qml" line="325"/>
         <source>Press to start and stop</source>
         <translation>Нажать, чтобы начать и закончить</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/SettingsPage.qml" line="325"/>
+        <location filename="../src/ui/qml/SettingsPage.qml" line="326"/>
         <source>Show the window</source>
         <translation>Показать окно</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/SettingsPage.qml" line="330"/>
+        <location filename="../src/ui/qml/SettingsPage.qml" line="331"/>
         <source>Recording goes on while the key is held</source>
         <translation>Пока клавиша зажата, идёт запись</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/SettingsPage.qml" line="338"/>
+        <location filename="../src/ui/qml/SettingsPage.qml" line="339"/>
         <source>One press starts, the next one stops</source>
         <translation>Одно нажатие запускает, второе останавливает</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/SettingsPage.qml" line="346"/>
+        <location filename="../src/ui/qml/SettingsPage.qml" line="347"/>
         <source>Open the program from anywhere</source>
         <translation>Открыть программу из любого места</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/SettingsPage.qml" line="361"/>
+        <location filename="../src/ui/qml/SettingsPage.qml" line="362"/>
         <source>You can set a mouse button: click the key field and press a mouse side button.</source>
         <translation>Можно назначить кнопку мыши: нажмите на поле клавиши и щёлкните боковой кнопкой мыши.</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/SettingsPage.qml" line="362"/>
+        <location filename="../src/ui/qml/SettingsPage.qml" line="363"/>
         <source>The desktop may ask once to allow these keys. You can change them later in the system settings too.</source>
         <translation>Оболочка может один раз спросить разрешение на эти клавиши. Позже их можно поменять и в настройках системы.</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/SettingsPage.qml" line="363"/>
+        <location filename="../src/ui/qml/SettingsPage.qml" line="364"/>
         <source>The keys work in any window, even when this one is hidden.</source>
         <translation>Клавиши работают в любом окне, даже когда это окно скрыто.</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/SettingsPage.qml" line="378"/>
+        <location filename="../src/ui/qml/SettingsPage.qml" line="379"/>
         <source>Copy automatically</source>
         <translation>Автоматически копировать</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/SettingsPage.qml" line="379"/>
+        <location filename="../src/ui/qml/SettingsPage.qml" line="380"/>
         <source>Text typed by hand is never copied or saved by itself.</source>
         <translation>Текст, набранный вручную, сам не копируется и в историю сам не сохраняется.</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/SettingsPage.qml" line="380"/>
-        <location filename="../src/ui/qml/SettingsPage.qml" line="390"/>
+        <location filename="../src/ui/qml/SettingsPage.qml" line="381"/>
+        <location filename="../src/ui/qml/SettingsPage.qml" line="391"/>
         <source>After voice recognition</source>
         <translation>После распознавания голоса</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/SettingsPage.qml" line="381"/>
+        <location filename="../src/ui/qml/SettingsPage.qml" line="382"/>
         <source>The result of paraphrase, translation or fix</source>
         <translation>Результат перефраза, перевода или исправления</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/SettingsPage.qml" line="382"/>
+        <location filename="../src/ui/qml/SettingsPage.qml" line="383"/>
         <source>Show the notice «Copied»</source>
         <translation>Показывать уведомление «Скопировано»</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/SettingsPage.qml" line="388"/>
+        <location filename="../src/ui/qml/SettingsPage.qml" line="389"/>
         <source>Save to history</source>
         <translation>Сохранить в историю</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/SettingsPage.qml" line="389"/>
+        <location filename="../src/ui/qml/SettingsPage.qml" line="390"/>
         <source>You can pick several. Paraphrase, translation and edits are saved as versions of the original record.</source>
         <translation>Можно выбрать несколько. Перефраз, перевод и правки сохраняются как версии исходной записи.</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/SettingsPage.qml" line="391"/>
+        <location filename="../src/ui/qml/SettingsPage.qml" line="392"/>
         <source>After paraphrase, translation or fix</source>
         <translation>После перефраза, перевода или исправления</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/SettingsPage.qml" line="392"/>
+        <location filename="../src/ui/qml/SettingsPage.qml" line="393"/>
         <source>After pressing «Copy»</source>
         <translation>После нажатия «Копировать»</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/SettingsPage.qml" line="400"/>
+        <location filename="../src/ui/qml/SettingsPage.qml" line="401"/>
         <source>In the history now</source>
         <translation>Сейчас в истории</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/SettingsPage.qml" line="393"/>
+        <location filename="../src/ui/qml/SettingsPage.qml" line="394"/>
         <source>The «Save» button always works. Up to 10 000 records are kept, the oldest go to the archive.</source>
         <translation>Кнопка «Сохранить» работает всегда. Хранится до 10 000 записей, самые старые уходят в архив.</translation>
     </message>
@@ -1863,303 +1874,303 @@
         <translation>Настройки</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/SettingsPage.qml" line="125"/>
+        <location filename="../src/ui/qml/SettingsPage.qml" line="126"/>
         <source>Starts hidden in the tray</source>
         <translation>Стартует свёрнутым в трей</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/SettingsPage.qml" line="127"/>
+        <location filename="../src/ui/qml/SettingsPage.qml" line="128"/>
         <source>Do not close, hide to the tray</source>
         <translation>Не закрывать, а сворачивать в трей</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/SettingsPage.qml" line="128"/>
+        <location filename="../src/ui/qml/SettingsPage.qml" line="129"/>
         <source>Like Telegram: the cross hides the window, the program keeps working</source>
         <translation>Как в Telegram: крестик прячет окно, программа продолжает работать</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/SettingsPage.qml" line="132"/>
+        <location filename="../src/ui/qml/SettingsPage.qml" line="133"/>
         <source>A short quiet tone</source>
         <translation>Короткий тихий сигнал</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/SettingsPage.qml" line="135"/>
+        <location filename="../src/ui/qml/SettingsPage.qml" line="136"/>
         <source>A small pill in the top right corner, it can be dragged</source>
         <translation>Плашка в правом верхнем углу, её можно перетащить</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/SettingsPage.qml" line="136"/>
+        <location filename="../src/ui/qml/SettingsPage.qml" line="137"/>
         <source>This desktop cannot show it; the tray icon turns red instead</source>
         <translation>Эта оболочка не умеет её показывать, вместо неё краснеет значок в трее</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/SettingsPage.qml" line="150"/>
+        <location filename="../src/ui/qml/SettingsPage.qml" line="151"/>
         <source>How much movement the interface has. When the window is minimised or in the tray, animations stop and cost nothing.</source>
         <translation>Сколько движения в интерфейсе. Когда окно свёрнуто или спрятано в трей, анимации останавливаются и ничего не тратят.</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/SettingsPage.qml" line="214"/>
+        <location filename="../src/ui/qml/SettingsPage.qml" line="215"/>
         <source>Fits this PC</source>
         <translation>Подходит этому ПК</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/SettingsPage.qml" line="233"/>
+        <location filename="../src/ui/qml/SettingsPage.qml" line="234"/>
         <source>Chosen automatically: %1.</source>
         <translation>Подобрано автоматически: %1.</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/SettingsPage.qml" line="233"/>
+        <location filename="../src/ui/qml/SettingsPage.qml" line="234"/>
         <source>This computer suits: %1.</source>
         <translation>Для этого компьютера подходит: %1.</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/SettingsPage.qml" line="240"/>
+        <location filename="../src/ui/qml/SettingsPage.qml" line="241"/>
         <source>Choose automatically</source>
         <translation>Подобрать автоматически</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/SettingsPage.qml" line="271"/>
+        <location filename="../src/ui/qml/SettingsPage.qml" line="272"/>
         <source>Write Uzbek in</source>
         <translation>Записывать узбекский</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/SettingsPage.qml" line="278"/>
+        <location filename="../src/ui/qml/SettingsPage.qml" line="279"/>
         <source>Typed text is recognised by its keyboard layout</source>
         <translation>Набранный вручную текст определяется по раскладке</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/SettingsPage.qml" line="287"/>
+        <location filename="../src/ui/qml/SettingsPage.qml" line="288"/>
         <source>System default microphone</source>
         <translation>Системный по умолчанию</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/SettingsPage.qml" line="298"/>
+        <location filename="../src/ui/qml/SettingsPage.qml" line="299"/>
         <source>Recognise in parts every</source>
         <translation>Распознавать по частям каждые</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/SettingsPage.qml" line="299"/>
+        <location filename="../src/ui/qml/SettingsPage.qml" line="300"/>
         <source>While you speak, finished parts already turn into text. The cut is made at a pause in speech.</source>
         <translation>Пока вы говорите, готовые части уже превращаются в текст. Разрез делается на паузе в речи.</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/SettingsPage.qml" line="302"/>
+        <location filename="../src/ui/qml/SettingsPage.qml" line="303"/>
         <source>30 seconds</source>
         <translation>30 секунд</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/SettingsPage.qml" line="302"/>
+        <location filename="../src/ui/qml/SettingsPage.qml" line="303"/>
         <source>1 minute (recommended)</source>
         <translation>1 минуту (рекомендуется)</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/SettingsPage.qml" line="303"/>
+        <location filename="../src/ui/qml/SettingsPage.qml" line="304"/>
         <source>2 minutes</source>
         <translation>2 минуты</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/SettingsPage.qml" line="303"/>
+        <location filename="../src/ui/qml/SettingsPage.qml" line="304"/>
         <source>5 minutes</source>
         <translation>5 минут</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/SettingsPage.qml" line="310"/>
+        <location filename="../src/ui/qml/SettingsPage.qml" line="311"/>
         <source>Longest recording</source>
         <translation>Максимум одной записи</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/SettingsPage.qml" line="312"/>
+        <location filename="../src/ui/qml/SettingsPage.qml" line="313"/>
         <source>15 minutes. Files up to 1 hour are split into parts by themselves</source>
         <translation>15 минут. Файлы до 1 часа делятся на части автоматически</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/SettingsPage.qml" line="401"/>
+        <location filename="../src/ui/qml/SettingsPage.qml" line="402"/>
         <source>%1 of 10 000</source>
         <translation>%1 из 10 000</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/SettingsPage.qml" line="413"/>
+        <location filename="../src/ui/qml/SettingsPage.qml" line="414"/>
         <source>Delete from the archive after</source>
         <translation>Удалять из архива через</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/SettingsPage.qml" line="416"/>
+        <location filename="../src/ui/qml/SettingsPage.qml" line="417"/>
         <source>7 days</source>
         <translation>7 дней</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/SettingsPage.qml" line="416"/>
+        <location filename="../src/ui/qml/SettingsPage.qml" line="417"/>
         <source>14 days</source>
         <translation>14 дней</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/SettingsPage.qml" line="416"/>
+        <location filename="../src/ui/qml/SettingsPage.qml" line="417"/>
         <source>30 days</source>
         <translation>30 дней</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/SettingsPage.qml" line="417"/>
+        <location filename="../src/ui/qml/SettingsPage.qml" line="418"/>
         <source>90 days</source>
         <translation>90 дней</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/SettingsPage.qml" line="417"/>
+        <location filename="../src/ui/qml/SettingsPage.qml" line="418"/>
         <source>Never</source>
         <translation>Никогда</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/SettingsPage.qml" line="434"/>
+        <location filename="../src/ui/qml/SettingsPage.qml" line="435"/>
         <source>Paste the key you were sent, or your own from platform.openai.com. It is kept in the system&apos;s protected store.</source>
         <translation>Вставьте ключ, который вам прислали, или свой из platform.openai.com. Он хранится в защищённом хранилище системы.</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/SettingsPage.qml" line="454"/>
+        <location filename="../src/ui/qml/SettingsPage.qml" line="455"/>
         <source>The key works, it ends with %1</source>
         <translation>Ключ работает, заканчивается на %1</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/SettingsPage.qml" line="459"/>
+        <location filename="../src/ui/qml/SettingsPage.qml" line="460"/>
         <source>A key is saved, it ends with %1</source>
         <translation>Ключ сохранён, заканчивается на %1</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/SettingsPage.qml" line="464"/>
+        <location filename="../src/ui/qml/SettingsPage.qml" line="465"/>
         <source>Check again</source>
         <translation>Проверить ещё раз</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/SettingsPage.qml" line="470"/>
+        <location filename="../src/ui/qml/SettingsPage.qml" line="471"/>
         <source>Remove</source>
         <translation>Удалить</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/SettingsPage.qml" line="487"/>
+        <location filename="../src/ui/qml/SettingsPage.qml" line="488"/>
         <source>History backup</source>
         <translation>Резервная копия истории</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/SettingsPage.qml" line="489"/>
+        <location filename="../src/ui/qml/SettingsPage.qml" line="490"/>
         <source>Save a copy…</source>
         <translation>Сохранить копию…</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/SettingsPage.qml" line="522"/>
+        <location filename="../src/ui/qml/SettingsPage.qml" line="523"/>
         <source>Drop a .json file here or click</source>
         <translation>Перетащите файл .json сюда или нажмите</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/SettingsPage.qml" line="597"/>
+        <location filename="../src/ui/qml/SettingsPage.qml" line="598"/>
         <source>What is new</source>
         <translation>Что нового</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/SettingsPage.qml" line="608"/>
+        <location filename="../src/ui/qml/SettingsPage.qml" line="609"/>
         <source>Check for updates by itself</source>
         <translation>Проверять обновления сами</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/SettingsPage.qml" line="609"/>
+        <location filename="../src/ui/qml/SettingsPage.qml" line="610"/>
         <source>At start and every 3 hours while the program runs</source>
         <translation>При запуске и каждые 3 часа, пока программа работает</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/SettingsPage.qml" line="617"/>
+        <location filename="../src/ui/qml/SettingsPage.qml" line="618"/>
         <source>Return to an earlier version</source>
         <translation>Вернуться к прошлой версии</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/SettingsPage.qml" line="626"/>
+        <location filename="../src/ui/qml/SettingsPage.qml" line="627"/>
         <source>Choose</source>
         <translation>Выбрать</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/SettingsPage.qml" line="638"/>
+        <location filename="../src/ui/qml/SettingsPage.qml" line="639"/>
         <source>Last check today at %1.</source>
         <translation>Последняя проверка сегодня в %1.</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/SettingsPage.qml" line="639"/>
+        <location filename="../src/ui/qml/SettingsPage.qml" line="640"/>
         <source>Last check %1 at %2.</source>
         <translation>Последняя проверка %1 в %2.</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/SettingsPage.qml" line="488"/>
+        <location filename="../src/ui/qml/SettingsPage.qml" line="489"/>
         <source>One JSON file with records, versions, tags, favourites and the archive.</source>
         <translation>Один файл JSON: записи, версии, теги, избранное и архив.</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/SettingsPage.qml" line="521"/>
+        <location filename="../src/ui/qml/SettingsPage.qml" line="522"/>
         <source>Restore from a file</source>
         <translation>Восстановить из файла</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/SettingsPage.qml" line="540"/>
-        <location filename="../src/ui/qml/SettingsPage.qml" line="550"/>
+        <location filename="../src/ui/qml/SettingsPage.qml" line="541"/>
+        <location filename="../src/ui/qml/SettingsPage.qml" line="551"/>
         <source>Backup (*.json)</source>
         <translation>Резервная копия (*.json)</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/SettingsPage.qml" line="545"/>
+        <location filename="../src/ui/qml/SettingsPage.qml" line="546"/>
         <source>Saved.</source>
         <translation>Сохранено.</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/SettingsPage.qml" line="645"/>
+        <location filename="../src/ui/qml/SettingsPage.qml" line="646"/>
         <source>Restored. The previous history was saved as a file next to the program data.</source>
         <translation>Восстановлено. Прежняя история сохранена файлом в папке программы.</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/SettingsPage.qml" line="452"/>
+        <location filename="../src/ui/qml/SettingsPage.qml" line="453"/>
         <source>Password store error: %1</source>
         <translation>Ошибка хранилища паролей: %1</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/SettingsPage.qml" line="453"/>
+        <location filename="../src/ui/qml/SettingsPage.qml" line="454"/>
         <source>Checking the key…</source>
         <translation>Проверяю ключ…</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/SettingsPage.qml" line="455"/>
+        <location filename="../src/ui/qml/SettingsPage.qml" line="456"/>
         <source>OpenAI does not accept this key. Check that it was copied whole.</source>
         <translation>OpenAI не принимает этот ключ. Проверьте, что он скопирован целиком.</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/SettingsPage.qml" line="456"/>
+        <location filename="../src/ui/qml/SettingsPage.qml" line="457"/>
         <source>The key works, but the account has run out of money.</source>
         <translation>Ключ рабочий, но на счёте закончились деньги.</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/SettingsPage.qml" line="457"/>
+        <location filename="../src/ui/qml/SettingsPage.qml" line="458"/>
         <source>No connection to OpenAI. Check the internet and try again.</source>
         <translation>Нет связи с OpenAI. Проверьте интернет и попробуйте ещё раз.</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/SettingsPage.qml" line="458"/>
+        <location filename="../src/ui/qml/SettingsPage.qml" line="459"/>
         <source>OpenAI answered with an error. Try again later.</source>
         <translation>OpenAI ответил ошибкой. Попробуйте позже.</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/SettingsPage.qml" line="569"/>
+        <location filename="../src/ui/qml/SettingsPage.qml" line="570"/>
         <source>Checking GitHub…</source>
         <translation>Проверяю GitHub…</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/SettingsPage.qml" line="571"/>
+        <location filename="../src/ui/qml/SettingsPage.qml" line="572"/>
         <source>Not checked yet.</source>
         <translation>Ещё не проверялось.</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/SettingsPage.qml" line="572"/>
+        <location filename="../src/ui/qml/SettingsPage.qml" line="573"/>
         <source>Version %1 is available.</source>
         <translation>Доступна версия %1.</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/SettingsPage.qml" line="572"/>
+        <location filename="../src/ui/qml/SettingsPage.qml" line="573"/>
         <source>No new versions.</source>
         <translation>Новых версий нет.</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/SettingsPage.qml" line="597"/>
+        <location filename="../src/ui/qml/SettingsPage.qml" line="598"/>
         <source>Check now</source>
         <translation>Проверить сейчас</translation>
     </message>
@@ -2167,18 +2178,18 @@
 <context>
     <name>SideNav</name>
     <message>
-        <location filename="../src/ui/qml/SideNav.qml" line="44"/>
+        <location filename="../src/ui/qml/SideNav.qml" line="49"/>
         <source>Back to the editor</source>
         <translation>Назад к редактору</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/SideNav.qml" line="132"/>
-        <location filename="../src/ui/qml/SideNav.qml" line="142"/>
+        <location filename="../src/ui/qml/SideNav.qml" line="137"/>
+        <location filename="../src/ui/qml/SideNav.qml" line="147"/>
         <source>Collapse the panel</source>
         <translation>Свернуть панель</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/SideNav.qml" line="132"/>
+        <location filename="../src/ui/qml/SideNav.qml" line="137"/>
         <source>Expand the panel</source>
         <translation>Развернуть панель</translation>
     </message>
@@ -2458,12 +2469,12 @@
         <translation>Примерная сумма</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/UsageCard.qml" line="105"/>
+        <location filename="../src/ui/qml/UsageCard.qml" line="124"/>
         <source>By day</source>
         <translation>По дням</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/UsageCard.qml" line="153"/>
+        <location filename="../src/ui/qml/UsageCard.qml" line="172"/>
         <source>The program counts by itself from OpenAI answers and model prices, so the sum is approximate; the exact one is in your OpenAI account. There are no limits, this is only statistics.</source>
         <translation>Программа считает сама по ответам OpenAI и ценам моделей, поэтому сумма примерная, точная видна в кабинете OpenAI. Ограничений нет, это только статистика.</translation>
     </message>

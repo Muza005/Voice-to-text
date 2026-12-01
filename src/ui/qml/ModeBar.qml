@@ -44,7 +44,8 @@ Rectangle {
                 opacity: bar.para ? 0 : 1
                 visible: opacity > 0
                 transform: Translate { y: bar.para ? 6 : 0; Behavior on y { NumberAnimation { duration: 450; easing.type: Easing.OutExpo } } }
-                Behavior on opacity { NumberAnimation { duration: 300 } }
+                // The leaving row goes quickly, the coming one waits for it: they never show mixed.
+                Behavior on opacity { SequentialAnimation { PauseAnimation { duration: bar.para ? 0 : 110 } NumberAnimation { duration: bar.para ? 130 : 240; easing.type: Easing.OutQuad } } }
                 Icon { name: Settings.mode === "translate" ? "languages" : "check-check"; size: 18; color: Theme.accentText }
                 Text {
                     Layout.fillWidth: true
@@ -65,7 +66,7 @@ Rectangle {
                 visible: opacity > 0
                 enabled: bar.para
                 transform: Translate { y: bar.para ? 0 : -6; Behavior on y { NumberAnimation { duration: 450; easing.type: Easing.OutExpo } } }
-                Behavior on opacity { NumberAnimation { duration: 300 } }
+                Behavior on opacity { SequentialAnimation { PauseAnimation { duration: bar.para ? 110 : 0 } NumberAnimation { duration: bar.para ? 240 : 130; easing.type: Easing.OutQuad } } }
 
                 Text { text: qsTr("Length"); color: Theme.muted; font.pixelSize: 13; font.weight: Font.DemiBold }
                 // Length slider with a scale under it (canvas jelly slider: 25–175 in steps of 5,
@@ -138,7 +139,7 @@ Rectangle {
                         radius: 9
                         color: autoBtn.checked ? Theme.accent : Theme.bg
                         border.color: autoBtn.checked ? Theme.accent : Theme.border
-                        Behavior on color { ColorAnimation { duration: 180 } }
+                        Behavior on color { enabled: !Theme.changing; ColorAnimation { duration: 180 } }
                     }
                     contentItem: Item { Icon { anchors.centerIn: parent; name: "sparkles"; size: 17; color: autoBtn.checked ? "white" : Theme.muted } }
                 }

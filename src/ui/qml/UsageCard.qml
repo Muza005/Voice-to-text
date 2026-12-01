@@ -54,13 +54,32 @@ ColumnLayout {
             implicitHeight: 14
             Rectangle { anchors.fill: parent; radius: 7; color: Theme.dark ? Qt.rgba(1, 1, 1, 0.07) : Qt.rgba(0, 0, 0, 0.07); visible: uc.total <= 0 }
             Row {
+                id: bar
                 anchors.fill: parent
                 spacing: 3
+                readonly property var parts: uc.total > 0 ? (uc.info.parts || []).filter(p => p.cost > 0) : []
+                // Shares of the width: a tiny part still gets a 14 px dot, the others share what is
+                // left in proportion, so together they always fit the card.
+                readonly property var widths: {
+                    const n = parts.length
+                    if (!n) return []
+                    let avail = width - spacing * (n - 1), small = new Set(), changed = true
+                    while (changed) {
+                        changed = false
+                        const rest = parts.reduce((a, p, i) => small.has(i) ? a : a + p.cost, 0)
+                        const room = avail - small.size * 14
+                        parts.forEach((p, i) => { if (!small.has(i) && room * p.cost / rest < 14) { small.add(i); changed = true } })
+                    }
+                    const rest = parts.reduce((a, p, i) => small.has(i) ? a : a + p.cost, 0)
+                    const room = Math.max(0, avail - small.size * 14)
+                    return parts.map((p, i) => small.has(i) ? 14 : room * p.cost / rest)
+                }
                 Repeater {
-                    model: uc.total > 0 ? (uc.info.parts || []).filter(p => p.cost > 0) : []
+                    model: bar.parts
                     Rectangle {
                         required property var modelData
-                        width: Math.max(14, (parent.width - 3 * 3) * modelData.cost / uc.total)
+                        required property int index
+                        width: bar.widths[index] || 0
                         height: 14; radius: 7
                         color: uc.colors[modelData.kind]
                     }

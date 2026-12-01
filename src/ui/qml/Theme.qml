@@ -23,6 +23,13 @@ QtObject {
 
     readonly property int fade: Motion.level === 0 ? 0 : 450
 
+    // True while the theme or the accent is changing. Controls then skip their own colour
+    // animations: chained on top of the theme's they lagged behind it (cards stayed dark).
+    property bool changing: false
+    onDarkChanged: { changing = true; settle.restart() }
+    onAccentNameChanged: { changing = true; settle.restart() }
+    property Timer settle: Timer { interval: t.fade + 80; onTriggered: t.changing = false }
+
     property color bg:       dark ? "#0f1115" : "#f4f3ef"
     property color surface:  dark ? "#171a20" : "#ffffff"
     property color surface2: dark ? "#1c2027" : "#f7f6f2"

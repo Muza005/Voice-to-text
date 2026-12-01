@@ -51,7 +51,7 @@ Rectangle {
     radius: 18
     color: Theme.surface2
     border.color: out.activeFocus ? Theme.accentText : Theme.border
-    Behavior on border.color { ColorAnimation { duration: 200 } }
+    Behavior on border.color { enabled: !Theme.changing; ColorAnimation { duration: 200 } }
 
     ColumnLayout {
         anchors.fill: parent
@@ -81,8 +81,11 @@ Rectangle {
                 implicitHeight: 24
                 implicitWidth: tagText.implicitWidth + 20
                 // Full width; shrinks (with an ellipsis) only when the header has no room left.
-                Layout.preferredWidth: implicitWidth
-                Layout.minimumWidth: 40
+                // Going away it also gives its place back, so the language tabs never get pushed out.
+                property real w: on ? implicitWidth : 0
+                Behavior on w { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
+                Layout.preferredWidth: w
+                Layout.minimumWidth: Math.min(40, w)
                 color: Theme.tint
                 clip: true
                 Text { id: tagText; anchors.fill: parent; anchors.leftMargin: 10; anchors.rightMargin: 10; verticalAlignment: Text.AlignVCenter
@@ -96,7 +99,7 @@ Rectangle {
                 Behavior on opacity { NumberAnimation { duration: 350 } }
                 transform: Translate { y: Settings.mode === "translate" ? 0 : 8; Behavior on y { NumberAnimation { duration: 350; easing.type: Easing.OutCubic } } }
                 tabHeight: 26
-                readonly property bool compact: pane.width < (Settings.target === "uz" ? 560 : 420)
+                readonly property bool compact: pane.width < (Settings.target === "uz" ? 640 : 460)
                 model: compact ? [{ label: "EN", value: "en" }, { label: "RU", value: "ru" }, { label: "TR", value: "tr" }, { label: "UZ", value: "uz" }]
                                : [{ label: "English", value: "en" }, { label: "Русский", value: "ru" },
                                   { label: "Türkçe", value: "tr" }, { label: "Oʻzbekcha", value: "uz" }]
@@ -109,7 +112,7 @@ Rectangle {
                 Behavior on opacity { NumberAnimation { duration: 300 } }
                 tabHeight: 26
                 sidePad: 10
-                model: pane.width < 560 ? [{ label: "Lat", value: "latin" }, { label: "Кир", value: "cyrillic" }]
+                model: pane.width < 640 ? [{ label: "Lat", value: "latin" }, { label: "Кир", value: "cyrillic" }]
                                         : [{ label: "Lotin", value: "latin" }, { label: "Кирилл", value: "cyrillic" }]
                 value: Settings.targetScript
                 onPicked: (v) => Settings.targetScript = v
@@ -263,7 +266,7 @@ Rectangle {
                     clip: true
                     Rectangle {
                         id: sq
-                        x: 5 - 1; y: (parent.height - 32) / 2
+                        x: 6; y: (parent.height - 32) / 2   // 1 px border + 5 px padding, centred when open
                         width: saveBtn.open ? 124 : 32
                         height: 32
                         radius: 9
@@ -275,7 +278,7 @@ Rectangle {
                         Icon { anchors.centerIn: parent; name: "bookmark"; filled: true; size: 14; color: "white" }
                     }
                     Text {
-                        x: 36
+                        x: 38
                         width: 92
                         height: parent.height
                         text: qsTr("Save")

@@ -64,7 +64,7 @@ ColumnLayout {
                     background: Rectangle {
                         radius: zone.modelData.r
                         color: zone.on ? Theme.acc.soft : zone.hovered ? Theme.muted : Theme.border2
-                        Behavior on color { ColorAnimation { duration: 200 } }
+                        Behavior on color { enabled: !Theme.changing; ColorAnimation { duration: 200 } }
                     }
                 }
             }

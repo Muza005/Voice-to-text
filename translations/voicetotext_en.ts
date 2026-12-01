@@ -26,7 +26,7 @@
 <context>
     <name>Indicator</name>
     <message numerus="yes">
-        <location filename="../src/ui/qml/Indicator.qml" line="63"/>
+        <location filename="../src/ui/qml/Indicator.qml" line="64"/>
         <source>%n character(s)</source>
         <translation>
             <numerusform>%n character</numerusform>

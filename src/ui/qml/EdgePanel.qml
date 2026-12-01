@@ -17,7 +17,12 @@ Window {
 
     readonly property string side: Edge.slide
     readonly property bool tall: Edge.tall
+    // The same "your text" as the main window (kept in App.draft; assignments here must not
+    // break a binding, so it follows the draft through a Connections).
     property string text: ""
+    onTextChanged: if (text !== App.draft) App.draft = text
+    Component.onCompleted: text = App.draft
+    Connections { target: App; function onDraftChanged() { if (pw.text !== App.draft) pw.text = App.draft } }
     property string result: ""
     property var resultParams: ({})
     property bool editing: false
@@ -90,8 +95,9 @@ Window {
                     Icon { anchors.centerIn: parent; name: "mic"; size: 13; color: "white" }
                 }
                 Text { text: "Voice to text"; color: Theme.text; font.pixelSize: 14; font.weight: Font.DemiBold }
-                Item { Layout.fillWidth: true }
-                Text { visible: pw.editing; text: qsTr("Drag the blocks"); color: Theme.muted; font.pixelSize: 12; elide: Text.ElideRight }
+                Item { Layout.fillWidth: true; visible: !pw.editing }
+                // Shrinks with an ellipsis so "Done" always stays inside the panel.
+                Text { visible: pw.editing; Layout.fillWidth: true; horizontalAlignment: Text.AlignRight; text: qsTr("Drag the blocks"); color: Theme.muted; font.pixelSize: 12; elide: Text.ElideRight }
                 AbstractButton {
                     id: done
                     visible: pw.editing
@@ -324,9 +330,9 @@ Window {
         color: Theme.surface
         border.color: Theme.border
         readonly property var modes: [
-            { id: "paraphrase", label: pm.width < 420 && pw.tall ? qsTr("Paraphrase", "short") : qsTr("Paraphrase"), settings: true },
-            { id: "translate", label: pm.width < 420 && pw.tall ? qsTr("Translate", "short") : qsTr("Translate"), settings: true },
-            { id: "fix", label: qsTr("Fix"), settings: false }
+            { id: "paraphrase", full: qsTr("Paraphrase"), short: qsTr("Paraphrase", "short"), settings: true },
+            { id: "translate", full: qsTr("Translate"), short: qsTr("Translate", "short"), settings: true },
+            { id: "fix", full: qsTr("Fix"), short: qsTr("Fix"), settings: false }
         ]
         readonly property int index: modes.findIndex(m => m.id === Settings.mode)
         readonly property real tabW: (width - 6 - 4) / 3
@@ -352,11 +358,19 @@ Window {
                     }
                     Accessible.role: Accessible.RadioButton
                     Accessible.checked: on
-                    Accessible.name: modelData.label
+                    Accessible.name: modelData.full
                     contentItem: RowLayout {
                         spacing: 5
                         Item { Layout.fillWidth: true }
-                        Text { text: tab.modelData.label; color: tab.on ? "white" : tab.hovered ? Theme.text : Theme.muted; font.pixelSize: 12; font.weight: Font.DemiBold; elide: Text.ElideRight; Layout.maximumWidth: tab.width - 26 }
+                        // The full name when it fits next to the two lines, otherwise the short one.
+                        TextMetrics { id: fullM; text: tab.modelData.full; font.pixelSize: 12; font.weight: Font.DemiBold }
+                        Text {
+                            readonly property real room: tab.width - 12 - (tab.modelData.settings ? 17 : 0)
+                            text: fullM.advanceWidth <= room ? tab.modelData.full : tab.modelData.short
+                            color: tab.on ? "white" : tab.hovered ? Theme.text : Theme.muted
+                            font.pixelSize: 12; font.weight: Font.DemiBold
+                            elide: Text.ElideRight; Layout.maximumWidth: room
+                        }
                         // Two short lines: this tab has settings, press it again (SPEC 7).
                         Item {
                             visible: tab.modelData.settings
@@ -480,10 +494,31 @@ Window {
                         }
                     }
                     Text {
+                        visible: inp.width >= 380
                         text: pw.text.length.toLocaleString(Qt.locale(), "f", 0) + " / " + (100000).toLocaleString(Qt.locale(), "f", 0)
                         color: pw.text.length > 90000 ? parent.tone : Theme.muted
                         font.pixelSize: 11; font.features: { "tnum": 1 }
                     }
+                }
+                // Copy and clear "your text".
+                PanelIcon {
+                    id: inCopy
+                    property bool done: false
+                    implicitWidth: 24; implicitHeight: 24
+                    enabled: pw.text.length > 0
+                    opacity: enabled ? 1 : 0.4
+                    iconName: done ? "check" : "copy"
+                    tip: qsTr("Copy the text")
+                    onClicked: { App.copy(pw.text); done = true; inCopyT.restart() }
+                    Timer { id: inCopyT; interval: 1600; onTriggered: inCopy.done = false }
+                }
+                PanelIcon {
+                    implicitWidth: 24; implicitHeight: 24
+                    enabled: pw.text.length > 0 && !inp.recording
+                    opacity: enabled ? 1 : 0.4
+                    iconName: "x"
+                    tip: qsTr("Clear the text")
+                    onClicked: pw.text = ""
                 }
             }
             ScrollView {
@@ -528,7 +563,7 @@ Window {
                         enabled: !inp.finishing && (Dictation.state === Dictation.Idle || inp.recording)
                         Accessible.name: inp.recording ? qsTr("Stop and recognize") : qsTr("Start recording")
                         onClicked: inp.recording ? Dictation.stop() : Dictation.start("panel")
-                        background: Rectangle { radius: 15; color: inp.recording ? "#dc2626" : Theme.tint; Behavior on color { ColorAnimation { duration: 200 } } }
+                        background: Rectangle { radius: 15; color: inp.recording ? "#dc2626" : Theme.tint; Behavior on color { enabled: !Theme.changing; ColorAnimation { duration: 200 } } }
                         contentItem: Item {
                             Icon { anchors.centerIn: parent; visible: !inp.recording; name: "mic"; size: 15; color: Theme.accentText }
                             Row {

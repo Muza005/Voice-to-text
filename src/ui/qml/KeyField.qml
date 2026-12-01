@@ -15,7 +15,7 @@ Rectangle {
     radius: 30
     color: Theme.bg
     border.color: kf.error ? "#ff9f0a" : input.activeFocus ? Theme.accentText : Theme.border
-    Behavior on border.color { ColorAnimation { duration: 200 } }
+    Behavior on border.color { enabled: !Theme.changing; ColorAnimation { duration: 200 } }
     transform: Translate { id: shakeT; x: 0 }
 
     function submit() {
@@ -70,7 +70,7 @@ Rectangle {
         background: Rectangle {
             radius: 18
             color: kf.looksRight ? Theme.accent : (Theme.dark ? "#5a5f68" : "#c9c5bc")
-            Behavior on color { ColorAnimation { duration: 250 } }
+            Behavior on color { enabled: !Theme.changing; ColorAnimation { duration: 250 } }
         }
         contentItem: Item {
             Icon { anchors.centerIn: parent; name: "arrow-left"; rotation: 180; size: 16; color: kf.looksRight ? "white" : (Theme.dark ? "#1a1c20" : "#ffffff") }

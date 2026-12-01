@@ -257,7 +257,7 @@ Item {
                 radius: 18
                 color: Theme.surface
                 border.color: input.activeFocus || drop.containsDrag ? Theme.accentText : Theme.border
-                Behavior on border.color { ColorAnimation { duration: 200 } }
+                Behavior on border.color { enabled: !Theme.changing; ColorAnimation { duration: 200 } }
 
                 DropArea {
                     id: drop
@@ -276,6 +276,9 @@ Item {
                         Layout.leftMargin: 18
                         Layout.rightMargin: 14
                         spacing: 10
+                        id: inHead
+                        // Too narrow for everything (Uzbek adds the alphabet): the counter keeps only its ring.
+                        readonly property bool tight: width < (Settings.speechLanguage === "uz" ? 640 : 480)
                         Text { text: qsTr("YOUR TEXT"); color: Theme.muted; font.pixelSize: 12; font.weight: Font.DemiBold; font.letterSpacing: 0.7 }
                         // Language of the text and of dictation: one choice for both (canvas).
                         LangPill {}
@@ -314,6 +317,7 @@ Item {
                                 }
                             }
                             Text {
+                                visible: !inHead.tight
                                 text: qsTr("%1 of %2").arg(input.length.toLocaleString(Qt.locale(), "f", 0)).arg((100000).toLocaleString(Qt.locale(), "f", 0))
                                 color: input.length > 90000 ? parent.tone : Theme.muted
                                 font.pixelSize: 12
@@ -359,7 +363,14 @@ Item {
                                 wrapMode: TextArea.Wrap
                                 font.pixelSize: Settings.fontPx
                                 background: null
-                                onTextChanged: if (length === 0) { page.sourceKind = "text"; page.recordId = -1 }
+                                onTextChanged: {
+                                    if (length === 0) { page.sourceKind = "text"; page.recordId = -1 }
+                                    if (text !== App.draft) App.draft = text
+                                }
+                                Connections {
+                                    target: App
+                                    function onDraftChanged() { if (input.text !== App.draft) input.text = App.draft }
+                                }
                                 padding: 0
                                 rightPadding: 14
                                 topPadding: 8
@@ -415,14 +426,14 @@ Item {
                                     anchors.centerIn: parent
                                     width: parent.width + 12; height: width; radius: width / 2
                                     color: page.recording ? Qt.rgba(220 / 255, 38 / 255, 38 / 255, 0.22) : Theme.tint
-                                    Behavior on color { ColorAnimation { duration: 250 } }
+                                    Behavior on color { enabled: !Theme.changing; ColorAnimation { duration: 250 } }
                                 }
                                 Rectangle {
                                     anchors.fill: parent
                                     radius: width / 2
                                     color: page.recording ? "#dc2626" : Theme.accent
                                     opacity: recBtn.enabled ? 1 : 0.5
-                                    Behavior on color { ColorAnimation { duration: 250 } }
+                                    Behavior on color { enabled: !Theme.changing; ColorAnimation { duration: 250 } }
                                 }
                             }
                             contentItem: Item {
@@ -468,7 +479,7 @@ Item {
                                         Layout.preferredHeight: 32
                                         live: page.recording
                                         color: page.lvlColor
-                                        Behavior on color { ColorAnimation { duration: 400 } }
+                                        Behavior on color { enabled: !Theme.changing; ColorAnimation { duration: 400 } }
                                     }
                                     Text {
                                         textFormat: Text.StyledText
@@ -509,6 +520,8 @@ Item {
                                     Layout.fillWidth: true
                                     text: page.keyHint()
                                     color: Theme.muted; font.pixelSize: 12
+                                    wrapMode: Text.Wrap          // canvas: the hint wraps to a second line
+                                    maximumLineCount: 2
                                     elide: Text.ElideRight
                                 }
                                 Item { Layout.fillHeight: true }

@@ -18,6 +18,11 @@ Rectangle {
     signal back()
 
     implicitWidth: open ? openWidth : 70
+    // While the panel folds, the buttons slide away under a still cursor and Qt keeps them
+    // "hovered" (a stuck grey square). Hover is off for the fold and comes back after it.
+    property bool hoverOk: true
+    onOpenChanged: { hoverOk = false; hoverBack.restart() }
+    Timer { id: hoverBack; interval: 560; onTriggered: nav.hoverOk = true }
     Behavior on implicitWidth { NumberAnimation { duration: 500; easing.type: Easing.OutBack; easing.overshoot: 0.9 } }
     color: Theme.side
     clip: true
@@ -39,7 +44,7 @@ Rectangle {
                 id: backBtn
                 Layout.leftMargin: 6
                 implicitWidth: 34; implicitHeight: 34
-                hoverEnabled: true
+                hoverEnabled: nav.hoverOk
                 onClicked: nav.back()
                 Accessible.name: qsTr("Back to the editor")
                 ToolTip.visible: hovered; ToolTip.delay: 600; ToolTip.text: Accessible.name
@@ -84,7 +89,7 @@ Rectangle {
                         readonly property bool on: nav.current === modelData.id
                         width: col.width
                         height: 42
-                        hoverEnabled: true
+                        hoverEnabled: nav.hoverOk
                         onClicked: nav.picked(modelData.id)
                         Accessible.name: modelData.label
                         ToolTip.visible: hovered && !nav.open; ToolTip.text: modelData.label
@@ -127,7 +132,7 @@ Rectangle {
             id: collapse
             Layout.fillWidth: true
             implicitHeight: 42
-            hoverEnabled: true
+            hoverEnabled: nav.hoverOk
             onClicked: nav.open = !nav.open
             Accessible.name: nav.open ? qsTr("Collapse the panel") : qsTr("Expand the panel")
             background: Rectangle { radius: 11; color: collapse.hovered ? Qt.alpha(Theme.surface3, 0.6) : "transparent" }

@@ -119,7 +119,7 @@ ApplicationWindow {
         implicitWidth: hlRow.implicitWidth + 28
         hoverEnabled: true
         Accessible.name: label
-        background: Rectangle { radius: 10; color: hl.hovered ? Theme.tint : "transparent"; Behavior on color { ColorAnimation { duration: 200 } } }
+        background: Rectangle { radius: 10; color: hl.hovered ? Theme.tint : "transparent"; Behavior on color { enabled: !Theme.changing; ColorAnimation { duration: 200 } } }
         contentItem: Item {
             RowLayout {
                 id: hlRow

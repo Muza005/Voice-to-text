@@ -78,7 +78,7 @@ ColumnLayout {
                 radius: 10
                 color: Theme.surface3
                 border.color: row.conflict ? Theme.danger : row.capturing ? Theme.accentText : Theme.border2
-                Behavior on border.color { ColorAnimation { duration: 150 } }
+                Behavior on border.color { enabled: !Theme.changing; ColorAnimation { duration: 150 } }
             }
             contentItem: Text {
                 id: label
