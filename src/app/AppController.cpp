@@ -64,7 +64,15 @@ void AppController::applyAnimationLevel()
     }
     // A hidden window does no animation work: springs jump straight to their targets.
     const bool visible = m_window && m_window->isVisible() && m_window->visibility() != QWindow::Minimized;
-    MotionClock::instance()->setLevel(visible ? m_level : 0);
+    MotionClock::instance()->setLevel(visible || m_overlayVisible ? m_level : 0);
+}
+
+void AppController::setOverlayVisible(bool v)
+{
+    if (m_overlayVisible == v)
+        return;
+    m_overlayVisible = v;
+    applyAnimationLevel();
 }
 
 void AppController::attachWindow(QQuickWindow *window, bool startHidden)

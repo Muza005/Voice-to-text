@@ -43,8 +43,9 @@ int main(int argc, char *argv[])
     args.addOption(hidden);
     args.process(app);
 
+    // Development screenshots run beside a working copy and must not wake it.
     SingleInstance single;
-    if (!single.claim())
+    if (!qEnvironmentVariableIsSet("VT_SCREENSHOT") && !single.claim())
         return 0;
 
     const int fontId = QFontDatabase::addApplicationFont(QStringLiteral(":/fonts/Onest.ttf"));

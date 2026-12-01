@@ -35,6 +35,8 @@ public:
     Q_INVOKABLE void quit();
     Q_INVOKABLE void copy(const QString &text);
     Q_INVOKABLE QVariantList microphones() const;
+    // The recording indicator keeps animations running while the main window is hidden.
+    Q_INVOKABLE void setOverlayVisible(bool v);
 
 signals:
     void animationLevelChanged();
@@ -52,4 +54,5 @@ private:
     int m_recommended = 3;
     int m_level = 3;
     bool m_trayHintShown = false;
+    bool m_overlayVisible = false;
 };

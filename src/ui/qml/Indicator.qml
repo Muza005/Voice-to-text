@@ -15,6 +15,10 @@ Window {
     width: 300
     height: 76
     color: "transparent"
+    // Not owned by the main window: an owned window hides with its owner (window in the tray)
+    // and showing it brings the owner to the front on Windows.
+    transientParent: null
+    onVisibleChanged: App.setOverlayVisible(visible)
     flags: Qt.Tool | Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint | Qt.WindowDoesNotAcceptFocus
            | Qt.NoDropShadowWindowHint
     title: "Voice to text"
