@@ -10,6 +10,9 @@
 #include "infra/Database.h"
 #include "infra/KeyChecker.h"
 #include "infra/SecretStore.h"
+#include "infra/Store.h"
+#include "text/TextJob.h"
+#include "text/TextTools.h"
 #include "motion/MotionClock.h"
 #include "motion/Spring.h"
 #include "platform/Hotkeys.h"
@@ -86,6 +89,17 @@ int main(int argc, char *argv[])
     });
     AudioFileReader audioFiles;
 
+    // Text work and what it costs (SPEC 3, 4).
+    Store store(db.handle());
+    TextJob textJob([&secrets] { return secrets.key(); });
+    textJob.setUsageSink([&store](const QString &kind, const QString &model, double units, double usd) {
+        store.logUsage(kind, model, units, usd);
+    });
+    QObject::connect(&dictation, &Dictation::partRecognized, &store, [&store](qint64 ms) {
+        const double minutes = double(ms) / 60000.0;
+        store.logUsage(QStringLiteral("voice"), QStringLiteral("gpt-transcribe"), minutes, minutes * text::kTranscribePerMinute);
+    });
+
     // Global hotkeys (SPEC 5): hold to record, press to start and stop, show the window.
     Hotkeys *hotkeys = Hotkeys::create(&app);
     auto rebind = [&settings, hotkeys] {
@@ -126,6 +140,8 @@ int main(int argc, char *argv[])
     qmlRegisterSingletonInstance("VoiceToText.Core", 1, 0, "AudioFiles", &audioFiles);
     qmlRegisterSingletonInstance("VoiceToText.Core", 1, 0, "Hotkeys", hotkeys);
     qmlRegisterSingletonInstance("VoiceToText.Core", 1, 0, "Overlay", &overlay);
+    qmlRegisterSingletonInstance("VoiceToText.Core", 1, 0, "TextJob", &textJob);
+    qmlRegisterSingletonInstance("VoiceToText.Core", 1, 0, "Store", &store);
     QObject::connect(&audioFiles, &AudioFileReader::done, &dictation,
                      [&dictation](const QVector<float> &s, const QString &) { dictation.transcribeSamples(s, QStringLiteral("file")); });
     qmlRegisterSingletonInstance("VoiceToText.Core", 1, 0, "Motion", MotionClock::instance());
@@ -157,13 +173,30 @@ int main(int argc, char *argv[])
                 sp->setProperty("section", qEnvironmentVariable("VT_SECTION"));
         // VT_RECORD=seconds: record from the real microphone that long before the shot. Parts go to a
         // closed local port, never to OpenAI, and no stored key is used.
-        int shotMs = 1500;
+        int shotMs = qEnvironmentVariableIsSet("VT_SHOT_MS") ? int(qEnvironmentVariable("VT_SHOT_MS").toDouble() * 1000) : 1500;
         if (qEnvironmentVariableIsSet("VT_RECORD")) {
             shotMs = int(qEnvironmentVariable("VT_RECORD").toDouble() * 1000);
             dictation.setKeyProvider([] { return QStringLiteral("dev-no-key"); });
             dictation.transcriber()->setBaseUrl(QUrl(QStringLiteral("http://127.0.0.1:9")));
             dictation.setRetryDelays({});
             QTimer::singleShot(200, &dictation, [&dictation] { dictation.start(qEnvironmentVariable("VT_SOURCE", QStringLiteral("window"))); });
+        }
+        // VT_API_BASE=url VT_INPUT=text [VT_RUN=1]: put text in the left field and run the current
+        // mode against a local stand-in for OpenAI, never the real one, with no stored key.
+        if (qEnvironmentVariableIsSet("VT_API_BASE")) {
+            const QUrl base(qEnvironmentVariable("VT_API_BASE"));
+            textJob.setBaseUrl(base);
+            dictation.transcriber()->setBaseUrl(base);
+            static auto fakeKey = [] { return QStringLiteral("sk-dev-local"); };
+            textJob.setKeyProvider(fakeKey);
+            dictation.setKeyProvider(fakeKey);
+            QTimer::singleShot(300, window, [window] {
+                if (auto *in = window->findChild<QObject *>(QStringLiteral("dictationInput")))
+                    in->setProperty("text", qEnvironmentVariable("VT_INPUT"));
+                if (qEnvironmentVariableIsSet("VT_RUN"))
+                    if (auto *page = window->findChild<QObject *>(QStringLiteral("mainPage")))
+                        QMetaObject::invokeMethod(page, "run");
+            });
         }
         // VT_INDICATOR=done|err: show the indicator in that state for the shot.
         if (qEnvironmentVariableIsSet("VT_INDICATOR")) {

@@ -1,5 +1,6 @@
 #include "core/AppSettings.h"
 
+#include <QFile>
 #include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QTest>
@@ -38,6 +39,42 @@ private slots:
         QCOMPARE(s.theme(), QString("system"));
         QCOMPARE(s.animationLevel(), 3);
         QVERIFY(!s.closeToTray());
+    }
+    void readsFromDiskNotOnlyFromCache()
+    {
+        // QSettings caches per file inside one process; copy the file so the reader truly parses it.
+        QTemporaryDir dir;
+        const QString a = dir.filePath("a.ini"), b = dir.filePath("b.ini");
+        {
+            AppSettings s(a);
+            s.setAccent("plum");
+            s.setMode("translate");
+            s.sync();
+        }
+        QVERIFY(QFile::copy(a, b));
+        AppSettings s(b);
+        QCOMPARE(s.accent(), QString("plum"));
+        QCOMPARE(s.mode(), QString("translate"));
+    }
+    void migratesTheOldGeneralSection()
+    {
+        // What earlier builds wrote: QSettings turns a group named "general" into [%General].
+        QTemporaryDir dir;
+        const QString path = dir.filePath("old.ini");
+        QFile f(path);
+        QVERIFY(f.open(QIODevice::WriteOnly));
+        f.write("[%General]\naccent=coral\ntheme=light\nholdKey=F10\n");
+        f.close();
+        AppSettings s(path);
+        QCOMPARE(s.accent(), QString("coral"));
+        QCOMPARE(s.theme(), QString("light"));
+        QCOMPARE(s.holdKey(), QString("F10"));
+        s.sync();
+        QFile g(path);
+        QVERIFY(g.open(QIODevice::ReadOnly));
+        const QByteArray now = g.readAll();
+        QVERIFY(now.contains("[app]"));
+        QVERIFY(!now.contains("General"));
     }
 };
 

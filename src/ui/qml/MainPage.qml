@@ -9,7 +9,40 @@ import VoiceToText.Core
 Item {
     id: page
     signal openSettings(string section)
-    property string mode: "para"
+    property string sourceKind: "text"   // voice, text or file: what the left text came from
+
+    function run() {
+        if (TextJob.busy || page.recording || page.finishing) return
+        const t = input.text
+        if (!t.trim()) { input.forceActiveFocus(); return }
+        const detected = TextJob.detectLanguage(t)
+        const p = { mode: Settings.mode, length: Settings.paraLength, auto: Settings.paraAuto,
+                    strength: Settings.paraStrength, sourceLanguage: detected }
+        if (Settings.mode === "translate") {
+            p.target = resultPane.effectiveTarget(detected)
+            p.script = Settings.targetScript
+        }
+        resultPane.sourceText = t
+        resultPane.sourceLanguage = detected
+        resultPane.sourceKind = page.sourceKind
+        if (TextJob.run(t, p)) pendingParams = p
+    }
+    property var pendingParams: ({})
+    function resetAll() {
+        TextJob.cancel()
+        input.text = ""
+        resultPane.result = ""
+        resultPane.params = ({})
+        resultPane.switchNote = ""
+        page.sourceKind = "text"
+    }
+    Connections {
+        target: TextJob
+        function onFinished(result, params) { resultPane.params = page.pendingParams; resultPane.result = result }
+    }
+    Shortcut { sequences: ["Ctrl+Return", "Ctrl+Enter"]; onActivated: page.run() }
+    Shortcut { sequences: ["Ctrl+=", "Ctrl++"]; onActivated: Settings.fontPx = Settings.fontPx + 1 }
+    Shortcut { sequence: "Ctrl+-"; onActivated: Settings.fontPx = Settings.fontPx - 1 }
 
     readonly property bool recording: Dictation.state === Dictation.Recording
     readonly property bool finishing: Dictation.state === Dictation.Finishing || AudioFiles.busy
@@ -35,6 +68,7 @@ Item {
         const glue = cur.length === 0 ? "" : /[.!?…]\s*$/.test(cur) ? "\n" : /\s$/.test(cur) ? "" : " "
         input.text = cur + glue + text
         input.cursorPosition = input.length
+        if (cur.length === 0) page.sourceKind = source === "file" ? "file" : "voice"
         // Dictation from a hotkey is copied at once; the window stays where it is (SPEC 5).
         if (source === "hotkey") App.copy(text)
     }
@@ -62,14 +96,8 @@ Item {
         anchors.bottomMargin: 24
         spacing: 16
 
-        Seg {
-            model: [
-                { label: qsTr("Paraphrase"), value: "para" },
-                { label: qsTr("Translate"), value: "tr" },
-                { label: qsTr("Fix"), value: "fix" }
-            ]
-            value: page.mode
-            onPicked: (v) => page.mode = v
+        ModeBar {
+            Layout.fillWidth: true
         }
 
         // Problems and leftovers: one line above the panes, with the action that fixes them.
@@ -96,21 +124,41 @@ Item {
             onAction: page.openSettings(p === Dictation.MicError ? "voice" : "key")
             onClosed: Dictation.clearProblem()
         }
-        Repeater {
-            model: page.recording || page.finishing ? [] : Dictation.pendingSessions
-            Notice {
-                required property var modelData
-                Layout.fillWidth: true
-                visible: true
-                text: qsTr("There is an unrecognized recording from %1, %2 long. Recognize it?")
-                        .arg(Qt.formatDateTime(modelData.created, "d MMM HH:mm"))
-                        .arg(page.mmss(modelData.durationMs / 1000))
-                actionText: qsTr("Recognize")
-                secondText: qsTr("Delete")
-                closeTip: qsTr("Later")
-                onAction: Dictation.recognizePending(modelData.id)
-                onSecond: Dictation.deletePending(modelData.id)
-            }
+        Notice {
+            Layout.fillWidth: true
+            readonly property int p: TextJob.problem
+            autoHide: false
+            visible: p !== TextJob.NoProblem
+            danger: true
+            text: p === TextJob.NoKey ? qsTr("Add your OpenAI key to work with text.")
+                : p === TextJob.BadKey ? qsTr("OpenAI did not accept the key.")
+                : p === TextJob.NoFunds ? qsTr("The OpenAI account is out of money.")
+                : p === TextJob.Offline ? qsTr("No connection to OpenAI. Check the internet and try again.")
+                : p === TextJob.TooLong ? qsTr("The text is longer than 100 000 characters.")
+                : qsTr("OpenAI could not process the text. Try again.")
+            actionText: p === TextJob.NoKey || p === TextJob.BadKey ? qsTr("Open settings")
+                      : p === TextJob.Offline || p === TextJob.ServiceError ? qsTr("Try again") : ""
+            onAction: { if (p === TextJob.NoKey || p === TextJob.BadKey) page.openSettings("key"); else { TextJob.clearProblem(); page.run() } }
+            onClosed: TextJob.clearProblem()
+        }
+        // Unrecognized recordings: one line for the oldest, with how many more are waiting.
+        Notice {
+            Layout.fillWidth: true
+            readonly property var list: Dictation.pendingSessions
+            readonly property var first: list.length > 0 ? list[0] : null
+            autoHide: false
+            visible: first !== null && !page.recording && !page.finishing && !hiddenForNow
+            property bool hiddenForNow: false
+            text: !first ? "" : qsTr("There is an unrecognized recording from %1, %2 long. Recognize it?")
+                    .arg(Qt.formatDateTime(first.created, "d MMM HH:mm"))
+                    .arg(page.mmss(first.durationMs / 1000))
+                  + (list.length > 1 ? " " + qsTr("%n more waiting.", "", list.length - 1) : "")
+            actionText: qsTr("Recognize")
+            secondText: qsTr("Delete")
+            closeTip: qsTr("Later")
+            onAction: Dictation.recognizePending(first.id)
+            onSecond: Dictation.deletePending(first.id)
+            onClosed: hiddenForNow = true
         }
 
         RowLayout {
@@ -139,14 +187,47 @@ Item {
                     RowLayout {
                         Layout.fillWidth: true
                         Layout.fillHeight: false
-                        Layout.margins: 16
-                        Layout.bottomMargin: 4
-                        Text { text: qsTr("Your text"); color: Theme.text; font.pixelSize: 14; font.weight: Font.DemiBold }
+                        Layout.preferredHeight: 48
+                        Layout.leftMargin: 18
+                        Layout.rightMargin: 12
+                        spacing: 10
+                        Text { text: qsTr("YOUR TEXT"); color: Theme.muted; font.pixelSize: 12; font.weight: Font.DemiBold; font.letterSpacing: 0.7 }
+                        // Language of the text and of dictation: one choice for both (canvas).
+                        LangPill {}
+                        Seg {
+                            visible: Settings.speechLanguage === "uz"
+                            tabHeight: 24
+                            model: [{ label: "Lotin", value: "latin" }, { label: "Кирилл", value: "cyrillic" }]
+                            value: Settings.uzScript
+                            onPicked: (v) => Settings.uzScript = v
+                        }
                         Item { Layout.fillWidth: true }
                         Text {
                             text: input.length.toLocaleString(Qt.locale(), "f", 0) + " / " + (100000).toLocaleString(Qt.locale(), "f", 0)
-                            color: input.length > 100000 ? Theme.danger : Theme.muted
+                            color: input.length > 100000 ? Theme.danger : input.length > 90000 ? Theme.warning : Theme.muted
                             font.pixelSize: 12
+                            font.features: { "tnum": 1 }
+                        }
+                        // Font size for both panes: A↓ 100 % A↑
+                        Rectangle {
+                            implicitHeight: 30
+                            implicitWidth: zoomRow.implicitWidth + 4
+                            radius: 15
+                            color: Theme.bg
+                            border.color: Theme.border
+                            Row {
+                                id: zoomRow
+                                anchors.centerIn: parent
+                                IconButton { iconName: "a-arrow-down"; tip: qsTr("Smaller (Ctrl −)"); implicitWidth: 28; implicitHeight: 26; onClicked: Settings.fontPx = Settings.fontPx - 1 }
+                                Text {
+                                    width: 42; height: 26
+                                    horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
+                                    text: Math.round(Settings.fontPx / 17 * 100) + "%"
+                                    color: Settings.fontPx === 17 ? Theme.muted : Theme.accentText
+                                    font.pixelSize: 12; font.weight: Font.DemiBold
+                                }
+                                IconButton { iconName: "a-arrow-up"; tip: qsTr("Larger (Ctrl +)"); implicitWidth: 28; implicitHeight: 26; onClicked: Settings.fontPx = Settings.fontPx + 1 }
+                            }
                         }
                     }
                     Item {
@@ -163,8 +244,9 @@ Item {
                                 selectionColor: Theme.tint
                                 selectedTextColor: Theme.text
                                 wrapMode: TextArea.Wrap
-                                font.pixelSize: 16
+                                font.pixelSize: Settings.fontPx
                                 background: null
+                                onTextChanged: if (length === 0) page.sourceKind = "text"
                                 padding: 0
                                 topPadding: 8
                                 bottomPadding: 10
@@ -343,33 +425,60 @@ Item {
                 }
             }
 
-            Rectangle {
+            ResultPane {
+                id: resultPane
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                radius: Theme.radius
-                color: Theme.surface
-                border.color: Theme.border
-                Column {
-                    anchors.centerIn: parent
-                    spacing: 12
-                    width: Math.min(parent.width - 48, 360)
-                    Text {
-                        width: parent.width
-                        horizontalAlignment: Text.AlignHCenter
-                        wrapMode: Text.Wrap
-                        color: Theme.muted
-                        font.pixelSize: 14
-                        text: Dictation.state === Dictation.Finishing ? qsTr("Recognizing speech…")
-                            : Secrets.hasKey ? qsTr("The result will appear here.")
-                            : qsTr("Add your OpenAI key to start.")
-                    }
-                    PrimaryButton {
-                        visible: Secrets.loaded && !Secrets.hasKey
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        text: qsTr("Open settings")
-                        onClicked: page.openSettings("key")
-                    }
+                onOpenSettings: (section) => page.openSettings(section)
+                onResetAll: page.resetAll()
+            }
+        }
+
+        // Action button, centred, Ctrl+Enter (canvas .runbtn).
+        AbstractButton {
+            id: runBtn
+            Layout.alignment: Qt.AlignHCenter
+            Layout.fillHeight: false
+            implicitHeight: 52
+            implicitWidth: runRow.implicitWidth + 60
+            enabled: !TextJob.busy && input.length > 0 && input.length <= 100000 && !page.recording && !page.finishing
+            hoverEnabled: true
+            onClicked: page.run()
+            Accessible.name: runText.text
+            scale: pressed ? 0.97 : 1
+            Behavior on scale { NumberAnimation { duration: 160; easing.type: Easing.OutBack } }
+            background: Rectangle {
+                radius: 14
+                color: Theme.accent
+                opacity: runBtn.enabled || TextJob.busy ? 1 : 0.45
+                Behavior on opacity { NumberAnimation { duration: 200 } }
+                Rectangle {
+                    anchors.fill: parent
+                    radius: 14
+                    color: "white"
+                    opacity: runBtn.hovered && runBtn.enabled ? 0.08 : 0
+                    Behavior on opacity { NumberAnimation { duration: 180 } }
                 }
+            }
+            contentItem: Item {
+              RowLayout {
+                id: runRow
+                anchors.centerIn: parent
+                spacing: 12
+                Text {
+                    id: runText
+                    text: TextJob.busy ? (Settings.mode === "translate" ? qsTr("Translating…") : Settings.mode === "fix" ? qsTr("Fixing…") : qsTr("Paraphrasing…"))
+                                       : Settings.mode === "translate" ? qsTr("Translate") : Settings.mode === "fix" ? qsTr("Fix") : qsTr("Paraphrase")
+                    color: "white"; font.pixelSize: 16; font.weight: Font.DemiBold
+                }
+                Rectangle {
+                    radius: 6
+                    implicitHeight: 22
+                    implicitWidth: kbd.implicitWidth + 12
+                    color: Qt.rgba(1, 1, 1, 0.16)
+                    Text { id: kbd; anchors.centerIn: parent; text: "Ctrl+Enter"; color: Qt.rgba(1, 1, 1, 0.85); font.pixelSize: 11; font.weight: Font.DemiBold }
+                }
+              }
             }
         }
     }

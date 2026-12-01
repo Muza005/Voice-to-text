@@ -65,6 +65,7 @@ ApplicationWindow {
     Spring { id: pageT; stiffness: 420; damping: 32; to: win.page === "settings" ? 1 : 0 }
 
     MainPage {
+        objectName: "mainPage"
         anchors.fill: parent
         opacity: 1 - pageT.value
         visible: opacity > 0.01

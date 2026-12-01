@@ -312,6 +312,7 @@ void Dictation::onDone(Transcriber::Outcome o, const QString &text)
         return;
     if (o == KeyChecker::Valid) {
         m_attempt = 0;
+        emit partRecognized(m_session.chunks[idx].ms);
         m_store->setText(m_session, idx, text);
         if (m_problem == Offline || m_problem == ServiceError)
             setProblem(NoProblem);

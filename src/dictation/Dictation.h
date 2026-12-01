@@ -89,6 +89,8 @@ signals:
     void stopped(const QString &source);
     // All parts are in. Empty text when nothing was said.
     void finished(const QString &text, const QString &source);
+    // A part was recognized: audio length for counting what was spent.
+    void partRecognized(qint64 ms);
 
 private:
     void onSamples(const QVector<float> &s);

@@ -30,6 +30,14 @@ class AppSettings : public QObject
     Q_PROPERTY(bool holdOn READ holdOn WRITE setHoldOn NOTIFY hotkeysChanged)
     Q_PROPERTY(bool toggleOn READ toggleOn WRITE setToggleOn NOTIFY hotkeysChanged)
     Q_PROPERTY(bool showOn READ showOn WRITE setShowOn NOTIFY hotkeysChanged)
+    // Text work (SPEC 4), remembered between runs.
+    Q_PROPERTY(QString mode READ mode WRITE setMode NOTIFY textChanged)
+    Q_PROPERTY(int paraLength READ paraLength WRITE setParaLength NOTIFY textChanged)
+    Q_PROPERTY(bool paraAuto READ paraAuto WRITE setParaAuto NOTIFY textChanged)
+    Q_PROPERTY(QString paraStrength READ paraStrength WRITE setParaStrength NOTIFY textChanged)
+    Q_PROPERTY(QString target READ target WRITE setTarget NOTIFY textChanged)
+    Q_PROPERTY(QString targetScript READ targetScript WRITE setTargetScript NOTIFY textChanged)
+    Q_PROPERTY(int fontPx READ fontPx WRITE setFontPx NOTIFY textChanged)
 
 public:
     explicit AppSettings(const QString &filePath, QObject *parent = nullptr);
@@ -54,6 +62,13 @@ public:
     bool holdOn() const { return m_holdOn; }
     bool toggleOn() const { return m_toggleOn; }
     bool showOn() const { return m_showOn; }
+    QString mode() const { return m_mode; }
+    int paraLength() const { return m_paraLength; }
+    bool paraAuto() const { return m_paraAuto; }
+    QString paraStrength() const { return m_paraStrength; }
+    QString target() const { return m_target; }
+    QString targetScript() const { return m_targetScript; }
+    int fontPx() const { return m_fontPx; }
 
     void setTheme(const QString &v);
     void setAccent(const QString &v);
@@ -73,6 +88,13 @@ public:
     void setHoldOn(bool v);
     void setToggleOn(bool v);
     void setShowOn(bool v);
+    void setMode(const QString &v);
+    void setParaLength(int v);
+    void setParaAuto(bool v);
+    void setParaStrength(const QString &v);
+    void setTarget(const QString &v);
+    void setTargetScript(const QString &v);
+    void setFontPx(int v);
 
     void sync() { m_store.sync(); }
 
@@ -90,6 +112,7 @@ signals:
     void micIdChanged();
     void chunkSecondsChanged();
     void hotkeysChanged();
+    void textChanged();
 
 private:
     template<typename T, typename Sig>
@@ -114,4 +137,11 @@ private:
     bool m_holdOn = true;
     bool m_toggleOn = true;
     bool m_showOn = false;
+    QString m_mode;
+    int m_paraLength = 100;
+    bool m_paraAuto = false;
+    QString m_paraStrength;
+    QString m_target;
+    QString m_targetScript;
+    int m_fontPx = 17;
 };

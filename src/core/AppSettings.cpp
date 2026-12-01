@@ -10,6 +10,9 @@ const QStringList kLanguages{QStringLiteral("system"), QStringLiteral("ru"), QSt
 const QStringList kSpeech{QStringLiteral("auto"), QStringLiteral("ru"), QStringLiteral("en"), QStringLiteral("tr"), QStringLiteral("uz")};
 const QStringList kScripts{QStringLiteral("latin"), QStringLiteral("cyrillic")};
 const QList<int> kChunks{60, 30, 120, 300};
+const QStringList kModes{QStringLiteral("paraphrase"), QStringLiteral("translate"), QStringLiteral("fix")};
+const QStringList kStrengths{QStringLiteral("notable"), QStringLiteral("light"), QStringLiteral("retell")};
+const QStringList kTargets{QStringLiteral("en"), QStringLiteral("ru"), QStringLiteral("tr"), QStringLiteral("uz")};
 
 int pickInt(int value, const QList<int> &allowed)
 {
@@ -26,7 +29,23 @@ AppSettings::AppSettings(const QString &filePath, QObject *parent)
     : QObject(parent)
     , m_store(filePath, QSettings::IniFormat)
 {
-    m_store.beginGroup(QStringLiteral("general"));
+    // Settings live in [app]. Earlier builds used a group named "general", which QSettings writes
+    // as its special [%General] section and reads back as "General": on Linux (case-sensitive keys)
+    // nothing was found after a restart. Read the old place once and move everything over.
+    QVariantMap legacy;
+    for (const QString &old : {QStringLiteral("General"), QStringLiteral("general")}) {
+        m_store.beginGroup(old);
+        const QStringList keys = m_store.childKeys();
+        for (const QString &k : keys)
+            legacy.insert(k, m_store.value(k));
+        m_store.endGroup();
+        if (!keys.isEmpty())
+            m_store.remove(old);
+    }
+    for (auto it = legacy.cbegin(); it != legacy.cend(); ++it)
+        if (!m_store.contains(QStringLiteral("app/") + it.key()))
+            m_store.setValue(QStringLiteral("app/") + it.key(), it.value());
+    m_store.beginGroup(QStringLiteral("app"));
     m_theme = pick(m_store.value("theme").toString(), kThemes);
     m_accent = pick(m_store.value("accent").toString(), kAccents);
     m_language = pick(m_store.value("language").toString(), kLanguages);
@@ -45,6 +64,13 @@ AppSettings::AppSettings(const QString &filePath, QObject *parent)
     m_holdOn = m_store.value("holdOn", true).toBool();
     m_toggleOn = m_store.value("toggleOn", true).toBool();
     m_showOn = m_store.value("showOn", false).toBool();
+    m_mode = pick(m_store.value("mode").toString(), kModes);
+    m_paraLength = std::clamp(m_store.value("paraLength", 100).toInt() / 5 * 5, 25, 175);
+    m_paraAuto = m_store.value("paraAuto", false).toBool();
+    m_paraStrength = pick(m_store.value("paraStrength").toString(), kStrengths);
+    m_target = pick(m_store.value("target").toString(), kTargets);
+    m_targetScript = pick(m_store.value("targetScript").toString(), kScripts);
+    m_fontPx = std::clamp(m_store.value("fontPx", 17).toInt(), 12, 28);
     m_store.endGroup();
 }
 
@@ -61,7 +87,7 @@ void AppSettings::write(T &field, const T &value, const char *key, Sig signal)
     if (field == value)
         return;
     field = value;
-    m_store.setValue(QStringLiteral("general/") + QLatin1String(key), value);
+    m_store.setValue(QStringLiteral("app/") + QLatin1String(key), value);
     emit(this->*signal)();
 }
 
@@ -83,3 +109,10 @@ void AppSettings::setShowKey(const QString &v) { write(m_showKey, v.trimmed(), "
 void AppSettings::setHoldOn(bool v) { write(m_holdOn, v, "holdOn", &AppSettings::hotkeysChanged); }
 void AppSettings::setToggleOn(bool v) { write(m_toggleOn, v, "toggleOn", &AppSettings::hotkeysChanged); }
 void AppSettings::setShowOn(bool v) { write(m_showOn, v, "showOn", &AppSettings::hotkeysChanged); }
+void AppSettings::setMode(const QString &v) { write(m_mode, pick(v, kModes), "mode", &AppSettings::textChanged); }
+void AppSettings::setParaLength(int v) { write(m_paraLength, std::clamp(v / 5 * 5, 25, 175), "paraLength", &AppSettings::textChanged); }
+void AppSettings::setParaAuto(bool v) { write(m_paraAuto, v, "paraAuto", &AppSettings::textChanged); }
+void AppSettings::setParaStrength(const QString &v) { write(m_paraStrength, pick(v, kStrengths), "paraStrength", &AppSettings::textChanged); }
+void AppSettings::setTarget(const QString &v) { write(m_target, pick(v, kTargets), "target", &AppSettings::textChanged); }
+void AppSettings::setTargetScript(const QString &v) { write(m_targetScript, pick(v, kScripts), "targetScript", &AppSettings::textChanged); }
+void AppSettings::setFontPx(int v) { write(m_fontPx, std::clamp(v, 12, 28), "fontPx", &AppSettings::textChanged); }

@@ -17,6 +17,10 @@ add_library(vtcore STATIC
     dictation/ChunkStore.cpp dictation/ChunkStore.h
     dictation/Dictation.cpp dictation/Dictation.h
     platform/Hotkeys.cpp platform/Hotkeys.h
+    text/TextTools.cpp text/TextTools.h
+    text/TextJob.cpp text/TextJob.h
+    infra/TextClient.cpp infra/TextClient.h
+    infra/Store.cpp infra/Store.h
 )
 if(WIN32)
     target_sources(vtcore PRIVATE platform/HotkeysWin.cpp)
@@ -83,6 +87,9 @@ qt_add_qml_module(voicetotext
         ui/qml/Dropdown.qml
         ui/qml/Indicator.qml
         ui/qml/HotkeyRow.qml
+        ui/qml/ModeBar.qml
+        ui/qml/ResultPane.qml
+        ui/qml/LangPill.qml
 )
 
 qt_add_translations(voicetotext
