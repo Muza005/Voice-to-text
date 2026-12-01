@@ -10,7 +10,7 @@ ColumnLayout {
     spacing: 18
     property var info: Store.breakdown(14)
     Connections { target: Store; function onSpentChanged() { uc.info = Store.breakdown(14) } }
-    onVisibleChanged: if (visible) info = Store.breakdown(14)
+    onVisibleChanged: if (visible) { info = Store.breakdown(14); meter.sel = -1; meter.replay() }
 
     readonly property var colors: ({ voice: "#6366f1", paraphrase: "#f59e0b", translate: "#ec4899", fix: "#14b8a6" })
     readonly property var names: ({ voice: qsTr("Voice to text"), paraphrase: qsTr("Paraphrase", "history kind"),
@@ -37,33 +37,78 @@ ColumnLayout {
             color: Theme.muted; font.pixelSize: 13; lineHeight: 1.2
         }
     }
+    // canvas data-ms-storage: the total rolls digit by digit, the bar parts grow one after another,
+    // a row opens its details under a moving highlight while the other parts dim
     ColumnLayout {
+        id: meter
         Layout.fillWidth: true
         Layout.topMargin: -6
         spacing: 0
-        Text {
-            text: "$ " + uc.total.toFixed(2)
-            color: Theme.text; font.pixelSize: 34; font.weight: Font.DemiBold; font.letterSpacing: -1
-            font.features: { "tnum": 1 }
+        property int sel: -1
+        // the meter plays again each time the section is opened (the canvas mounts it then)
+        signal replay()
+        readonly property var parts: uc.total > 0 ? (uc.info.parts || []).filter(p => p.cost > 0) : []
+
+        // ---- the total, an odometer
+        Row {
+            height: 40
+            // canvas: "$" then a 4 px gap and 2 px margin before the digits
+            Text { text: "$"; color: Theme.text; font.pixelSize: 34; font.weight: Font.DemiBold; font.letterSpacing: -1; height: 40; verticalAlignment: Text.AlignVCenter; rightPadding: 6 }
+            Repeater {
+                id: digits
+                model: uc.total.toFixed(2).split("")
+                Item {
+                    id: dg
+                    required property string modelData
+                    required property int index
+                    readonly property bool sep: modelData === "."
+                    readonly property int n: digits.count
+                    width: sep ? 34 * 0.28 : 34 * 0.62
+                    height: 40
+                    clip: true
+                    // columns settle right to left: 0.3 s + 0.05 s per place from the right
+                    Spring { id: yS; stiffness: 260; damping: 22 + dg.index * 2; to: 0 }
+                    Timer { id: dgT; running: !dg.sep; interval: 300 + (dg.n - 1 - dg.index) * 50; onTriggered: yS.to = Number(dg.modelData) }
+                    Connections { target: meter; function onReplay() { if (!dg.sep) { yS.to = 0; yS.jump(0); dgT.restart() } } }
+                    Text { visible: dg.sep; anchors.centerIn: parent; text: "."; color: Theme.text; font.pixelSize: 34; font.weight: Font.DemiBold }
+                    Column {
+                        visible: !dg.sep
+                        y: -yS.value * 40
+                        Repeater {
+                            model: 10
+                            Text {
+                                required property int index
+                                width: dg.width; height: 40
+                                horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
+                                text: index
+                                color: Theme.text; font.pixelSize: 34; font.weight: Font.DemiBold; font.features: { "tnum": 1 }
+                            }
+                        }
+                    }
+                    // the soft top and bottom edges of the window (mask 16 % … 84 %)
+                    Rectangle { visible: !dg.sep; width: parent.width; height: 7; gradient: Gradient { GradientStop { position: 0; color: Theme.surface } GradientStop { position: 1; color: Qt.alpha(Theme.surface, 0) } } }
+                    Rectangle { visible: !dg.sep; y: 33; width: parent.width; height: 7; gradient: Gradient { GradientStop { position: 0; color: Qt.alpha(Theme.surface, 0) } GradientStop { position: 1; color: Theme.surface } } }
+                }
+            }
         }
-        // bar of shares, 14 px with gaps between parts
+
+        // ---- the bar of shares, 14 px
         Item {
             Layout.fillWidth: true
             Layout.topMargin: 14
             Layout.bottomMargin: 12
             implicitHeight: 14
             Rectangle { anchors.fill: parent; radius: 7; color: Theme.dark ? Qt.rgba(1, 1, 1, 0.07) : Qt.rgba(0, 0, 0, 0.07); visible: uc.total <= 0 }
-            Row {
+            Item {
                 id: bar
                 anchors.fill: parent
-                spacing: 3
-                readonly property var parts: uc.total > 0 ? (uc.info.parts || []).filter(p => p.cost > 0) : []
-                // Shares of the width: a tiny part still gets a 14 px dot, the others share what is
-                // left in proportion, so together they always fit the card.
+                readonly property var parts: meter.parts
+                // shares of the width: a tiny part still gets a 14 px dot, so they always fit
                 readonly property var widths: {
                     const n = parts.length
                     if (!n) return []
-                    let avail = width - spacing * (n - 1), small = new Set(), changed = true
+                    const gap = 3
+                    let avail = width - gap * (n - 1), small = new Set(), changed = true
                     while (changed) {
                         changed = false
                         const rest = parts.reduce((a, p, i) => small.has(i) ? a : a + p.cost, 0)
@@ -75,45 +120,105 @@ ColumnLayout {
                     return parts.map((p, i) => small.has(i) ? 14 : room * p.cost / rest)
                 }
                 Repeater {
+                    id: segs
                     model: bar.parts
                     Rectangle {
+                        id: seg
                         required property var modelData
                         required property int index
-                        width: bar.widths[index] || 0
+                        // grows from nothing, 0.15 s + 0.06 s apart (260/24)
+                        Spring { id: wS; stiffness: 260; damping: 24; to: 0 }
+                        Timer { id: segT; running: true; interval: 150 + seg.index * 60; onTriggered: wS.to = 1 }
+                        Connections { target: meter; function onReplay() { wS.to = 0; wS.jump(0); segT.restart() } }
+                        Spring { id: popS; stiffness: 520; damping: 16; to: 1; value: 1 }
+                        Spring { id: dimS; stiffness: 420; damping: 32; to: meter.sel < 0 || meter.sel === seg.index ? 1 : 0.32 }
+                        readonly property real full: bar.widths[index] || 0
+                        readonly property real before: { let x = 0; for (let i = 0; i < index; ++i) x += (bar.widths[i] || 0) * Math.max(0, segs.itemAt(i) ? segs.itemAt(i).grow : 1) + 3; return x }
+                        readonly property real grow: wS.value
+                        x: before
+                        width: Math.max(0, full * grow)
                         height: 14; radius: 7
                         color: uc.colors[modelData.kind]
+                        opacity: Math.max(0, Math.min(1, dimS.value))
+                        transform: Scale { origin.y: 7; yScale: Math.max(0.5, Math.min(1.1, 0.86 + 0.14 * popS.value)) }
+                        function pop() { popS.jump(Math.min(popS.value, 0.5)); popS.to = 1 }
                     }
                 }
             }
         }
-        Repeater {
-            model: uc.info.parts || []
-            ColumnLayout {
-                id: row
-                required property var modelData
-                Layout.fillWidth: true
-                spacing: 0
-                AbstractButton {
-                    id: rb
-                    Layout.fillWidth: true
-                    implicitHeight: 44
-                    hoverEnabled: true
-                    onClicked: uc.open = uc.open === row.modelData.kind ? "" : row.modelData.kind
-                    Accessible.name: uc.names[row.modelData.kind]
-                    background: Rectangle { radius: 12; color: rb.hovered || uc.open === row.modelData.kind ? (Theme.dark ? Qt.rgba(1, 1, 1, 0.04) : Qt.rgba(0, 0, 0, 0.04)) : "transparent" }
-                    contentItem: RowLayout {
-                        spacing: 10
-                        Rectangle { Layout.leftMargin: 12; width: 10; height: 10; radius: 5; color: uc.colors[row.modelData.kind] }
-                        Text { Layout.fillWidth: true; text: uc.names[row.modelData.kind]; color: rb.hovered || uc.open === row.modelData.kind ? Theme.text : Theme.text2; font.pixelSize: 14; font.weight: Font.Medium }
-                        Text { Layout.rightMargin: 12; text: uc.money(row.modelData.cost) + " (" + uc.pct(row.modelData.cost) + "%)"; color: Theme.muted; font.pixelSize: 14; font.features: { "tnum": 1 } }
+
+        // ---- one row per kind; the highlight band moves to the open one (300/26, 260/24)
+        Item {
+            Layout.fillWidth: true
+            implicitHeight: rowsCol.implicitHeight
+            Spring { id: hlY; stiffness: 300; damping: 26; to: Math.max(0, meter.sel) * 44 }
+            Spring { id: hlO; stiffness: 420; damping: 32; to: meter.sel >= 0 ? 1 : 0 }
+            Rectangle {
+                width: parent.width
+                y: hlY.value
+                height: 94
+                radius: 18
+                color: Theme.dark ? Qt.rgba(1, 1, 1, 0.05) : Qt.rgba(0, 0, 0, 0.04)
+                opacity: Math.max(0, Math.min(1, hlO.value))
+            }
+            Column {
+                id: rowsCol
+                width: parent.width
+                Repeater {
+                    model: meter.parts
+                    Column {
+                        id: row
+                        required property var modelData
+                        required property int index
+                        readonly property bool on: meter.sel === index
+                        width: rowsCol.width
+                        Spring { id: openS; stiffness: 260; damping: 24; to: row.on ? 1 : 0 }
+                        Spring { id: dotS; stiffness: 520; damping: 16; to: 1; value: 1 }
+                        AbstractButton {
+                            id: rb
+                            width: parent.width
+                            height: 44
+                            hoverEnabled: true
+                            onClicked: {
+                                bump.restart()
+                                meter.sel = meter.sel === row.index ? -1 : row.index
+                                if (meter.sel === row.index) { dotS.jump(0.4); dotS.to = 1; if (segs.itemAt(row.index)) segs.itemAt(row.index).pop() }
+                            }
+                            Accessible.name: uc.names[row.modelData.kind]
+                            // press: 1 → 0.97 → 1 with a bounce (0.26 s)
+                            SequentialAnimation {
+                                id: bump
+                                NumberAnimation { target: rb; property: "scale"; to: 0.97; duration: 90 }
+                                NumberAnimation { target: rb; property: "scale"; to: 1; duration: 170; easing.type: Easing.OutBack; easing.overshoot: 3 }
+                            }
+                            background: null
+                            contentItem: RowLayout {
+                                spacing: 10
+                                Rectangle { Layout.leftMargin: 12; width: 10; height: 10; radius: 5; color: uc.colors[row.modelData.kind]; scale: Math.max(0, dotS.value) }
+                                Text {
+                                    Layout.fillWidth: true
+                                    text: uc.names[row.modelData.kind]
+                                    color: rb.hovered || row.on ? Theme.text : Theme.text2
+                                    Behavior on color { enabled: !Theme.changing; ColorAnimation { duration: 200 } }
+                                    font.pixelSize: 14; font.weight: Font.Medium
+                                }
+                                Text { Layout.rightMargin: 12; text: uc.money(row.modelData.cost) + " (" + uc.pct(row.modelData.cost) + "%)"; color: Theme.muted; font.pixelSize: 14; font.features: { "tnum": 1 } }
+                            }
+                        }
+                        // the details, 50 px when open
+                        Item {
+                            width: parent.width
+                            height: 50 * Math.max(0, Math.min(1.06, openS.value))
+                            clip: true
+                            Text {
+                                x: 32
+                                y: (50 - 6 - height) / 2 + (1 - Math.max(0, Math.min(1, openS.value))) * -8
+                                text: uc.detail(row.modelData)
+                                color: Theme.muted; font.pixelSize: 13
+                                opacity: Math.max(0, Math.min(1, openS.value * 1.8 - 0.8))
+                            }
+                        }
                     }
-                }
-                Item {
-                    Layout.fillWidth: true
-                    implicitHeight: uc.open === row.modelData.kind ? 44 : 0
-                    clip: true
-                    Behavior on implicitHeight { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
-                    Text { x: 32; y: 6; text: uc.detail(row.modelData); color: Theme.muted; font.pixelSize: 13 }
                 }
             }
         }
