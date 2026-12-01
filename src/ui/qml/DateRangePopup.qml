@@ -23,7 +23,20 @@ Popup {
     enter: null
     exit: null
     property bool shown: false
-    onAboutToShow: { shown = true }
+    // the period now in force (invalid dates: none); the popover opens on it, or on today's month
+    // with nothing chosen when there is none (B-005)
+    property date fromDate: new Date(NaN)
+    property date untilDate: new Date(NaN)
+    onAboutToShow: { now = new Date(); syncToFilter(); shown = true }
+    function syncToFilter() {
+        const ok = fromDate.getTime && !isNaN(fromDate.getTime()) && untilDate.getTime && !isNaN(untilDate.getTime())
+        if (!ok) { clear(); mi = months.length - 1; return }
+        a = utcDay(fromDate.getFullYear(), fromDate.getMonth(), fromDate.getDate())
+        b = utcDay(untilDate.getFullYear(), untilDate.getMonth(), untilDate.getDate())
+        hover = -1; drag = false; mode = "done"
+        const m = monthOf(b)
+        mi = m >= 0 ? m : months.length - 1
+    }
     function hideSoftly() { shown = false }
     // Development screenshots only: start on the 2nd day of the month, preview to the 14th, pick it.
     function devPreview() { goM(1); const f = months[1].first; down(f + 8); drag = false; move(f + 20) }
@@ -54,7 +67,7 @@ Popup {
 
     // ---------------------------------------------------------------- dates
     readonly property int ch: 40
-    readonly property date now: new Date()
+    property date now: new Date()      // refreshed on every opening (the app may run for days)
     function utcDay(y, m, d) { return Math.round(Date.UTC(y, m, d) / 86400000) }
     readonly property var months: {
         const out = []

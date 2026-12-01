@@ -266,6 +266,8 @@ Item {
                         id: period
                         x: periodBtn.width - width
                         y: periodBtn.height + 8
+                        fromDate: HistoryList.from
+                        untilDate: HistoryList.to
                         // canvas: the popover stays open with the chosen period until a click outside
                         onPicked: (f, t) => { HistoryList.from = f; HistoryList.to = t }
                     }

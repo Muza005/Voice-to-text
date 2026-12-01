@@ -566,7 +566,7 @@ Item {
                     RowLayout {
                         Layout.fillWidth: true
                         spacing: 18
-                        Image { source: "qrc:/icons/app.svg"; sourceSize: Qt.size(112, 112); Layout.preferredWidth: 56; Layout.preferredHeight: 56 }
+                        Image { source: "image://appicon/" + Settings.accent; sourceSize: Qt.size(112, 112); Layout.preferredWidth: 56; Layout.preferredHeight: 56 }
                         ColumnLayout {
                             Layout.fillWidth: true
                             spacing: 4
@@ -576,8 +576,8 @@ Item {
                                 wrapMode: Text.Wrap
                                 text: Updates.checking ? qsTr("Checking GitHub…")
                                     : Updates.error.length > 0 ? Updates.error
-                                    : !Updates.lastCheck || isNaN(Updates.lastCheck.getTime()) ? qsTr("Not checked yet.")
-                                    : (page.checkedWhen(Updates.lastCheck) + " " + (Updates.latest.length > 0 ? qsTr("Version %1 is available.").arg(Updates.latest) : qsTr("No new versions.")))
+                                    : Updates.lastCheckText.length === 0 ? qsTr("Not checked yet.")
+                                    : (Updates.lastCheckText + " " + (Updates.latest.length > 0 ? qsTr("Version %1 is available.").arg(Updates.latest) : qsTr("No new versions.")))
                                 color: Updates.error.length > 0 && !Updates.checking ? Theme.warning : Theme.muted
                                 font.pixelSize: 13
                             }
@@ -640,13 +640,6 @@ Item {
     }
 
     signal openUpdates(bool older)
-    function checkedWhen(d) {
-        const now = new Date()
-        const time = d.toLocaleTimeString(Qt.locale(), "HH:mm")
-        if (d.toDateString() === now.toDateString()) return qsTr("Last check today at %1.").arg(time)
-        return qsTr("Last check %1 at %2.").arg(d.toLocaleDateString(Qt.locale(), "d MMMM")).arg(time)
-    }
-
     function restore(url) {
         const err = History.restoreUrl(url)
         backupNote.bad = err.length > 0
