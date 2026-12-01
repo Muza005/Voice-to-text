@@ -428,6 +428,12 @@ Window {
                 pw.text = cur + (cur.length === 0 ? "" : /[.!?…]\s*$/.test(cur) ? "\n" : " ") + text
                 if (Settings.autoCopyVoice) App.copy(text)
             }
+            // silence: nothing was sent, say so instead of looking done (B-011)
+            function onNoSpeech(source) {
+                if (source !== "panel" && !(source === "file" && AudioFiles.source === "panel")) return
+                inp.fileError = source === "file" ? qsTr("No speech in the file") : qsTr("No speech was heard")
+                errTimer.restart()
+            }
         }
         ColumnLayout {
             anchors.fill: parent

@@ -49,6 +49,7 @@ Window {
     property string flash: ""            // "done" or "err" for a moment after the work ends
     property string flashTitle
     property string flashSub
+    property bool noSpeechShown: false
     readonly property bool working: Dictation.state !== Dictation.Idle
     // Shown for hotkey dictation, and for any dictation while the main window is out of sight.
     // With the window on screen it shows progress and problems itself.
@@ -77,10 +78,31 @@ Window {
 
     Connections {
         target: Dictation
+        // silence (B-011): comes just before the empty finished, which then keeps this message
+        function onNoSpeech(source) {
+            if (!win.forMe) return
+            win.noSpeechShown = true
+            win.flashTitle = qsTr("No speech was heard")
+            win.flashSub = qsTr("Nothing was sent for recognition")
+            win.flash = "err"
+            flashTimer.restart()
+        }
         function onFinished(text, source) {
             if (!win.forMe) return
-            win.flashTitle = !text ? qsTr("Nothing recognized") : source === "hotkey" ? qsTr("Copied") : qsTr("Done")
-            win.flashSub = !text ? qsTr("Try again a little louder") : win.plural(text.length) + ", " + qsTr("text in the field")
+            if (!text) {
+                // an empty result is not a success: a cross, not a tick
+                if (!win.noSpeechShown) {
+                    win.flashTitle = qsTr("Nothing recognized")
+                    win.flashSub = qsTr("Try again a little louder")
+                    win.flash = "err"
+                    flashTimer.restart()
+                }
+                win.noSpeechShown = false
+                return
+            }
+            win.noSpeechShown = false
+            win.flashTitle = source === "hotkey" ? qsTr("Copied") : qsTr("Done")
+            win.flashSub = win.plural(text.length) + ", " + qsTr("text in the field")
             win.flash = "done"
             flashTimer.restart()
         }

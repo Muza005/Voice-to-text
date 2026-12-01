@@ -34,6 +34,7 @@ Item {
         return u >= 1 ? 1 : 1 - Math.pow(2, -10 * u)
     }
     property alias resultSphere: resultPane.sphere
+    property alias resultSphereHidden: resultPane.sphereHidden
     onSaved: (m) => toasts.show(m, m === qsTr("Saved to history") ? Theme.accentText : "#f87171")
 
     // The record for the current left text: reused while the text is the same, otherwise a new one.
@@ -75,9 +76,50 @@ Item {
         App.copy(resultPane.result)
         if (Settings.saveAfterCopy) saveResult()
     }
+    // ---- one result per mode (B-006): switching the mode puts the shown result aside and brings
+    // back the one of the new mode, if it was made from the same text; otherwise the empty sphere.
+    property var perMode: ({})
+    property string resultMode: Settings.mode
+    function stashResult() {
+        const pm = Object.assign({}, perMode)
+        pm[resultMode] = resultPane.result.length > 0
+            ? { result: resultPane.result, params: resultPane.params, generated: resultPane.generated,
+                sourceText: resultPane.sourceText, sourceLanguage: resultPane.sourceLanguage, sourceKind: resultPane.sourceKind,
+                versionId: versionId, versionText: versionText, versionKind: versionKind }
+            : undefined
+        perMode = pm
+    }
+    function switchResult(m) {
+        if (m === resultMode) return
+        stashResult()
+        resultMode = m
+        const s = perMode[m]
+        if (s && s.sourceText === input.text) {
+            resultPane.params = s.params
+            resultPane.generated = s.generated
+            resultPane.sourceText = s.sourceText
+            resultPane.sourceLanguage = s.sourceLanguage
+            resultPane.sourceKind = s.sourceKind
+            resultPane.result = s.result
+            versionId = s.versionId
+            versionText = s.versionText
+            versionKind = s.versionKind
+        } else {
+            resultPane.result = ""
+            resultPane.params = ({})
+            resultPane.generated = ""
+            versionId = -1
+            versionKind = ""
+        }
+        resultPane.switchNote = ""
+    }
+    Connections { target: Settings; function onModeChanged() { page.switchResult(Settings.mode) } }
+
     // Opens a record (and one of its versions) from the history in the editor.
     function openRecord(rec, version) {
         TextJob.cancel()
+        if (version && version.kind !== "edit") { switchResult(version.kind); Settings.mode = version.kind }
+        perMode = ({})
         input.text = rec.text
         sourceKind = rec.source
         recordId = rec.id
@@ -89,7 +131,7 @@ Item {
             versionId = version.id
             versionText = version.text.trim()
             versionKind = version.kind
-            if (version.kind !== "edit") Settings.mode = version.kind
+            resultPane.sourceText = rec.text
         } else {
             resultPane.result = ""
             versionId = -1
@@ -122,11 +164,21 @@ Item {
         resultPane.params = ({})
         resultPane.switchNote = ""
         page.sourceKind = "text"
+        perMode = ({})
     }
     Connections {
         target: TextJob
         function onFinished(result, params) {
             if (params.owner === "panel") return
+            // the mode was switched while it ran: the result belongs to that mode, kept for it
+            if (page.pendingParams.mode && page.pendingParams.mode !== page.resultMode) {
+                const pm = Object.assign({}, page.perMode)
+                pm[page.pendingParams.mode] = { result: result, params: page.pendingParams, generated: result,
+                    sourceText: resultPane.sourceText, sourceLanguage: resultPane.sourceLanguage, sourceKind: resultPane.sourceKind,
+                    versionId: -1, versionText: "", versionKind: page.pendingParams.mode }
+                page.perMode = pm
+                return
+            }
             resultPane.params = page.pendingParams
             resultPane.generated = result
             resultPane.result = result
@@ -181,7 +233,69 @@ Item {
     }
     Connections {
         target: AudioFiles
-        function onFailed(reason) { if (AudioFiles.source !== "panel") fileNotice.show(reason, "", "") }
+        function onFailed(reason) { if (AudioFiles.source !== "panel") toasts.show(reason, "#f87171", "", null, 6000) }
+    }
+    // Silence (B-011): nothing was sent, so nothing comes; say it instead of a quiet empty result.
+    Connections {
+        target: Dictation
+        function onNoSpeech(source) {
+            if (source === "panel" || (source === "file" && AudioFiles.source === "panel")) return
+            toasts.show(source === "file" ? qsTr("No speech in the file") : qsTr("No speech was heard"), "#fbbf24", "", null, 4000)
+        }
+    }
+
+    // ---- problems (canvas keyError / noFunds, B-014): a card at the bottom right over the panes,
+    // nothing in the layout moves. Shown once the window is in sight, then the problem is cleared
+    // so the next one is told again.
+    function dictationProblem(p) {
+        return {
+            text: p === Dictation.NoKey ? qsTr("Add your OpenAI key to dictate.")
+                : p === Dictation.BadKey ? qsTr("OpenAI did not accept the key. The recording is kept.")
+                : p === Dictation.NoFunds ? qsTr("The OpenAI account is out of money. The recording is kept.")
+                : p === Dictation.Offline ? qsTr("No connection to OpenAI. The recording is kept, you can recognize it later.")
+                : p === Dictation.MicError ? qsTr("The microphone is not available. Check it in Settings.")
+                : qsTr("OpenAI could not recognize the recording. It is kept."),
+            action: p === Dictation.NoKey || p === Dictation.BadKey ? qsTr("Open settings")
+                  : p === Dictation.MicError ? qsTr("Microphone") : "",
+            fn: () => page.openSettings(p === Dictation.MicError ? "voice" : "key"),
+            dot: p === Dictation.NoFunds ? "#fbbf24" : "#f87171"
+        }
+    }
+    function textProblem(p) {
+        return {
+            text: p === TextJob.NoKey ? qsTr("Add your OpenAI key to work with text.")
+                : p === TextJob.BadKey ? qsTr("OpenAI did not accept the key.")
+                : p === TextJob.NoFunds ? qsTr("The OpenAI account is out of money.")
+                : p === TextJob.Offline ? qsTr("No connection to OpenAI. Check the internet and try again.")
+                : p === TextJob.TooLong ? qsTr("The text is longer than 100 000 characters.")
+                : qsTr("OpenAI could not process the text. Try again."),
+            action: p === TextJob.NoKey || p === TextJob.BadKey ? qsTr("Open settings")
+                  : p === TextJob.Offline || p === TextJob.ServiceError ? qsTr("Try again") : "",
+            fn: () => { if (p === TextJob.NoKey || p === TextJob.BadKey) page.openSettings("key"); else page.run() },
+            dot: p === TextJob.NoFunds ? "#fbbf24" : "#f87171"
+        }
+    }
+    function tellProblems() {
+        const w = page.Window.window
+        if (!page.visible || !w || !w.visible || w.visibility === Window.Minimized) return
+        if (Dictation.problem !== Dictation.NoProblem) {
+            const d = dictationProblem(Dictation.problem)
+            toasts.show(d.text, d.dot, d.action, d.action ? d.fn : null, 8000)
+            Qt.callLater(Dictation.clearProblem)
+        }
+        if (TextJob.problem !== TextJob.NoProblem) {
+            const t = textProblem(TextJob.problem)
+            toasts.show(t.text, t.dot, t.action, t.action ? t.fn : null, 8000)
+            Qt.callLater(TextJob.clearProblem)
+        }
+    }
+    Connections { target: Dictation; function onProblemChanged() { page.tellProblems() } }
+    Connections { target: TextJob; function onProblemChanged() { page.tellProblems() } }
+    onVisibleChanged: if (visible) Qt.callLater(tellProblems)
+    Connections {
+        target: page.Window.window
+        ignoreUnknownSignals: true
+        function onVisibilityChanged() { Qt.callLater(page.tellProblems) }
     }
 
     FileDialog {
@@ -205,75 +319,6 @@ Item {
             opacity: page.enterAt(90)
             transform: Translate { y: (1 - page.enterAt(90)) * 10 }
             Layout.fillWidth: true
-        }
-
-        // Problems and leftovers: one line above the panes, with the action that fixes them.
-        Notice {
-            id: fileNotice
-            Layout.fillWidth: true
-            // intro: with the mode card (canvas --d 90 ms)
-            introFade: page.enterAt(90)
-            danger: true
-        }
-        Notice {
-            id: problemNotice
-            Layout.fillWidth: true
-            // intro: with the mode card (canvas --d 90 ms)
-            introFade: page.enterAt(90)
-            readonly property int p: Dictation.problem
-            autoHide: false
-            visible: p !== Dictation.NoProblem
-            danger: true
-            text: p === Dictation.NoKey ? qsTr("Add your OpenAI key to dictate.")
-                : p === Dictation.BadKey ? qsTr("OpenAI did not accept the key. The recording is kept.")
-                : p === Dictation.NoFunds ? qsTr("The OpenAI account is out of money. The recording is kept.")
-                : p === Dictation.Offline ? qsTr("No connection to OpenAI. The recording is kept, you can recognize it later.")
-                : p === Dictation.MicError ? qsTr("The microphone is not available. Check it in Settings.")
-                : qsTr("OpenAI could not recognize the recording. It is kept.")
-            actionText: p === Dictation.NoKey || p === Dictation.BadKey ? qsTr("Open settings")
-                      : p === Dictation.MicError ? qsTr("Microphone") : ""
-            onAction: page.openSettings(p === Dictation.MicError ? "voice" : "key")
-            onClosed: Dictation.clearProblem()
-        }
-        Notice {
-            Layout.fillWidth: true
-            // intro: with the mode card (canvas --d 90 ms)
-            introFade: page.enterAt(90)
-            readonly property int p: TextJob.problem
-            autoHide: false
-            visible: p !== TextJob.NoProblem
-            danger: true
-            text: p === TextJob.NoKey ? qsTr("Add your OpenAI key to work with text.")
-                : p === TextJob.BadKey ? qsTr("OpenAI did not accept the key.")
-                : p === TextJob.NoFunds ? qsTr("The OpenAI account is out of money.")
-                : p === TextJob.Offline ? qsTr("No connection to OpenAI. Check the internet and try again.")
-                : p === TextJob.TooLong ? qsTr("The text is longer than 100 000 characters.")
-                : qsTr("OpenAI could not process the text. Try again.")
-            actionText: p === TextJob.NoKey || p === TextJob.BadKey ? qsTr("Open settings")
-                      : p === TextJob.Offline || p === TextJob.ServiceError ? qsTr("Try again") : ""
-            onAction: { if (p === TextJob.NoKey || p === TextJob.BadKey) page.openSettings("key"); else { TextJob.clearProblem(); page.run() } }
-            onClosed: TextJob.clearProblem()
-        }
-        // Unrecognized recordings: one line for the oldest, with how many more are waiting.
-        Notice {
-            Layout.fillWidth: true
-            // intro: with the mode card (canvas --d 90 ms)
-            introFade: page.enterAt(90)
-            readonly property var list: Dictation.pendingSessions
-            readonly property var first: list.length > 0 ? list[0] : null
-            autoHide: false
-            visible: first !== null && !page.recording && !page.finishing && !hiddenForNow
-            property bool hiddenForNow: false
-            text: !first ? "" : qsTr("There is an unrecognized recording from %1, %2 long. Recognize it?")
-                    .arg(Qt.formatDateTime(first.created, "d MMM HH:mm"))
-                    .arg(page.mmss(first.durationMs / 1000))
-                  + (list.length > 1 ? " " + qsTr("%n more waiting.", "", list.length - 1) : "")
-            actionText: qsTr("Recognize")
-            secondText: qsTr("Delete")
-            closeTip: qsTr("Later")
-            onAction: Dictation.recognizePending(first.id)
-            onSecond: Dictation.deletePending(first.id)
-            onClosed: hiddenForNow = true
         }
 
         RowLayout {
@@ -751,6 +796,102 @@ Item {
                 }
               }
             }
+        }
+    }
+
+    // ---- unrecognized recordings (canvas recovery, D-026 / B-014): a card at the top centre over
+    // the panes for the oldest one, with how many more are waiting; nothing in the layout moves.
+    Rectangle {
+        id: recovery
+        readonly property var list: Dictation.pendingSessions
+        readonly property var first: list.length > 0 ? list[0] : null
+        property bool hiddenForNow: false
+        readonly property bool shown: first !== null && !page.recording && !page.finishing && !hiddenForNow && page.intro === ""
+        z: 40
+        anchors.horizontalCenter: parent.horizontalCenter
+        y: 12
+        width: Math.min(520, parent.width - 56)
+        implicitHeight: recRow.implicitHeight + 32
+        radius: 16
+        color: Theme.dark ? "#1c2027" : Theme.surface
+        border.color: Theme.border
+        visible: enter > 0.01
+        // canvas .toast: in from 16 px lower at 0.96 in 0.3 s (cubic-bezier .23 1 .32 1)
+        property real enter: shown ? 1 : 0
+        Behavior on enter { NumberAnimation { duration: Motion.level === 0 ? 0 : 300; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.23, 1, 0.32, 1, 1, 1] } }
+        opacity: enter
+        transform: [Translate { y: (1 - recovery.enter) * 16 }, Scale { origin.x: recovery.width / 2; origin.y: recovery.height / 2; xScale: 0.96 + 0.04 * recovery.enter; yScale: 0.96 + 0.04 * recovery.enter }]
+        Accessible.role: Accessible.AlertMessage
+        Accessible.name: recTitle.text
+        // keeps the last text while it fades out
+        property var shownFirst: null
+        onFirstChanged: if (first) shownFirst = first
+        MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons }   // nothing goes through to the panes
+        RowLayout {
+            id: recRow
+            x: 18; y: 16
+            width: parent.width - 34
+            spacing: 14
+            Rectangle {
+                Layout.alignment: Qt.AlignTop
+                implicitWidth: 40; implicitHeight: 40; radius: 12
+                color: "#22f59e0b"
+                Icon { anchors.centerIn: parent; name: "mic"; size: 20; color: "#f59e0b" }
+            }
+            ColumnLayout {
+                Layout.fillWidth: true
+                spacing: 10
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: 3
+                    Text {
+                        id: recTitle
+                        Layout.fillWidth: true
+                        text: recovery.shownFirst ? qsTr("There is an unrecognized recording %1").arg(page.mmss(recovery.shownFirst.durationMs / 1000)) : ""
+                        color: Theme.text; font.pixelSize: 15; font.weight: Font.DemiBold
+                        wrapMode: Text.Wrap
+                    }
+                    Text {
+                        Layout.fillWidth: true
+                        text: !recovery.shownFirst ? "" : qsTr("Recorded %1 and not recognized. The sound is kept.").arg(Qt.formatDateTime(recovery.shownFirst.created, "d MMM HH:mm"))
+                              + (recovery.list.length > 1 ? " " + qsTr("%n more waiting.", "", recovery.list.length - 1) : "")
+                        color: Theme.muted; font.pixelSize: 13; lineHeight: 1.2
+                        wrapMode: Text.Wrap
+                    }
+                }
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 8
+                    RecButton { text: qsTr("Recognize"); filled: true; onClicked: if (recovery.first) Dictation.recognizePending(recovery.first.id) }
+                    RecButton { text: qsTr("Later"); outlined: true; onClicked: recovery.hiddenForNow = true }
+                    Item { Layout.fillWidth: true }
+                    RecButton { text: qsTr("Delete"); onClicked: if (recovery.first) Dictation.deletePending(recovery.first.id) }
+                }
+            }
+        }
+    }
+    component RecButton: AbstractButton {
+        id: rb
+        property bool filled: false
+        property bool outlined: false
+        implicitHeight: 38
+        implicitWidth: rbText.implicitWidth + (filled ? 32 : outlined ? 28 : 24)
+        hoverEnabled: true
+        Accessible.name: text
+        scale: pressed ? 0.97 : 1
+        Behavior on scale { NumberAnimation { duration: 120 } }
+        background: Rectangle {
+            radius: 10
+            color: rb.filled ? Theme.accent : rb.hovered ? Theme.tint : "transparent"
+            border.width: rb.outlined ? 1 : 0
+            border.color: Theme.border
+        }
+        contentItem: Text {
+            id: rbText
+            text: rb.text
+            color: rb.filled ? "white" : rb.outlined || rb.hovered ? Theme.text : Theme.muted
+            font.pixelSize: 14; font.weight: rb.filled ? Font.DemiBold : Font.Medium
+            horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
         }
     }
 
