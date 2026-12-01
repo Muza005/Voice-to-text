@@ -41,7 +41,7 @@ ColumnLayout {
     RowLayout {
         Layout.fillWidth: true
         spacing: 14
-        ToggleSwitch { checked: row.on; onToggled: row.toggled(checked) }
+        ToggleSwitch { checked: row.on; onFlip: (v) => row.toggled(v) }
         ColumnLayout {
             Layout.fillWidth: true
             spacing: 2

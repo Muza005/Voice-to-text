@@ -3,6 +3,7 @@
 #include "app/Overlay.h"
 #include "app/EdgeController.h"
 #include "app/AnimIcon.h"
+#include "app/GooItem.h"
 #include "update/Updater.h"
 #include "app/SingleInstance.h"
 #include "audio/AudioFileReader.h"
@@ -205,6 +206,7 @@ int main(int argc, char *argv[])
     registerShared("Motion", MotionClock::instance());
     qmlRegisterType<Spring>("VoiceToText.Core", 1, 0, "Spring");
     qmlRegisterType<AnimIcon>("VoiceToText.Core", 1, 0, "AnimIcon");
+    qmlRegisterType<GooItem>("VoiceToText.Core", 1, 0, "Goo");
     engine.addImageProvider(QStringLiteral("icon"), new IconProvider);
 
     QObject::connect(&engine, &QQmlApplicationEngine::objectCreationFailed, &app, [] { QCoreApplication::exit(1); }, Qt::QueuedConnection);

@@ -4,9 +4,12 @@ import VoiceToText.Core
 
 // Toggle Switch from design/motion/toggle-switch.html: knob on a 320/18 spring, a 300/20 squash
 // that stretches the knob up to 10 px, track colour mixes into the accent (never green).
+// Not checkable: "checked" always follows its owner's setting (a self-toggling button stopped
+// following it after a click); a click only asks to flip.
 AbstractButton {
     id: sw
-    checkable: true
+    signal flip(bool value)
+    onClicked: flip(!checked)
     implicitWidth: 52
     implicitHeight: 32
     Accessible.role: Accessible.CheckBox

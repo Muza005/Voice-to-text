@@ -695,7 +695,7 @@ Item {
             Text { Layout.fillWidth: true; text: tl.label; color: Theme.text; font.pixelSize: 15; font.weight: Font.Medium; wrapMode: Text.Wrap }
             Text { Layout.fillWidth: true; visible: tl.hint.length > 0; text: tl.hint; color: Theme.muted; font.pixelSize: 13; wrapMode: Text.Wrap }
         }
-        ToggleSwitch { id: sw2; anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; checked: tl.checked; onToggled: tl.toggled(checked) }
+        ToggleSwitch { id: sw2; anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; checked: tl.checked; onFlip: (v) => tl.toggled(v) }
         Rectangle { visible: tl.divider; anchors.bottom: parent.bottom; width: parent.width; height: 1; color: Theme.border }
     }
     // A check box line, 40 px (canvas "Копирование и история").

@@ -7,8 +7,9 @@ import VoiceToText.Core
 // "Авто" and the strength; for translate and fix a short hint instead.
 Rectangle {
     id: bar
-    // Canvas: padding 12 16 10, radius 16, the surface colour.
-    implicitHeight: 74
+    // Canvas: 81 px (padding 12 16 10 and a 1 px border), radius 16, the surface colour; the
+    // contents hang from the top (align-items flex-start).
+    implicitHeight: 81
     radius: 16
     color: Theme.surface
     border.color: Theme.border
@@ -17,11 +18,14 @@ Rectangle {
 
     RowLayout {
         anchors.fill: parent
-        anchors.leftMargin: 16
-        anchors.rightMargin: 16
+        anchors.topMargin: 13
+        anchors.bottomMargin: 11
+        anchors.leftMargin: 17
+        anchors.rightMargin: 17
         spacing: 24
 
         Seg {
+            Layout.alignment: Qt.AlignTop
             tabHeight: 40
             model: [
                 { label: qsTr("Paraphrase"), value: "paraphrase" },
@@ -38,7 +42,8 @@ Rectangle {
 
             // ---- hint for translate and fix
             RowLayout {
-                anchors.verticalCenter: parent.verticalCenter
+                y: 0
+                height: 50
                 width: parent.width
                 spacing: 10
                 opacity: bar.para ? 0 : 1
@@ -57,9 +62,9 @@ Rectangle {
                 }
             }
 
-            // ---- paraphrase controls
+            // ---- paraphrase controls (canvas: aligned to the top, padding-top 9)
             RowLayout {
-                anchors.verticalCenter: parent.verticalCenter
+                y: 0
                 width: parent.width
                 spacing: 14
                 opacity: bar.para ? 1 : 0
@@ -68,57 +73,34 @@ Rectangle {
                 transform: Translate { y: bar.para ? 0 : -6; Behavior on y { NumberAnimation { duration: 450; easing.type: Easing.OutExpo } } }
                 Behavior on opacity { SequentialAnimation { PauseAnimation { duration: bar.para ? 110 : 0 } NumberAnimation { duration: bar.para ? 240 : 130; easing.type: Easing.OutQuad } } }
 
-                Text { text: qsTr("Length"); color: Theme.muted; font.pixelSize: 13; font.weight: Font.DemiBold }
-                // Length slider with a scale under it (canvas jelly slider: 25–175 in steps of 5,
-                // longer marks every 25, the passed part bright).
-                Slider {
+                // canvas: the row hangs from the top (padding-top 9), the label 32 px high like the rail
+                Text {
+                    Layout.alignment: Qt.AlignTop
+                    Layout.topMargin: 9
+                    Layout.preferredHeight: 32
+                    verticalAlignment: Text.AlignVCenter
+                    text: qsTr("Length"); color: Theme.muted; font.pixelSize: 13; font.weight: Font.DemiBold
+                }
+                JellySlider {
                     id: len
                     Layout.fillWidth: true
                     Layout.minimumWidth: 220
-                    implicitHeight: 40
-                    from: 25; to: 175; stepSize: 5; snapMode: Slider.SnapAlways
+                    Layout.alignment: Qt.AlignTop
+                    Layout.topMargin: 9
+                    from: 25; to: 175; stepSize: 5; markStep: 5
+                    majors: [25, 50, 75, 100, 125, 150, 175]
+                    suffix: "%"
                     value: Settings.paraLength
                     enabled: !Settings.paraAuto
-                    opacity: enabled ? 1 : 0.4
-                    Behavior on opacity { NumberAnimation { duration: 250 } }
-                    onMoved: Settings.paraLength = value
+                    onMoved: (v) => Settings.paraLength = v
                     Accessible.name: qsTr("Length of the paraphrase, 100% is like the original")
-                    topPadding: 4
-                    bottomPadding: 18
-                    background: Item {
-                        x: len.leftPadding
-                        y: len.topPadding + len.availableHeight / 2 - 3
-                        width: len.availableWidth
-                        height: 6
-                        Rectangle { anchors.fill: parent; radius: 3; color: Theme.dark ? "#2a2f38" : "#dcd9d1" }
-                        Rectangle { width: len.handle.x - len.leftPadding + len.handle.width / 2; height: 6; radius: 3; color: Theme.text }
-                        Repeater {
-                            model: 31
-                            Rectangle {
-                                required property int index
-                                readonly property bool major: index % 5 === 0
-                                x: index / 30 * (parent.width - 2)
-                                y: 14
-                                width: major ? 2 : 1
-                                height: major ? 8 : 5
-                                radius: 1
-                                color: 25 + index * 5 <= len.value ? Theme.text : Theme.border2
-                                opacity: major ? 1 : 0.8
-                            }
-                        }
-                    }
-                    handle: Rectangle {
-                        x: len.leftPadding + len.visualPosition * (len.availableWidth - width)
-                        y: len.topPadding + len.availableHeight / 2 - height / 2
-                        width: 24; height: 24; radius: 12
-                        color: "white"
-                        border.color: Qt.rgba(0, 0, 0, 0.15)
-                        scale: len.pressed ? 1.12 : len.hovered ? 1.05 : 1
-                        Behavior on scale { NumberAnimation { duration: 220; easing.type: Easing.OutBack; easing.overshoot: 2 } }
-                    }
                 }
                 Text {
-                    Layout.preferredWidth: 44
+                    Layout.preferredWidth: 40
+                    Layout.alignment: Qt.AlignTop
+                    Layout.topMargin: 9
+                    Layout.preferredHeight: 32
+                    verticalAlignment: Text.AlignVCenter
                     horizontalAlignment: Text.AlignRight
                     text: Settings.paraAuto ? qsTr("auto") : Settings.paraLength + "%"
                     color: Settings.paraAuto ? Theme.muted : Theme.text
@@ -128,11 +110,11 @@ Rectangle {
                 AbstractButton {
                     id: autoBtn
                     implicitWidth: 32; implicitHeight: 32
-                    Layout.alignment: Qt.AlignVCenter
+                    Layout.alignment: Qt.AlignTop
+                    Layout.topMargin: 9
                     hoverEnabled: true
-                    checkable: true
                     checked: Settings.paraAuto
-                    onToggled: Settings.paraAuto = checked
+                    onClicked: Settings.paraAuto = !Settings.paraAuto
                     Accessible.name: qsTr("Auto: the length is chosen by meaning")
                     ToolTip.visible: hovered; ToolTip.delay: 500; ToolTip.text: Accessible.name
                     background: Rectangle {
@@ -144,6 +126,8 @@ Rectangle {
                     contentItem: Item { Icon { anchors.centerIn: parent; name: "sparkles"; size: 17; color: autoBtn.checked ? "white" : Theme.muted } }
                 }
                 Seg {
+                    Layout.alignment: Qt.AlignTop
+                    Layout.topMargin: 9
                     tabHeight: 26
                     outline: true
                     sidePad: 12

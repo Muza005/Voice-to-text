@@ -113,46 +113,17 @@ ColumnLayout {
             Text { Layout.fillWidth: true; text: parent.parent.tallPanel ? qsTr("Panel width") : qsTr("Panel height"); color: Theme.text; font.pixelSize: 15; font.weight: Font.DemiBold }
             Text { text: (parent.parent.tallPanel ? Settings.edgeWidth : Settings.edgeHeight) + " px"; color: Theme.text; font.pixelSize: 15; font.weight: Font.DemiBold; font.features: { "tnum": 1 } }
         }
-        Slider {
+        // canvas: the jelly slider with marks every 20 px and numbers every 80
+        JellySlider {
             id: size
             Layout.fillWidth: true
             Layout.topMargin: 16
-            from: parent.lo; to: parent.hi; stepSize: 10; snapMode: Slider.SnapAlways
+            from: parent.lo; to: parent.hi; stepSize: 10; markStep: 20
+            majors: parent.tallPanel ? [320, 400, 480, 560, 640] : [280, 360, 440, 520]
+            nums: majors
             value: parent.tallPanel ? Settings.edgeWidth : Settings.edgeHeight
-            onMoved: { if (parent.tallPanel) Settings.edgeWidth = value; else Settings.edgeHeight = value }
-            onPressedChanged: Edge.setPreview(pressed)
-            implicitHeight: 30
-            leftPadding: 0; rightPadding: 0
-            background: Rectangle {
-                x: size.leftPadding; y: size.topPadding + size.availableHeight / 2 - 3
-                width: size.availableWidth; height: 6; radius: 3
-                color: Theme.dark ? "#2a2f38" : "#dcd9d1"
-                Rectangle { width: size.handle.x - size.leftPadding + size.handle.width / 2; height: 6; radius: 3; color: Theme.text }
-            }
-            handle: Rectangle {
-                x: size.leftPadding + size.visualPosition * (size.availableWidth - width)
-                y: size.topPadding + size.availableHeight / 2 - height / 2
-                width: 24; height: 24; radius: 12; color: "white"; border.color: Qt.rgba(0, 0, 0, 0.15)
-                scale: size.pressed ? 1.12 : 1
-                Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutBack } }
-            }
-        }
-        // the scale: a mark every 20 px, numbers every 80 (canvas)
-        Item {
-            Layout.fillWidth: true
-            implicitHeight: 28
-            readonly property int n: (parent.hi - parent.lo) / 20
-            Repeater {
-                model: parent.n + 1
-                Item {
-                    required property int index
-                    readonly property int v: parent.parent.lo + index * 20
-                    readonly property bool major: (v - parent.parent.lo) % 80 === 0
-                    x: 12 + index / parent.n * (parent.width - 24)
-                    Rectangle { x: -0.5; width: major ? 2 : 1.5; height: major ? 7 : 4; color: major || v <= size.value ? Theme.text : Theme.border2 }
-                    Text { visible: parent.major; y: 12; anchors.horizontalCenter: parent.left; text: parent.v; color: Theme.muted; font.pixelSize: 11 }
-                }
-            }
+            onMoved: (v) => { if (parent.tallPanel) Settings.edgeWidth = v; else Settings.edgeHeight = v }
+            onDraggingChanged: Edge.setPreview(dragging)
         }
         Text { Layout.fillWidth: true; wrapMode: Text.Wrap; text: qsTr("While you move the slider, a grey see-through panel of the real size is shown on the screen."); color: Theme.muted; font.pixelSize: 13 }
         Text { Layout.fillWidth: true; Layout.topMargin: 10; wrapMode: Text.Wrap; text: qsTr("The window hides smoothly when the cursor leaves it."); color: Theme.muted; font.pixelSize: 13 }

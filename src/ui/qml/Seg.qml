@@ -31,8 +31,9 @@ Rectangle {
         return -1
     }
 
-    implicitHeight: tabHeight + pad * 2
-    implicitWidth: row.implicitWidth + pad * 2
+    // canvas: padding plus a 1 px border around the tabs
+    implicitHeight: tabHeight + pad * 2 + 2
+    implicitWidth: row.implicitWidth + pad * 2 + 2
     radius: tabHeight >= 36 ? 12 : 10
     color: Theme.bg
     border.color: Theme.border
@@ -58,13 +59,14 @@ Rectangle {
     Component.onCompleted: Qt.callLater(place, true)
 
     Rectangle {
+        id: pill
         visible: root.index >= 0
         readonly property real sp: root.squash ? Math.min(0.22, Math.abs(sx.velocity) / 1400) : 0
-        x: root.pad + (root.squash ? sx.value : a.value)
-        y: root.pad
+        x: root.pad + 1 + (root.squash ? sx.value : a.value)
+        y: root.pad + 1
         width: root.squash ? root.segW : Math.max(0, b.value - a.value)
         height: root.tabHeight
-        transform: Scale { origin.x: 0; origin.y: root.tabHeight / 2; xScale: 1 + parent.sp; yScale: 1 - parent.sp * 0.5 }
+        transform: Scale { origin.x: 0; origin.y: root.tabHeight / 2; xScale: 1 + pill.sp; yScale: 1 - pill.sp * 0.5 }
         radius: root.pillRadius
         color: root.outline ? Theme.tint : Theme.accent
         border.width: root.outline ? 1 : 0
@@ -72,9 +74,9 @@ Rectangle {
     }
     Row {
         id: row
-        x: root.pad; y: root.pad
+        x: root.pad + 1; y: root.pad + 1
         spacing: root.gap
-        width: root.fill ? root.width - root.pad * 2 : implicitWidth
+        width: root.fill ? root.width - root.pad * 2 - 2 : implicitWidth
         Repeater {
             id: rep
             model: root.model

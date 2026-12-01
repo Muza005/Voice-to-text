@@ -852,31 +852,20 @@ Window {
                     }
                     RowLayout {
                         spacing: 8
-                        Slider {
+                        JellySlider {
                             id: plen
                             Layout.fillWidth: true
-                            from: 25; to: 175; stepSize: 5; snapMode: Slider.SnapAlways
+                            from: 25; to: 175; stepSize: 5; markStep: 5
+                            majors: [25, 100, 175]
+                            suffix: "%"
                             value: Settings.paraLength
                             enabled: !Settings.paraAuto
-                            opacity: enabled ? 1 : 0.4
-                            onMoved: Settings.paraLength = value
-                            background: Rectangle {
-                                x: plen.leftPadding; y: plen.topPadding + plen.availableHeight / 2 - 3
-                                width: plen.availableWidth; height: 6; radius: 3
-                                color: Theme.dark ? "#2a2f38" : "#dcd9d1"
-                                Rectangle { width: plen.visualPosition * parent.width; height: 6; radius: 3; color: Theme.text }
-                            }
-                            handle: Rectangle {
-                                x: plen.leftPadding + plen.visualPosition * (plen.availableWidth - width)
-                                y: plen.topPadding + plen.availableHeight / 2 - height / 2
-                                width: 20; height: 20; radius: 10; color: "white"; border.color: Qt.rgba(0, 0, 0, 0.15)
-                            }
+                            onMoved: (v) => Settings.paraLength = v
                         }
                         AbstractButton {
                             implicitWidth: 28; implicitHeight: 28
-                            checkable: true
                             checked: Settings.paraAuto
-                            onToggled: Settings.paraAuto = checked
+                            onClicked: Settings.paraAuto = !Settings.paraAuto
                             Accessible.name: qsTr("Auto: the length is chosen by meaning")
                             background: Rectangle { radius: 8; color: parent.checked ? Theme.accent : Theme.bg; border.color: parent.checked ? Theme.accent : Theme.border }
                             contentItem: Item { Icon { anchors.centerIn: parent; name: "sparkles"; size: 15; color: parent.parent.checked ? "white" : Theme.muted } }
