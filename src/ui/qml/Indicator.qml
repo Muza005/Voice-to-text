@@ -26,9 +26,25 @@ Window {
            | Qt.NoDropShadowWindowHint
     title: "Voice to text"
 
-    // Wayland drag: the window covers the screen and the pill moves inside it.
-    property bool bigDrag: false
-    property point dragOff: Qt.point(0, 0)
+    // Wayland drag (layer-shell): a move is applied only after the compositor has shown the
+    // previous one. 0 = free to move, 1 = margins set and a frame requested, 2 = that frame was
+    // committed, wait for the next one: pointer events after it are in the new coordinates.
+    property int moveStage: 0
+    property point pendingDelta: Qt.point(0, 0)
+    property bool hasPending: false
+    function tryMove() {
+        if (moveStage !== 0 || !hasPending) return
+        hasPending = false
+        Overlay.dragBy(win, pendingDelta.x, pendingDelta.y)
+        moveStage = 1
+        win.requestUpdate()
+    }
+    onFrameSwapped: {
+        if (moveStage === 1) { moveStage = 2; win.requestUpdate() }
+        // Positions that came in while waiting may still be in the old coordinates: drop them and
+        // move again on the next pointer event.
+        else if (moveStage === 2) { moveStage = 0; hasPending = false }
+    }
     readonly property var sizes: ({ idle: [126, 36], rec: [250, 44], busy: [286, 56], done: [286, 56], err: [286, 56] })
     property string flash: ""            // "done" or "err" for a moment after the work ends
     property string flashTitle
@@ -82,9 +98,9 @@ Window {
     Rectangle {
         id: island
         anchors.right: parent.right
-        anchors.rightMargin: 6 + (win.bigDrag ? win.dragOff.x : 0)
+        anchors.rightMargin: 6
         anchors.top: parent.top
-        anchors.topMargin: 6 + (win.bigDrag ? win.dragOff.y : 0)
+        anchors.topMargin: 6
         property string shown: "idle"
         color: "#1c2027"
         border.color: "#3a404b"
@@ -232,35 +248,26 @@ Window {
             property bool dragged: false
             property real lx: 0
             property real ly: 0
-            property bool needAnchor: false
-            property point startP
-            property point startOff
-            onPressed: (m) => { px = m.x; py = m.y; dragged = false }
+            onPressed: (m) => { px = m.x; py = m.y; dragged = false; win.moveStage = 0; win.hasPending = false }
             onPositionChanged: (m) => {
                 const dx = m.x - px, dy = m.y - py
                 if (!dragged && Math.abs(dx) + Math.abs(dy) < 4) return
                 if (!dragged) {
                     dragged = true
                     if (!Overlay.layerShell) { win.startSystemMove(); return }   // Windows, X11
-                    win.dragOff = Overlay.beginDrag(win)
-                    win.bigDrag = true
-                    needAnchor = true
-                    return
                 }
-                if (!win.bigDrag) return
-                // In the full-screen surface the window's own coordinates are screen coordinates.
-                const p = area.mapToItem(win.contentItem, m.x, m.y)
-                if (needAnchor) { startP = p; startOff = win.dragOff; needAnchor = false; return }
-                const sz = Overlay.screenSize(win)
-                win.dragOff = Qt.point(Math.max(0, Math.min(sz.width - island.width - 12, startOff.x - (p.x - startP.x))),
-                                       Math.max(0, Math.min(sz.height - island.height - 12, startOff.y + (p.y - startP.y))))
+                // The press point stays under the pointer: the needed move is how far the pointer
+                // is from it, in coordinates that already include every move shown so far.
+                if (win.moveStage !== 0) return
+                win.pendingDelta = Qt.point(dx, dy)
+                win.hasPending = true
+                win.tryMove()
             }
-            onReleased: {
+            onReleased: (m) => {
                 if (!dragged) return
-                if (win.bigDrag) { Overlay.endDrag(win, win.dragOff); win.bigDrag = false }
-                else Overlay.remember(win)
+                if (!Overlay.layerShell) { Overlay.remember(win); return }
+                if (win.moveStage === 0) { win.pendingDelta = Qt.point(m.x - px, m.y - py); win.hasPending = true; win.tryMove() }
             }
-            onCanceled: if (win.bigDrag) { Overlay.endDrag(win, win.dragOff); win.bigDrag = false }
             onClicked: {
                 if (dragged) return
                 if (island.shown === "rec") Dictation.stop()

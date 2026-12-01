@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Shapes
+import VoiceToText.Core
 
 // Tag "arrow with a folded corner" (design/components/tag-fold.md): a 45° rounded tip on the left,
 // a straight right edge with 3 px rounding, the top right corner cut and folded (tag colour 40 %
@@ -12,6 +13,10 @@ Item {
     property bool active: false
     property bool dim: false
     property bool interactive: !small
+    // Ghost: the same shape in the app's button style (tinted fill, accent outline and text),
+    // used for "Новый тег".
+    property bool ghost: false
+    readonly property color textColor: ghost ? Theme.accentText : "white"
     signal clicked()
 
     readonly property var tagPalette: ({
@@ -31,36 +36,48 @@ Item {
     opacity: dim ? (area.containsMouse ? 0.8 : 0.45) : 1
     Behavior on opacity { NumberAnimation { duration: 200 } }
 
-    readonly property color fill: area.containsMouse && interactive ? Qt.tint(base, Qt.rgba(1, 1, 1, 0.12)) : base
+    readonly property color fill: ghost ? (area.containsMouse ? Qt.alpha(Theme.accent, 0.22) : Theme.tint)
+                                        : area.containsMouse && interactive ? Qt.tint(base, Qt.rgba(1, 1, 1, 0.12)) : base
 
     Shape {
         anchors.fill: parent
         preferredRendererType: Shape.CurveRenderer
         // Body with the tip and the cut corner.
+        // Body with the tip and the cut corner. No arcs: a zero-radius arc is dropped by some
+        // renderers (Windows drew the corner uncut). The top-right corner is one quadratic curve
+        // whose control point slides from the corner (rounded, unfolded) to the middle of the cut
+        // (a straight diagonal, folded).
         ShapePath {
             id: bodyPath
-            strokeWidth: -1
+            strokeWidth: tag.ghost ? 1 : -1
+            strokeColor: tag.ghost ? tag.textColor : "transparent"
             fillColor: tag.fill
-            readonly property real w: tag.width
-            readonly property real hh: tag.h
-            readonly property real f: tag.fold
-            startX: bodyPath.hh / 2 + 1; startY: 0
-            PathLine { x: bodyPath.w - Math.max(bodyPath.f, 3); y: 0 }
-            PathArc { x: bodyPath.w; y: Math.max(bodyPath.f, 3); radiusX: bodyPath.f > 0 ? 0 : 3; radiusY: bodyPath.f > 0 ? 0 : 3 }
+            readonly property real w: tag.width - (tag.ghost ? 0.5 : 0)
+            readonly property real hh: tag.h - (tag.ghost ? 0.5 : 0)
+            readonly property real o: tag.ghost ? 0.5 : 0
+            readonly property real c: Math.max(tag.fold, 3)
+            readonly property real k: tag.fold / tag.foldMax   // 0 rounded … 1 cut
+            startX: bodyPath.hh / 2 + 1; startY: bodyPath.o
+            PathLine { x: bodyPath.w - bodyPath.c; y: bodyPath.o }
+            PathQuad {
+                x: bodyPath.w; y: bodyPath.c
+                controlX: bodyPath.w - bodyPath.k * bodyPath.c / 2
+                controlY: bodyPath.o + bodyPath.k * bodyPath.c / 2
+            }
             PathLine { x: bodyPath.w; y: bodyPath.hh - 3 }
-            PathArc { x: bodyPath.w - 3; y: bodyPath.hh; radiusX: 3; radiusY: 3 }
+            PathQuad { x: bodyPath.w - 3; y: bodyPath.hh; controlX: bodyPath.w; controlY: bodyPath.hh }
             PathLine { x: bodyPath.hh / 2 + 1; y: bodyPath.hh }
             PathQuad { x: bodyPath.hh / 2 - 1; y: bodyPath.hh - 1; controlX: bodyPath.hh / 2 - 0.2; controlY: bodyPath.hh }
-            PathLine { x: 1; y: bodyPath.hh / 2 + 1 }
-            PathQuad { x: 1; y: bodyPath.hh / 2 - 1; controlX: 0; controlY: bodyPath.hh / 2 }
-            PathLine { x: bodyPath.hh / 2 - 1; y: 1 }
-            PathQuad { x: bodyPath.hh / 2 + 1; y: 0; controlX: bodyPath.hh / 2 - 0.2; controlY: 0 }
+            PathLine { x: 1 + bodyPath.o; y: bodyPath.hh / 2 + 1 }
+            PathQuad { x: 1 + bodyPath.o; y: bodyPath.hh / 2 - 1; controlX: bodyPath.o; controlY: bodyPath.hh / 2 }
+            PathLine { x: bodyPath.hh / 2 - 1; y: 1 + bodyPath.o }
+            PathQuad { x: bodyPath.hh / 2 + 1; y: bodyPath.o; controlX: bodyPath.hh / 2 - 0.2; controlY: bodyPath.o }
         }
         // The fold: a darker triangle in the cut.
         ShapePath {
             id: foldPath
             strokeWidth: -1
-            fillColor: Qt.darker(tag.base, 1.67)
+            fillColor: tag.fold > 0.3 ? (tag.ghost ? Qt.alpha(tag.textColor, 0.45) : Qt.darker(tag.base, 1.67)) : "transparent"
             readonly property real w: tag.width
             readonly property real f: tag.fold
             startX: foldPath.w - foldPath.f; startY: 0
@@ -76,7 +93,7 @@ Item {
         anchors.verticalCenter: parent.verticalCenter
         anchors.verticalCenterOffset: small ? 0 : 1
         text: tag.name
-        color: "white"
+        color: tag.textColor
         font.pixelSize: small ? 10 : 11
         font.weight: Font.DemiBold
     }

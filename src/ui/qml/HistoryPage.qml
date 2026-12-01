@@ -177,18 +177,12 @@ Item {
                                 }
                             }
                         }
-                        AbstractButton {
-                            id: newTagBtn
+                        TagFold {
                             Layout.leftMargin: 6
-                            implicitHeight: 28
-                            implicitWidth: newTagRow.implicitWidth + 16
-                            hoverEnabled: true
                             visible: History.tags.length < 20
+                            ghost: true
+                            name: "+  " + qsTr("New tag")
                             onClicked: tagEditor.openFor(-1, [])
-                            background: Rectangle { radius: 8; color: newTagBtn.hovered ? Theme.tint : "transparent"; border.color: Theme.border }
-                            contentItem: RowLayout { id: newTagRow; spacing: 6
-                                Text { Layout.leftMargin: 8; text: "+"; color: Theme.muted; font.pixelSize: 14 }
-                                Text { Layout.rightMargin: 8; text: qsTr("New tag"); color: Theme.muted; font.pixelSize: 12 } }
                         }
                     }
                 }
