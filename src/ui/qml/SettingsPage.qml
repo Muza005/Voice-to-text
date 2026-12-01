@@ -438,7 +438,7 @@ Item {
                             color: Theme.muted; font.pixelSize: 13
                         }
                     }
-                    KeyField { Layout.fillWidth: true; Layout.maximumWidth: 560 }
+                    KeyField { Layout.fillWidth: true; Layout.maximumWidth: 560; Layout.topMargin: 3 }
                     RowLayout {
                         spacing: 8
                         visible: statusText.text.length > 0
