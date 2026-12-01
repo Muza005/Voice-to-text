@@ -39,6 +39,8 @@ public:
     Q_INVOKABLE void setOverlayVisible(bool v);
     // Red dot on the tray icon while recording: the indicator where there is none.
     Q_INVOKABLE void setTrayRecording(bool on);
+    // The edge panel is on screen: animations keep running with the main window hidden.
+    Q_INVOKABLE void setPanelVisible(bool v);
 
 signals:
     void animationLevelChanged();
@@ -57,4 +59,5 @@ private:
     int m_level = 3;
     bool m_trayHintShown = false;
     bool m_overlayVisible = false;
+    bool m_panelVisible = false;
 };

@@ -64,7 +64,7 @@ void AppController::applyAnimationLevel()
     }
     // A hidden window does no animation work: springs jump straight to their targets.
     const bool visible = m_window && m_window->isVisible() && m_window->visibility() != QWindow::Minimized;
-    MotionClock::instance()->setLevel(visible || m_overlayVisible ? m_level : 0);
+    MotionClock::instance()->setLevel(visible || m_overlayVisible || m_panelVisible ? m_level : 0);
 }
 
 void AppController::setOverlayVisible(bool v)
@@ -178,4 +178,12 @@ void AppController::setTrayRecording(bool on)
         return;
     m_tray->setIcon(QIcon(on ? QStringLiteral(":/icons/app-rec.svg") : QStringLiteral(":/icons/app.svg")));
     m_tray->setToolTip(on ? tr("Voice to text: recording") : QStringLiteral("Voice to text"));
+}
+
+void AppController::setPanelVisible(bool v)
+{
+    if (m_panelVisible == v)
+        return;
+    m_panelVisible = v;
+    applyAnimationLevel();
 }

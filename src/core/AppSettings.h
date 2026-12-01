@@ -46,6 +46,17 @@ class AppSettings : public QObject
     Q_PROPERTY(bool saveAfterProcess READ saveAfterProcess WRITE setSaveAfterProcess NOTIFY historyChanged)
     Q_PROPERTY(bool saveAfterCopy READ saveAfterCopy WRITE setSaveAfterCopy NOTIFY historyChanged)
     Q_PROPERTY(int archiveDays READ archiveDays WRITE setArchiveDays NOTIFY historyChanged) // 7, 14, 30, 90 or 0 = never
+    // Panel at the screen edge (SPEC 7).
+    Q_PROPERTY(bool edgeOn READ edgeOn WRITE setEdgeOn NOTIFY edgeChanged)
+    Q_PROPERTY(QString edgeSide READ edgeSide WRITE setEdgeSide NOTIFY edgeChanged)   // right left top bottom tr tl br bl
+    Q_PROPERTY(QString edgeFrom READ edgeFrom WRITE setEdgeFrom NOTIFY edgeChanged)   // corners: side (left/right) or end (top/bottom)
+    Q_PROPERTY(int edgeDelay READ edgeDelay WRITE setEdgeDelay NOTIFY edgeChanged)    // 300, 500, 1000 ms
+    Q_PROPERTY(int edgeWidth READ edgeWidth WRITE setEdgeWidth NOTIFY edgeChanged)    // left/right panel, 320–640
+    Q_PROPERTY(int edgeHeight READ edgeHeight WRITE setEdgeHeight NOTIFY edgeChanged) // top/bottom panel, 280–520
+    Q_PROPERTY(bool panelPinned READ panelPinned WRITE setPanelPinned NOTIFY edgeChanged)
+    Q_PROPERTY(QString panelTheme READ panelTheme WRITE setPanelTheme NOTIFY edgeChanged)   // app, light, dark
+    Q_PROPERTY(QString panelAccent READ panelAccent WRITE setPanelAccent NOTIFY edgeChanged) // app or an accent name
+    Q_PROPERTY(QString panelOrder READ panelOrder WRITE setPanelOrder NOTIFY edgeChanged)   // "modes,input,action,result"
 
 public:
     explicit AppSettings(const QString &filePath, QObject *parent = nullptr);
@@ -84,6 +95,16 @@ public:
     bool saveAfterProcess() const { return m_saveAfterProcess; }
     bool saveAfterCopy() const { return m_saveAfterCopy; }
     int archiveDays() const { return m_archiveDays; }
+    bool edgeOn() const { return m_edgeOn; }
+    QString edgeSide() const { return m_edgeSide; }
+    QString edgeFrom() const { return m_edgeFrom; }
+    int edgeDelay() const { return m_edgeDelay; }
+    int edgeWidth() const { return m_edgeWidth; }
+    int edgeHeight() const { return m_edgeHeight; }
+    bool panelPinned() const { return m_panelPinned; }
+    QString panelTheme() const { return m_panelTheme; }
+    QString panelAccent() const { return m_panelAccent; }
+    QString panelOrder() const { return m_panelOrder; }
 
     void setTheme(const QString &v);
     void setAccent(const QString &v);
@@ -117,6 +138,16 @@ public:
     void setSaveAfterProcess(bool v);
     void setSaveAfterCopy(bool v);
     void setArchiveDays(int v);
+    void setEdgeOn(bool v);
+    void setEdgeSide(const QString &v);
+    void setEdgeFrom(const QString &v);
+    void setEdgeDelay(int v);
+    void setEdgeWidth(int v);
+    void setEdgeHeight(int v);
+    void setPanelPinned(bool v);
+    void setPanelTheme(const QString &v);
+    void setPanelAccent(const QString &v);
+    void setPanelOrder(const QString &v);
 
     void sync() { m_store.sync(); }
 
@@ -136,6 +167,7 @@ signals:
     void hotkeysChanged();
     void textChanged();
     void historyChanged();
+    void edgeChanged();
 
 private:
     template<typename T, typename Sig>
@@ -174,4 +206,14 @@ private:
     bool m_saveAfterProcess = true;
     bool m_saveAfterCopy = false;
     int m_archiveDays = 30;
+    bool m_edgeOn = true;
+    QString m_edgeSide;
+    QString m_edgeFrom;
+    int m_edgeDelay = 500;
+    int m_edgeWidth = 440;
+    int m_edgeHeight = 380;
+    bool m_panelPinned = false;
+    QString m_panelTheme;
+    QString m_panelAccent;
+    QString m_panelOrder;
 };

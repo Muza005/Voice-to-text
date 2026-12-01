@@ -21,6 +21,8 @@ class TextJob : public QObject
     Q_PROPERTY(int done READ doneCount NOTIFY progressChanged)
     Q_PROPERTY(QString partial READ partial NOTIFY progressChanged)
     Q_PROPERTY(Problem problem READ problem NOTIFY problemChanged)
+    // Who asked: "main" or "panel" (params.owner); the other one ignores the result.
+    Q_PROPERTY(QString owner READ owner NOTIFY busyChanged)
 
 public:
     enum Problem { NoProblem, NoKey, BadKey, NoFunds, Offline, ServiceError, TooLong };
@@ -43,6 +45,7 @@ public:
     int doneCount() const;
     QString partial() const;
     Problem problem() const { return m_problem; }
+    QString owner() const { return m_params.value(QStringLiteral("owner"), QStringLiteral("main")).toString(); }
 
     // params: mode ("paraphrase", "translate", "fix"), length (25..175), auto (bool),
     //         strength ("light", "notable", "retell"), target ("en", "ru", "tr", "uz"), script.

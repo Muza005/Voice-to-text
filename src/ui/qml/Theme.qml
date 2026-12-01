@@ -6,8 +6,12 @@ import VoiceToText.Core
 QtObject {
     id: t
 
-    readonly property bool dark: Settings.theme === "dark"
-        || (Settings.theme === "system" && Qt.styleHints.colorScheme !== Qt.ColorScheme.Light)
+    // The edge panel runs in its own QML engine with a context property "look" that may override
+    // the theme and the accent (SPEC 7: the panel has its own); the main window has none.
+    readonly property string themeName: typeof look !== "undefined" && look && look.theme !== "app" ? look.theme : Settings.theme
+    readonly property string accentName: typeof look !== "undefined" && look && look.accent !== "app" ? look.accent : Settings.accent
+    readonly property bool dark: themeName === "dark"
+        || (themeName === "system" && Qt.styleHints.colorScheme !== Qt.ColorScheme.Light)
 
     readonly property var accents: ({
         indigo: { fill: "#4f46e5", soft: "#a5a8ff" },
@@ -15,7 +19,7 @@ QtObject {
         teal:   { fill: "#0f766e", soft: "#5edcc8" },
         plum:   { fill: "#9333ea", soft: "#d2a8ff" }
     })
-    readonly property var acc: accents[Settings.accent] || accents.indigo
+    readonly property var acc: accents[accentName] || accents.indigo
 
     readonly property int fade: Motion.level === 0 ? 0 : 450
 

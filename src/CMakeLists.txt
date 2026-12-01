@@ -46,6 +46,9 @@ qt_add_executable(voicetotext WIN32
     app/IconProvider.cpp app/IconProvider.h
     app/SingleInstance.cpp app/SingleInstance.h
     app/Overlay.cpp app/Overlay.h
+    app/LayerShell.h
+    app/EdgeWatch.cpp app/EdgeWatch.h
+    app/EdgeController.cpp app/EdgeController.h
 )
 target_compile_definitions(voicetotext PRIVATE VT_VERSION="${PROJECT_VERSION}")
 target_link_libraries(voicetotext PRIVATE vtcore
@@ -104,6 +107,8 @@ qt_add_qml_module(voicetotext
         ui/qml/SideNav.qml
         ui/qml/KeyField.qml
         ui/qml/UsageCard.qml
+        ui/qml/EdgePanel.qml
+        ui/qml/EdgeSettings.qml
 )
 
 qt_add_translations(voicetotext

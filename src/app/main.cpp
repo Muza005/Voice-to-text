@@ -1,6 +1,7 @@
 #include "app/AppController.h"
 #include "app/IconProvider.h"
 #include "app/Overlay.h"
+#include "app/EdgeController.h"
 #include "app/SingleInstance.h"
 #include "audio/AudioFileReader.h"
 #include "audio/MicCapture.h"
@@ -29,6 +30,20 @@
 #include <QQuickStyle>
 #include <QQuickWindow>
 #include <QTimer>
+
+namespace {
+// The same C++ object as a QML singleton in every engine: the main window and the edge panel run
+// in two engines and must share settings, dictation and text work. qmlRegisterSingletonInstance
+// serves one engine only.
+template<typename T>
+void registerShared(const char *name, T *obj)
+{
+    qmlRegisterSingletonType<T>("VoiceToText.Core", 1, 0, name, [obj](QQmlEngine *, QJSEngine *) -> T * {
+        QQmlEngine::setObjectOwnership(obj, QQmlEngine::CppOwnership);
+        return obj;
+    });
+}
+} // namespace
 
 int main(int argc, char *argv[])
 {
@@ -144,21 +159,24 @@ int main(int argc, char *argv[])
     AppController controller(&settings, &engine);
     QObject::connect(&single, &SingleInstance::showRequested, &controller, &AppController::showWindow);
 
-    qmlRegisterSingletonInstance("VoiceToText.Core", 1, 0, "Settings", &settings);
-    qmlRegisterSingletonInstance("VoiceToText.Core", 1, 0, "Secrets", &secrets);
-    qmlRegisterSingletonInstance("VoiceToText.Core", 1, 0, "KeyCheck", &keyChecker);
-    qmlRegisterSingletonInstance("VoiceToText.Core", 1, 0, "App", &controller);
-    qmlRegisterSingletonInstance("VoiceToText.Core", 1, 0, "Dictation", &dictation);
-    qmlRegisterSingletonInstance("VoiceToText.Core", 1, 0, "AudioFiles", &audioFiles);
-    qmlRegisterSingletonInstance("VoiceToText.Core", 1, 0, "Hotkeys", hotkeys);
-    qmlRegisterSingletonInstance("VoiceToText.Core", 1, 0, "Overlay", &overlay);
-    qmlRegisterSingletonInstance("VoiceToText.Core", 1, 0, "TextJob", &textJob);
-    qmlRegisterSingletonInstance("VoiceToText.Core", 1, 0, "Store", &store);
-    qmlRegisterSingletonInstance("VoiceToText.Core", 1, 0, "History", &history);
-    qmlRegisterSingletonInstance("VoiceToText.Core", 1, 0, "HistoryList", &historyModel);
+    registerShared("Settings", &settings);
+    registerShared("Secrets", &secrets);
+    registerShared("KeyCheck", &keyChecker);
+    registerShared("App", &controller);
+    registerShared("Dictation", &dictation);
+    registerShared("AudioFiles", &audioFiles);
+    registerShared("Hotkeys", hotkeys);
+    registerShared("Overlay", &overlay);
+    registerShared("TextJob", &textJob);
+    registerShared("Store", &store);
+    registerShared("History", &history);
+    // Panel at the screen edge (SPEC 7): its own window and QML engine, created on first show.
+    EdgeController edge(&settings, &engine);
+    registerShared("Edge", &edge);
+    registerShared("HistoryList", &historyModel);
     QObject::connect(&audioFiles, &AudioFileReader::done, &dictation,
                      [&dictation](const QVector<float> &s, const QString &) { dictation.transcribeSamples(s, QStringLiteral("file")); });
-    qmlRegisterSingletonInstance("VoiceToText.Core", 1, 0, "Motion", MotionClock::instance());
+    registerShared("Motion", MotionClock::instance());
     qmlRegisterType<Spring>("VoiceToText.Core", 1, 0, "Spring");
     engine.addImageProvider(QStringLiteral("icon"), new IconProvider);
 
@@ -220,6 +238,15 @@ int main(int argc, char *argv[])
                 if (auto *h = window->findChild<QObject *>(QStringLiteral("historyPage")))
                     QMetaObject::invokeMethod(h, "devState", Q_ARG(QVariant, qEnvironmentVariable("VT_HISTORY")));
             });
+        // VT_PANEL=state: show the edge panel (state: "", "edit", "para", "tr") and grab it into VT_SHOT_PANEL.
+        if (qEnvironmentVariableIsSet("VT_PANEL")) {
+            QTimer::singleShot(200, &edge, [&edge] { edge.show(); });
+            QTimer::singleShot(700, &edge, [] {
+                for (QWindow *tw : QGuiApplication::topLevelWindows())
+                    if (tw->objectName() == QLatin1String("edgePanel"))
+                        QMetaObject::invokeMethod(tw, "devState", Q_ARG(QVariant, qEnvironmentVariable("VT_PANEL")));
+            });
+        }
         // VT_INDICATOR=done|err: show the indicator in that state for the shot.
         if (qEnvironmentVariableIsSet("VT_INDICATOR")) {
             QTimer::singleShot(300, window, [window] {
@@ -233,6 +260,10 @@ int main(int argc, char *argv[])
         }
         QTimer::singleShot(shotMs, window, [window] {
             window->grabWindow().save(qEnvironmentVariable("VT_SCREENSHOT"));
+            if (qEnvironmentVariableIsSet("VT_SHOT_PANEL"))
+                for (QWindow *tw : QGuiApplication::topLevelWindows())
+                    if (auto *w = qobject_cast<QQuickWindow *>(tw); w && tw->objectName() == QLatin1String("edgePanel"))
+                        w->grabWindow().save(qEnvironmentVariable("VT_SHOT_PANEL"));
             if (qEnvironmentVariableIsSet("VT_SHOT_INDICATOR"))
                 for (QWindow *tw : QGuiApplication::topLevelWindows())
                     if (auto *w = qobject_cast<QQuickWindow *>(tw); w && w != window && w->isVisible())

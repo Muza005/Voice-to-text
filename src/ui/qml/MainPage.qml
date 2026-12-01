@@ -82,7 +82,7 @@ Item {
         if (!t.trim()) { input.forceActiveFocus(); return }
         const detected = TextJob.detectLanguage(t)
         const p = { mode: Settings.mode, length: Settings.paraLength, auto: Settings.paraAuto,
-                    strength: Settings.paraStrength, sourceLanguage: detected }
+                    strength: Settings.paraStrength, sourceLanguage: detected, owner: "main" }
         if (Settings.mode === "translate") {
             p.target = resultPane.effectiveTarget(detected)
             p.script = Settings.targetScript
@@ -106,6 +106,7 @@ Item {
     Connections {
         target: TextJob
         function onFinished(result, params) {
+            if (params.owner === "panel") return
             resultPane.params = page.pendingParams
             resultPane.generated = result
             resultPane.result = result
@@ -137,7 +138,7 @@ Item {
         return qsTr("You can also drop an audio file here.")
     }
     function deliver(text, source) {
-        if (!text) return
+        if (!text || source === "panel") return
         // New text goes after what is already there, on a new line if that ends a sentence.
         const cur = input.text
         const glue = cur.length === 0 ? "" : /[.!?…]\s*$/.test(cur) ? "\n" : /\s$/.test(cur) ? "" : " "

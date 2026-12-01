@@ -37,7 +37,7 @@
 <context>
     <name>MainPage</name>
     <message numerus="yes">
-        <location filename="../src/ui/qml/MainPage.qml" line="238"/>
+        <location filename="../src/ui/qml/MainPage.qml" line="239"/>
         <source>%n more waiting.</source>
         <translation>
             <numerusform>%n more waiting.</numerusform>

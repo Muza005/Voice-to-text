@@ -11,6 +11,25 @@ const QStringList kSpeech{QStringLiteral("auto"), QStringLiteral("ru"), QStringL
 const QStringList kScripts{QStringLiteral("latin"), QStringLiteral("cyrillic")};
 const QList<int> kChunks{60, 30, 120, 300};
 const QList<int> kArchiveDays{30, 7, 14, 90, 0};
+const QStringList kSides{QStringLiteral("right"), QStringLiteral("left"), QStringLiteral("top"), QStringLiteral("bottom"),
+                         QStringLiteral("tr"), QStringLiteral("tl"), QStringLiteral("br"), QStringLiteral("bl")};
+const QStringList kFrom{QStringLiteral("side"), QStringLiteral("end")};
+const QList<int> kDelays{500, 300, 1000};
+const QStringList kPanelThemes{QStringLiteral("app"), QStringLiteral("light"), QStringLiteral("dark")};
+const QStringList kPanelAccents{QStringLiteral("app"), QStringLiteral("indigo"), QStringLiteral("coral"), QStringLiteral("teal"), QStringLiteral("plum")};
+
+QString order(const QString &v)
+{
+    // All four blocks, each once; anything else falls back to the default order.
+    const QStringList want{QStringLiteral("modes"), QStringLiteral("input"), QStringLiteral("action"), QStringLiteral("result")};
+    QStringList got = v.split(QLatin1Char(','), Qt::SkipEmptyParts);
+    QStringList sorted = got;
+    sorted.sort();
+    QStringList w = want;
+    w.sort();
+    return sorted == w ? got.join(QLatin1Char(',')) : want.join(QLatin1Char(','));
+}
+
 const QStringList kModes{QStringLiteral("paraphrase"), QStringLiteral("translate"), QStringLiteral("fix")};
 const QStringList kStrengths{QStringLiteral("notable"), QStringLiteral("light"), QStringLiteral("retell")};
 const QStringList kTargets{QStringLiteral("en"), QStringLiteral("ru"), QStringLiteral("tr"), QStringLiteral("uz")};
@@ -79,6 +98,16 @@ AppSettings::AppSettings(const QString &filePath, QObject *parent)
     m_saveAfterProcess = m_store.value("saveAfterProcess", true).toBool();
     m_saveAfterCopy = m_store.value("saveAfterCopy", false).toBool();
     m_archiveDays = pickInt(m_store.value("archiveDays", 30).toInt(), kArchiveDays);
+    m_edgeOn = m_store.value("edgeOn", true).toBool();
+    m_edgeSide = pick(m_store.value("edgeSide").toString(), kSides);
+    m_edgeFrom = pick(m_store.value("edgeFrom").toString(), kFrom);
+    m_edgeDelay = pickInt(m_store.value("edgeDelay", 500).toInt(), kDelays);
+    m_edgeWidth = std::clamp(m_store.value("edgeWidth", 440).toInt(), 320, 640);
+    m_edgeHeight = std::clamp(m_store.value("edgeHeight", 380).toInt(), 280, 520);
+    m_panelPinned = m_store.value("panelPinned", false).toBool();
+    m_panelTheme = pick(m_store.value("panelTheme").toString(), kPanelThemes);
+    m_panelAccent = pick(m_store.value("panelAccent").toString(), kPanelAccents);
+    m_panelOrder = order(m_store.value("panelOrder").toString());
     m_store.endGroup();
 }
 
@@ -131,3 +160,13 @@ void AppSettings::setSaveAfterVoice(bool v) { write(m_saveAfterVoice, v, "saveAf
 void AppSettings::setSaveAfterProcess(bool v) { write(m_saveAfterProcess, v, "saveAfterProcess", &AppSettings::historyChanged); }
 void AppSettings::setSaveAfterCopy(bool v) { write(m_saveAfterCopy, v, "saveAfterCopy", &AppSettings::historyChanged); }
 void AppSettings::setArchiveDays(int v) { write(m_archiveDays, pickInt(v, kArchiveDays), "archiveDays", &AppSettings::historyChanged); }
+void AppSettings::setEdgeOn(bool v) { write(m_edgeOn, v, "edgeOn", &AppSettings::edgeChanged); }
+void AppSettings::setEdgeSide(const QString &v) { write(m_edgeSide, pick(v, kSides), "edgeSide", &AppSettings::edgeChanged); }
+void AppSettings::setEdgeFrom(const QString &v) { write(m_edgeFrom, pick(v, kFrom), "edgeFrom", &AppSettings::edgeChanged); }
+void AppSettings::setEdgeDelay(int v) { write(m_edgeDelay, pickInt(v, kDelays), "edgeDelay", &AppSettings::edgeChanged); }
+void AppSettings::setEdgeWidth(int v) { write(m_edgeWidth, std::clamp(v, 320, 640), "edgeWidth", &AppSettings::edgeChanged); }
+void AppSettings::setEdgeHeight(int v) { write(m_edgeHeight, std::clamp(v, 280, 520), "edgeHeight", &AppSettings::edgeChanged); }
+void AppSettings::setPanelPinned(bool v) { write(m_panelPinned, v, "panelPinned", &AppSettings::edgeChanged); }
+void AppSettings::setPanelTheme(const QString &v) { write(m_panelTheme, pick(v, kPanelThemes), "panelTheme", &AppSettings::edgeChanged); }
+void AppSettings::setPanelAccent(const QString &v) { write(m_panelAccent, pick(v, kPanelAccents), "panelAccent", &AppSettings::edgeChanged); }
+void AppSettings::setPanelOrder(const QString &v) { write(m_panelOrder, order(v), "panelOrder", &AppSettings::edgeChanged); }

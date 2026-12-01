@@ -367,7 +367,7 @@ Item {
                 // ================= Screen edge (stage 5)
                 Card {
                     visible: page.section === "edge"
-                    Text { Layout.fillWidth: true; wrapMode: Text.Wrap; text: qsTr("The panel at the screen edge comes in the next stage."); color: Theme.muted; font.pixelSize: 14 }
+                    EdgeSettings { Layout.fillWidth: true }
                 }
 
                 // ================= Copying and history
