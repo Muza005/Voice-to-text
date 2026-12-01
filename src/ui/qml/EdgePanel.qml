@@ -111,80 +111,61 @@ Window {
                     id: gearBtn
                     visible: !pw.editing
                     iconName: "settings"; tip: qsTr("Panel settings")
-                    active: gear.visible
-                    onClicked: gear.visible ? gear.close() : gear.open()
-                    Popup {
+                    active: gear.isOpen
+                    onClicked: gear.toggle()
+                    // the spring menu of the canvas (EdgePanels:132-151, D-003): right 0, top 34, 216 wide
+                    SpringMenu {
                         id: gear
-                        onVisibleChanged: pw.gearOpen = visible
-                        x: gearBtn.width - width
-                        y: gearBtn.height + 6
-                        width: 216
-                        padding: 5
-                        background: Rectangle { radius: 13; color: Theme.menu; border.color: Theme.border }
-                        enter: Transition {
-                            ParallelAnimation {
-                                NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Motion.level === 0 ? 0 : 160 }
-                                NumberAnimation { property: "scale"; from: 0.92; to: 1; duration: Motion.level === 0 ? 0 : 260; easing.type: Easing.OutBack }
-                            }
+                        onIsOpenChanged: pw.gearOpen = isOpen
+                        alignRight: true
+                        gap: 6
+                        menuWidth: 216
+                        pad: 5; rowHeight: 34; fontSize: 13; iconSize: 15; radius: 13; rowRadius: 8; rowSide: 9; tickSize: 14
+                        iconColor: Theme.muted
+                        borderColor: Theme.border
+                        model: [
+                            { value: "widgets", label: qsTr("Widgets"), icon: "layers" },
+                            { value: "theme", label: Theme.dark ? qsTr("Light theme") : qsTr("Dark theme"), icon: Theme.dark ? "sun" : "moon" },
+                            { value: "pin", label: qsTr("Do not hide the panel"), icon: "pin", tick: Settings.panelPinned },
+                            { value: "all", label: qsTr("All settings"), icon: "settings" }
+                        ]
+                        onPicked: (id) => {
+                            if (id === "widgets") pw.editing = true
+                            else if (id === "theme") Settings.panelTheme = Theme.dark ? "light" : "dark"
+                            else if (id === "pin") Settings.panelPinned = !Settings.panelPinned
+                            else if (id === "all") Edge.openMain("settings", "edge")
                         }
-                        contentItem: ColumnLayout {
-                            spacing: 0
-                            Repeater {
-                                model: [
-                                    { id: "widgets", label: qsTr("Widgets"), icon: "layers" },
-                                    { id: "theme", label: Theme.dark ? qsTr("Light theme") : qsTr("Dark theme"), icon: Theme.dark ? "sun" : "moon" },
-                                    { id: "pin", label: qsTr("Do not hide the panel"), icon: "pin", tick: Settings.panelPinned },
-                                    { id: "all", label: qsTr("All settings"), icon: "settings" }
-                                ]
-                                AbstractButton {
-                                    id: gi
-                                    required property var modelData
-                                    Layout.fillWidth: true
-                                    implicitHeight: 34
-                                    hoverEnabled: true
-                                    onClicked: {
-                                        const id = modelData.id
-                                        gear.close()
-                                        if (id === "widgets") pw.editing = true
-                                        else if (id === "theme") Settings.panelTheme = Theme.dark ? "light" : "dark"
-                                        else if (id === "pin") Settings.panelPinned = !Settings.panelPinned
-                                        else if (id === "all") Edge.openMain("settings", "edge")
-                                    }
-                                    background: Rectangle { radius: 8; color: gi.hovered ? Theme.tint : "transparent" }
-                                    contentItem: RowLayout {
-                                        spacing: 10
-                                        Icon { Layout.leftMargin: 9; name: gi.modelData.icon; size: 15; color: Theme.muted }
-                                        Text { Layout.fillWidth: true; text: gi.modelData.label; color: Theme.text; font.pixelSize: 13 }
-                                        Icon { Layout.rightMargin: 9; visible: !!gi.modelData.tick; name: "check"; size: 14; color: Theme.accentText }
-                                    }
-                                }
-                            }
-                            Rectangle { Layout.fillWidth: true; Layout.topMargin: 3; Layout.preferredHeight: 1; color: Theme.border }
-                            RowLayout {
-                                Layout.fillWidth: true
-                                Layout.margins: 9
-                                Layout.topMargin: 8
-                                Layout.bottomMargin: 5
-                                Text { Layout.fillWidth: true; text: qsTr("Colour"); color: Theme.muted; font.pixelSize: 12 }
-                                Repeater {
-                                    model: ["indigo", "coral", "teal", "plum"]
-                                    AbstractButton {
-                                        required property string modelData
-                                        readonly property bool on: Theme.accentName === modelData
-                                        width: 22; height: 22
-                                        onClicked: Settings.panelAccent = modelData
-                                        background: Rectangle {
-                                            radius: 11; color: "transparent"
-                                            border.width: 2; border.color: parent.on ? Theme.text : "transparent"
-                                            Rectangle { anchors.centerIn: parent; width: 14; height: 14; radius: 7; color: Theme.accents[parent.parent.modelData].fill }
+                        footer: Component {
+                            Item {
+                                implicitHeight: colorRow.implicitHeight + 16
+                                Rectangle { width: parent.width; y: 3; height: 1; color: Theme.border }
+                                RowLayout {
+                                    id: colorRow
+                                    x: 9; y: 11
+                                    width: parent.width - 18
+                                    Text { Layout.fillWidth: true; text: qsTr("Colour"); color: Theme.muted; font.pixelSize: 12 }
+                                    Repeater {
+                                        model: ["indigo", "coral", "teal", "plum"]
+                                        AbstractButton {
+                                            id: sw
+                                            required property string modelData
+                                            readonly property bool on: Theme.accentName === modelData
+                                            implicitWidth: 22; implicitHeight: 22
+                                            onClicked: Settings.panelAccent = modelData
+                                            scale: pressed ? 0.95 : 1
+                                            PressBehavior on scale {}
+                                            background: Rectangle {
+                                                radius: 11; color: "transparent"
+                                                border.width: 2; border.color: sw.on ? Theme.text : "transparent"
+                                                Rectangle { anchors.centerIn: parent; width: 14; height: 14; radius: 7; color: Theme.accents[sw.modelData].fill }
+                                            }
                                         }
                                     }
                                 }
                             }
                         }
                     }
-                }
-                PanelIcon { visible: !pw.editing; iconName: "maximize-2"; tip: qsTr("Open the window"); onClicked: Edge.openMain("main") }
+                }                PanelIcon { visible: !pw.editing; iconName: "maximize-2"; tip: qsTr("Open the window"); onClicked: Edge.openMain("main") }
             }
 
             // ================= blocks
@@ -446,50 +427,12 @@ Window {
                 Layout.rightMargin: 8
                 spacing: 6
                 Text { text: qsTr("YOUR TEXT"); color: Theme.muted; font.pixelSize: 11; font.weight: Font.DemiBold; font.letterSpacing: 0.55 }
-                AbstractButton {
-                    id: langBtn
-                    readonly property var names: ({ auto: qsTr("Auto"), ru: "Русский", en: "English", tr: "Türkçe", uz: "Oʻzbekcha" })
-                    implicitHeight: 22
-                    leftPadding: 7; rightPadding: 6
-                    implicitWidth: langRow.implicitWidth + leftPadding + rightPadding
-                    onClicked: langMenu.visible ? langMenu.close() : langMenu.open()
-                    background: Rectangle { radius: 11; color: Theme.tint; border.color: langMenu.visible ? Theme.accentText : "transparent" }
-                    contentItem: RowLayout {
-                        id: langRow
-                        spacing: 4
-                        Text { text: langBtn.names[Settings.speechLanguage]; color: Theme.accentText; font.pixelSize: 12; font.weight: Font.DemiBold }
-                        Icon { name: "chevron-down"; size: 11; color: Theme.accentText; rotation: langMenu.visible ? 180 : 0; Behavior on rotation { NumberAnimation { duration: 200 } } }
-                    }
-                    Popup {
-                        id: langMenu
-                        onVisibleChanged: pw.langOpen = visible
-                        y: langBtn.height + 6
-                        width: 196
-                        padding: 5
-                        background: Rectangle { radius: 12; color: Theme.menu; border.color: Theme.border }
-                        contentItem: Column {
-                            Repeater {
-                                model: ["auto", "ru", "en", "tr", "uz"]
-                                AbstractButton {
-                                    id: lo
-                                    required property string modelData
-                                    width: 186; height: 32
-                                    hoverEnabled: true
-                                    onClicked: { Settings.speechLanguage = modelData; langMenu.close() }
-                                    background: Rectangle { radius: 8; color: lo.hovered ? Theme.tint : "transparent" }
-                                    contentItem: RowLayout {
-                                        Text { Layout.leftMargin: 9; Layout.fillWidth: true; text: langBtn.names[lo.modelData]; color: Theme.text; font.pixelSize: 13 }
-                                        Icon { Layout.rightMargin: 9; visible: Settings.speechLanguage === lo.modelData; name: "check"; size: 14; color: Theme.accentText }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
+                // the language: a spring dropdown, as in the window (D-003, D-013)
+                LangPill { compact: true; sourceText: pw.text; onOpenChanged: pw.langOpen = open }
                 Item { Layout.fillWidth: true }
                 RowLayout {
                     spacing: 6
-                    readonly property color tone: pw.text.length > 100000 ? "#ef4444" : pw.text.length > 90000 ? "#ff9f0a" : Theme.text2
+                    readonly property color tone: pw.text.length >= 100000 ? "#ff5a5f" : pw.text.length >= 90000 ? "#ff9f0a" : Theme.text2   // D-017
                     // the filling ring (canvas data-ms-limit)
                     Canvas {
                         width: 16; height: 16
@@ -514,8 +457,9 @@ Window {
                     }
                     Text {
                         visible: inp.width >= 380
-                        text: pw.text.length.toLocaleString(Qt.locale(), "f", 0) + " / " + (100000).toLocaleString(Qt.locale(), "f", 0)
-                        color: pw.text.length > 90000 ? parent.tone : Theme.muted
+                        readonly property var loc: Qt.locale(Settings.language === "en" ? "en_US" : "ru_RU")
+                        text: pw.text.length.toLocaleString(loc, "f", 0) + " / " + (100000).toLocaleString(loc, "f", 0)
+                        color: pw.text.length >= 90000 ? parent.tone : Theme.muted
                         font.pixelSize: 11; font.features: { "tnum": 1 }
                     }
                 }
@@ -583,7 +527,13 @@ Window {
                         enabled: !inp.finishing && (Dictation.state === Dictation.Idle || inp.recording)
                         Accessible.name: inp.recording ? qsTr("Stop and recognize") : qsTr("Start recording")
                         onClicked: inp.recording ? Dictation.stop() : Dictation.start("panel")
-                        background: Rectangle { radius: 15; color: inp.recording ? "#dc2626" : Theme.tint; Behavior on color { enabled: !Theme.changing; ColorAnimation { duration: 200 } } }
+                        scale: pressed ? 0.95 : 1
+                        PressBehavior on scale {}
+                        background: Item {
+                            // .recon: recpulse 1.2 s, 0 → 8 px of rgba(239,68,68,.45) (D-071)
+                            RecPulse { running: inp.recording; spread: 8; period: 1200; tone: "#ef4444" }
+                            Rectangle { anchors.fill: parent; radius: 15; color: inp.recording ? "#dc2626" : Theme.tint; Behavior on color { enabled: !Theme.changing; ColorAnimation { duration: 200 } } }
+                        }
                         contentItem: Item {
                             Icon { anchors.centerIn: parent; visible: !inp.recording; name: "mic"; size: 15; color: Theme.accentText }
                             Row {
@@ -597,7 +547,7 @@ Window {
                         Layout.fillWidth: true
                         Layout.preferredHeight: 22
                         live: inp.recording
-                        color: Theme.accentText
+                        color: inp.recording || inp.finishing ? Theme.accentText : Theme.muted   // EdgePanels:601
                         opacity: inp.recording ? 1 : 0.35
                         Behavior on opacity { NumberAnimation { duration: 350 } }
                     }

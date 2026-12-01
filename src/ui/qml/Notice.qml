@@ -48,6 +48,8 @@ Rectangle {
                 implicitHeight: 30
                 implicitWidth: lbl.implicitWidth + 24
                 onClicked: modelData.f()
+                scale: pressed ? 0.96 : 1
+                PressBehavior on scale {}
                 background: Rectangle { radius: 9; color: parent.hovered ? Theme.tint : "transparent"; border.color: Theme.border2 }
                 contentItem: Text { id: lbl; text: parent.modelData.t; color: Theme.accentText; font.pixelSize: 13; font.weight: Font.Medium; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
             }

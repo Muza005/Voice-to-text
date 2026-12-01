@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Controls.Basic
 import QtQuick.Controls.Basic as C
 import QtQuick.Layouts
+import QtQuick.Effects
 import QtMultimedia
 import VoiceToText.Core
 
@@ -52,6 +53,8 @@ ApplicationWindow {
         // intro: the header comes first (canvas --d 0 ms)
         opacity: mainPage.enterAt(0)
         transform: Translate { y: (1 - mainPage.enterAt(0)) * 10 }
+        layer.enabled: mainPage.introBlur(0)
+        layer.effect: MultiEffect { blurEnabled: true; blurMax: 12; blur: (1 - mainPage.enterAt(0)) * 0.5 }
         RowLayout {
             anchors.fill: parent
             anchors.leftMargin: 28
@@ -69,12 +72,13 @@ ApplicationWindow {
                 hoverEnabled: true
                 onClicked: updateDialog.openList(false)
                 Accessible.name: updText.text
-                scale: pressed ? 0.97 : 1
-                Behavior on scale { NumberAnimation { duration: 160; easing.type: Easing.OutBack } }
+                // a link on the canvas (Main:131): no hover fill, no press; it enters with the others
+                // at 1.1 s, rising 10 px (D-025)
                 opacity: visible ? mainPage.enterAt(1100) : 0
+                transform: Translate { y: (1 - mainPage.enterAt(1100)) * 10 }
                 background: Rectangle {
                     radius: 16
-                    color: updPill.hovered ? Qt.alpha(Theme.accent, Theme.dark ? 0.3 : 0.16) : Theme.tint
+                    color: Theme.tint
                     border.color: Theme.accentText
                     clip: true
                     Rectangle {
@@ -84,14 +88,15 @@ ApplicationWindow {
                         gradient: Gradient {
                             orientation: Gradient.Horizontal
                             GradientStop { position: 0; color: "transparent" }
-                            GradientStop { position: 0.5; color: Qt.rgba(1, 1, 1, Theme.dark ? 0.28 : 0.5) }
+                            GradientStop { position: 0.5; color: Qt.rgba(1, 1, 1, 0.28) }
                             GradientStop { position: 1; color: "transparent" }
                         }
                         SequentialAnimation on x {
                             running: updPill.visible && Motion.level >= 2
                             loops: Animation.Infinite
-                            NumberAnimation { from: -120; to: updPill.width + 40; duration: 1600; easing.type: Easing.InOutSine }
-                            PauseAnimation { duration: 1600 }
+                            // @keyframes shine{0%{-120px}60%,100%{220px}} 3.2s ease-in-out
+                            NumberAnimation { from: -120; to: 220; duration: 1920; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.42, 0, 0.58, 1, 1, 1] }
+                            PauseAnimation { duration: 1280 }
                         }
                         x: -120
                     }
@@ -122,7 +127,8 @@ ApplicationWindow {
         implicitWidth: hlRow.implicitWidth + 28
         hoverEnabled: true
         Accessible.name: label
-        background: Rectangle { radius: 10; color: hl.hovered ? Theme.tint : "transparent"; Behavior on color { enabled: !Theme.changing; ColorAnimation { duration: 200 } } }
+        // Main:136-145: no hover fill, only the icon plays (D-005)
+        background: null
         contentItem: Item {
             RowLayout {
                 id: hlRow

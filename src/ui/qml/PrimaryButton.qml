@@ -12,7 +12,7 @@ Button {
     font.pixelSize: 14
     font.weight: Font.DemiBold
     scale: pressed ? 0.96 : 1
-    Behavior on scale { NumberAnimation { duration: 160; easing.type: Easing.OutBack } }
+    PressBehavior on scale {}
     contentItem: Text {
         text: b.text
         font: b.font

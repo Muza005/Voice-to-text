@@ -6,6 +6,7 @@ AbstractButton {
     property string iconName
     property string tip
     property bool active: false
+    property int iconSize: 19
     implicitWidth: 38
     implicitHeight: 38
     hoverEnabled: true
@@ -13,8 +14,8 @@ AbstractButton {
     ToolTip.visible: hovered && tip.length > 0
     ToolTip.delay: 600
     ToolTip.text: tip
-    scale: pressed ? 0.94 : 1
-    Behavior on scale { NumberAnimation { duration: 160; easing.type: Easing.OutBack } }
+    scale: pressed ? 0.96 : 1
+    PressBehavior on scale {}
     background: Rectangle {
         radius: 11
         color: b.active ? Theme.tint : b.hovered ? Theme.tint : "transparent"
@@ -25,7 +26,7 @@ AbstractButton {
         Icon {
             anchors.centerIn: parent
             name: b.iconName
-            size: 19
+            size: b.iconSize
             color: b.active || b.hovered ? Theme.accentText : Theme.muted
             opacity: b.enabled ? 1 : 0.4
         }

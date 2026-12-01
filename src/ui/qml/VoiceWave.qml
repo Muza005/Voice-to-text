@@ -84,7 +84,8 @@ Item {
                 color: w.color
                 // Edge mask: transparent → black 18% … black 92% → transparent.
                 readonly property real fx: (x + row.x + 1.5) / Math.max(1, w.width)
-                opacity: (w.live ? 0.6 : 1) * (fx < 0.18 ? Math.max(0, fx / 0.18) : fx > 0.92 ? Math.max(0, (1 - fx) / 0.08) : 1)
+                // voice.js: .6 while live, .15 once stopped (D-023)
+                opacity: (w.live ? 0.6 : 0.15) * (fx < 0.18 ? Math.max(0, fx / 0.18) : fx > 0.92 ? Math.max(0, (1 - fx) / 0.08) : 1)
                 property real target: !w.animated && w.live ? w.still(index)
                                              : w.live ? (w.samples[index] ?? w.rest) : w.rest
                 transform: Scale { origin.y: w.height / 2; yScale: target }
@@ -93,7 +94,7 @@ Item {
                     enabled: !w.live && w.animated
                     SequentialAnimation {
                         PauseAnimation { duration: (w.barCount - index) * 6 }
-                        NumberAnimation { duration: 500; easing.type: Easing.OutQuint }
+                        NumberAnimation { duration: 500; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.23, 1, 0.32, 1, 1, 1] }
                     }
                 }
             }

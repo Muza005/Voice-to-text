@@ -33,6 +33,8 @@ Item {
         // cubic-bezier(.16,1,.3,1) is close to an expo out
         return u >= 1 ? 1 : 1 - Math.pow(2, -10 * u)
     }
+    // Main @keyframes enter: blur(6px) → none with the rise (D-035); only while it plays, from "smooth" up
+    function introBlur(ms) { return intro === "run" && Motion.level >= 2 && enterAt(ms) < 0.999 }
     property alias resultSphere: resultPane.sphere
     property alias resultSphereHidden: resultPane.sphereHidden
     onSaved: (m) => toasts.show(m, m === qsTr("Saved to history") ? Theme.accentText : "#f87171")
@@ -192,6 +194,8 @@ Item {
     Shortcut { sequences: ["Ctrl+=", "Ctrl++"]; onActivated: Settings.fontPx = Settings.fontPx + 1 }
     Shortcut { sequence: "Ctrl+-"; onActivated: Settings.fontPx = Settings.fontPx - 1 }
 
+    // numbers as on the canvas (toLocaleString("ru-RU")): "1 234", not the system "1,234"
+    readonly property var numLocale: Qt.locale(Settings.language === "en" ? "en_US" : "ru_RU")
     readonly property bool recording: Dictation.state === Dictation.Recording
     readonly property bool finishing: Dictation.state === Dictation.Finishing || AudioFiles.busy
     readonly property real sec: Dictation.elapsedMs / 1000
@@ -318,6 +322,8 @@ Item {
             // intro
             opacity: page.enterAt(90)
             transform: Translate { y: (1 - page.enterAt(90)) * 10 }
+            layer.enabled: page.introBlur(90)
+            layer.effect: MultiEffect { blurEnabled: true; blurMax: 12; blur: (1 - page.enterAt(90)) * 0.5 }
             Layout.fillWidth: true
         }
 
@@ -330,6 +336,8 @@ Item {
                 id: leftPane
                 opacity: page.enterAt(180)
                 transform: Translate { y: (1 - page.enterAt(180)) * 10 }
+                layer.enabled: page.introBlur(180)
+                layer.effect: MultiEffect { blurEnabled: true; blurMax: 12; blur: (1 - page.enterAt(180)) * 0.5 }
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 radius: 18
@@ -406,10 +414,13 @@ Item {
                         readonly property bool tight: width < (Settings.speechLanguage === "uz" ? 640 : 480)
                         Text { text: qsTr("YOUR TEXT"); color: Theme.muted; font.pixelSize: 12; font.weight: Font.DemiBold; font.letterSpacing: 0.7 }
                         // Language of the text and of dictation: one choice for both (canvas).
-                        LangPill {}
+                        LangPill { id: langPill; sourceText: input.text }
                         Seg {
-                            visible: Settings.speechLanguage === "uz"
-                            tabHeight: 24
+                            visible: langPill.shown === "uz"
+                            // canvas Main:198-200: 26 px buttons, 10 px inside (D-016)
+                            tabHeight: 26
+                            sidePad: 10
+                            boxRadius: 9
                             squash: true
                             model: [{ label: "Lotin", value: "latin" }, { label: "Кирилл", value: "cyrillic" }]
                             value: Settings.uzScript
@@ -421,7 +432,8 @@ Item {
                         RowLayout {
                             spacing: 6
                             Layout.rightMargin: 8
-                            readonly property color tone: input.length > 100000 ? "#ef4444" : input.length > 90000 ? "#ff9f0a" : Theme.text2
+                            // kit:446-477: is-full at >= MAX in --ms-red, is-near from 90 000 in --ms-orange (D-017)
+                            readonly property color tone: input.length >= 100000 ? "#ff5a5f" : input.length >= 90000 ? "#ff9f0a" : Theme.text2
                             // canvas data-ms-limit: the ring fills on a 280/22 spring, the number bumps
                             // (1.12 → 1, 520/16) on every change, both shake when the limit is reached
                             Spring { id: limF; stiffness: 280; damping: 22; to: input.length ? Math.max(0.03, Math.min(1, input.length / 100000)) : 0 }
@@ -462,8 +474,9 @@ Item {
                             Text {
                                 visible: !inHead.tight
                                 transform: [Translate { x: limS.value * 0.5 }, Scale { origin.x: 0; origin.y: 8; xScale: limC.value; yScale: limC.value }]
-                                text: qsTr("%1 of %2").arg(input.length.toLocaleString(Qt.locale(), "f", 0)).arg((100000).toLocaleString(Qt.locale(), "f", 0))
-                                color: input.length > 90000 ? parent.tone : Theme.muted
+                                text: qsTr("%1 of %2").arg(input.length.toLocaleString(page.numLocale, "f", 0)).arg((100000).toLocaleString(page.numLocale, "f", 0))
+                                color: input.length >= 90000 ? parent.tone : Theme.muted
+                                Behavior on color { enabled: !Theme.changing; ColorAnimation { duration: 200 } }
                                 font.pixelSize: 12
                                 font.features: { "tnum": 1 }
                             }
@@ -478,23 +491,25 @@ Item {
                             Row {
                                 id: zoomRow
                                 anchors.centerIn: parent
-                                IconButton { iconName: "a-arrow-down"; tip: qsTr("Smaller (Ctrl −)"); implicitWidth: 28; implicitHeight: 26; onClicked: Settings.fontPx = Settings.fontPx - 1 }
-                                Text {
+                                IconButton { iconName: "a-arrow-down"; iconSize: 16; tip: qsTr("Smaller (Ctrl −)"); implicitWidth: 28; implicitHeight: 26; onClicked: Settings.fontPx = Settings.fontPx - 1 }
+                                // Main:209: the percent rolls (data-ms-num, D-014)
+                                RollText {
                                     width: 42; height: 26
-                                    horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
+                                    horizontalAlignment: Text.AlignHCenter
                                     text: Math.round(Settings.fontPx / 17 * 100) + "%"
                                     color: Settings.fontPx === 17 ? Theme.muted : Theme.accentText
-                                    font.pixelSize: 12; font.weight: Font.DemiBold
+                                    pixelSize: 12; weight: Font.DemiBold
                                 }
-                                IconButton { iconName: "a-arrow-up"; tip: qsTr("Larger (Ctrl +)"); implicitWidth: 28; implicitHeight: 26; onClicked: Settings.fontPx = Settings.fontPx + 1 }
+                                IconButton { iconName: "a-arrow-up"; iconSize: 16; tip: qsTr("Larger (Ctrl +)"); implicitWidth: 28; implicitHeight: 26; onClicked: Settings.fontPx = Settings.fontPx + 1 }
                             }
                         }
                     }
                     Item {
                         Layout.fillWidth: true
                         Layout.fillHeight: true
-                        Layout.leftMargin: 16
-                        Layout.rightMargin: 16
+                        // Main:214: label padding 6px 18px (D-022)
+                        Layout.leftMargin: 18
+                        Layout.rightMargin: 18
                         ScrollView {
                             ScrollBar.vertical: ThinScrollBar {}
                             anchors.fill: parent
@@ -526,7 +541,8 @@ Item {
                             id: emptyHint
                             anchors.centerIn: parent
                             spacing: 18
-                            opacity: input.length === 0 && !input.activeFocus && !page.recording ? 1 : 0
+                            // Main:217: shown while the field is empty, focused or not (D-021)
+                            opacity: input.length === 0 && !page.recording ? 1 : 0
                             visible: opacity > 0
                             Behavior on opacity { NumberAnimation { duration: 300 } }
                             VoiceWave {
@@ -556,22 +572,25 @@ Item {
 
                         AbstractButton {
                             id: recBtn
-                            Layout.leftMargin: 6
+                            // the ring is a box-shadow on the canvas: it takes no room, the button sits 14 px in (D-012)
                             implicitWidth: 54
                             implicitHeight: 54
                             enabled: !page.finishing
                             Accessible.name: page.recording ? qsTr("Stop recording") : qsTr("Start recording")
                             onClicked: Dictation.toggle("window")
-                            scale: pressed ? 0.94 : 1
-                            Behavior on scale { NumberAnimation { duration: 160; easing.type: Easing.OutBack } }
+                            scale: pressed ? 0.96 : 1
+                            PressBehavior on scale {}
                             background: Item {
-                                // 6 px soft ring around the button (box-shadow 0 0 0 6px on the canvas).
+                                // 6 px soft ring around the button (box-shadow 0 0 0 6px on the canvas); while
+                                // recording the pulse takes its place (.recpulse, D-010)
                                 Rectangle {
                                     anchors.centerIn: parent
                                     width: parent.width + 12; height: width; radius: width / 2
                                     color: page.recording ? Qt.rgba(220 / 255, 38 / 255, 38 / 255, 0.22) : Theme.tint
+                                    opacity: recPulse.active ? 0 : 1
                                     Behavior on color { enabled: !Theme.changing; ColorAnimation { duration: 250 } }
                                 }
+                                RecPulse { id: recPulse; running: page.recording }
                                 Rectangle {
                                     anchors.fill: parent
                                     radius: width / 2
@@ -582,8 +601,9 @@ Item {
                             }
                             contentItem: Item {
                                 Rectangle {
+                                    // Main:226: rect 14 of a 24 box drawn at 18 px = 10.5, radius 2.25 (D-011)
                                     anchors.centerIn: parent
-                                    width: 14; height: 14; radius: 3
+                                    width: 10.5; height: 10.5; radius: 2.25
                                     color: "white"
                                     opacity: page.recording ? 1 : 0
                                     scale: page.recording ? 1 : 0.6
@@ -683,6 +703,8 @@ Item {
                             ToolTip.delay: 600
                             ToolTip.text: qsTr("Upload an audio file")
                             onClicked: fileDialog.open()
+                            scale: pressed ? 0.96 : 1
+                            PressBehavior on scale {}
                             background: Rectangle {
                                 radius: 12
                                 color: upBtn.hovered ? Theme.tint : "transparent"
@@ -699,6 +721,8 @@ Item {
             ResultPane {
                 opacity: page.enterAt(270)
                 transform: Translate { y: (1 - page.enterAt(270)) * 10 }
+                layer.enabled: page.introBlur(270)
+                layer.effect: MultiEffect { blurEnabled: true; blurMax: 12; blur: (1 - page.enterAt(270)) * 0.5 }
                 id: resultPane
                 Layout.fillWidth: true
                 Layout.fillHeight: true
@@ -730,6 +754,8 @@ Item {
                 Translate { y: (1 - page.enterAt(360)) * 10 }
             ]
             opacity: page.enterAt(360)
+            layer.enabled: page.introBlur(360)
+            layer.effect: MultiEffect { blurEnabled: true; blurMax: 12; blur: (1 - page.enterAt(360)) * 0.5 }
             background: Item {
                 // the glow: box-shadow 0 12px 30px -8px in the accent, on hover
                 MultiEffect {
@@ -755,6 +781,14 @@ Item {
                     Behavior on opacity { NumberAnimation { duration: 200 } }
                     border.width: runBtn.lift ? 1 : 0
                     border.color: Qt.rgba(1, 1, 1, 0.08)
+                    // :hover filter: brightness(1.06), .35s
+                    Rectangle {
+                        anchors.fill: parent
+                        radius: parent.radius
+                        color: "white"
+                        opacity: runBtn.lift ? 0.06 : 0
+                        Behavior on opacity { NumberAnimation { duration: 350 } }
+                    }
                     // shine sweep
                     Rectangle {
                         width: parent.width * 0.4
@@ -762,7 +796,8 @@ Item {
                         y: -parent.height / 2
                         rotation: 20
                         x: runBtn.lift ? parent.width * 1.2 : -width * 1.5
-                        Behavior on x { NumberAnimation { duration: runBtn.lift ? 900 : 0; easing.type: Easing.OutExpo } }
+                        // .runbtn::before: .9s cubic-bezier(.16,1,.3,1) both ways (D-024)
+                        Behavior on x { NumberAnimation { duration: 900; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.16, 1, 0.3, 1, 1, 1] } }
                         visible: Motion.level >= 2
                         gradient: Gradient {
                             orientation: Gradient.Horizontal
@@ -790,9 +825,10 @@ Item {
                 Rectangle {
                     radius: 6
                     implicitHeight: 22
-                    implicitWidth: kbd.implicitWidth + 12
-                    color: Qt.rgba(1, 1, 1, 0.16)
-                    Text { id: kbd; anchors.centerIn: parent; text: "Ctrl+Enter"; color: Qt.rgba(1, 1, 1, 0.85); font.pixelSize: 11; font.weight: Font.DemiBold }
+                    // .kbd: 22 px, padding 0 7px, rgba(255,255,255,.18), 12 px / 600, white
+                    implicitWidth: kbd.implicitWidth + 14
+                    color: Qt.rgba(1, 1, 1, 0.18)
+                    Text { id: kbd; anchors.centerIn: parent; text: "Ctrl+Enter"; color: "white"; font.pixelSize: 12; font.weight: Font.DemiBold }
                 }
               }
             }
@@ -878,8 +914,8 @@ Item {
         implicitWidth: rbText.implicitWidth + (filled ? 32 : outlined ? 28 : 24)
         hoverEnabled: true
         Accessible.name: text
-        scale: pressed ? 0.97 : 1
-        Behavior on scale { NumberAnimation { duration: 120 } }
+        scale: pressed ? 0.96 : 1
+        PressBehavior on scale {}
         background: Rectangle {
             radius: 10
             color: rb.filled ? Theme.accent : rb.hovered ? Theme.tint : "transparent"

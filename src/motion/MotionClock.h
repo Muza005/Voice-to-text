@@ -38,4 +38,5 @@ private:
     Ticker *m_ticker;
     int m_level = 3;
     int m_lastMs = 0;
+    bool m_reduce = false;
 };

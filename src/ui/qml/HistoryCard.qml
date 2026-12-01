@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Controls.Basic
 import QtQuick.Layouts
+import QtQuick.Effects
 import VoiceToText.Core
 
 // One record in the history list (canvas card): chevron for versions, tags, source with length,
@@ -17,7 +18,9 @@ Rectangle {
     readonly property bool open: !!page.expanded[rid]
     property var vers: []
     function loadVersions() { vers = History.versions(rid, archiveTab) }
-    onOpenChanged: if (open) loadVersions()
+    property double openedAt: 0
+    onOpenChanged: if (open) { openedAt = Date.now(); loadVersions() }
+    onRidChanged: vh.jump(versWrap.full)
     Connections { target: History; function onChanged() { if (card.open || card.archiveTab) card.loadVersions() } }
     Component.onCompleted: if (archiveTab || open) loadVersions()
     ListView.onReused: { if (archiveTab || open) loadVersions() }
@@ -25,7 +28,7 @@ Rectangle {
     radius: 14
     color: Theme.surface
     // Pinned records carry an accent outline (canvas).
-    border.color: model.pinned && !archiveTab ? Theme.accent : hover.hovered ? Theme.border2 : Theme.border
+    border.color: model.pinned && !archiveTab ? Theme.accent : open || hover.hovered ? Theme.border2 : Theme.border
     // the canvas "vanish": dust at once, the place folds at 0.8 s (0.45 s, cubic-bezier .3 1.1 .4 1),
     // the action runs at 1.28 s
     property real fold: 0
@@ -93,13 +96,13 @@ Rectangle {
                     card.page.expanded = e
                 }
                 Accessible.name: card.open ? qsTr("Hide versions") : qsTr("Show versions")
-                background: Rectangle { radius: 8; color: card.open ? Theme.surface3 : chev.hovered ? Theme.tint : "transparent" }
+                background: Rectangle { radius: 8; color: card.model.versionCount > 0 ? Theme.surface2 : "transparent" }   // History:383 (D-044)
                 contentItem: Item {
                     Icon {
                         anchors.centerIn: parent
                         name: "chevron-down"; size: 16; color: Theme.muted
                         rotation: card.open ? 0 : -90
-                        Behavior on rotation { NumberAnimation { duration: 350; easing.type: Easing.OutBack } }
+                        Behavior on rotation { enabled: Motion.level > 0; NumberAnimation { duration: 350; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.3, 1.5, 0.5, 1, 1, 1] } }
                     }
                 }
             }
@@ -125,8 +128,8 @@ Rectangle {
                             id: srcRow
                             anchors.centerIn: parent
                             spacing: 6
-                            Icon { name: card.k.icon; size: 13; color: Theme.muted }
-                            Text { text: card.k.label; color: Theme.text; font.pixelSize: 12; font.weight: Font.DemiBold }
+                            Icon { name: card.k.icon; size: 13; color: Theme.text2 }   // History .srcpill (D-043)
+                            Text { text: card.k.label; color: Theme.text2; font.pixelSize: 12; font.weight: Font.DemiBold }
                             Rectangle { visible: card.model.durationMs > 0; width: 1; height: 12; color: Theme.border2 }
                             Text { visible: card.model.durationMs > 0; text: card.page.mmss(card.model.durationMs); color: Theme.text; font.pixelSize: 12; font.weight: Font.DemiBold; font.features: { "tnum": 1 } }
                         }
@@ -158,7 +161,7 @@ Rectangle {
                     text: card.model.text
                     color: openArea.containsMouse ? (Theme.dark ? "white" : "black") : Theme.text
                     font.pixelSize: 15
-                    lineHeight: 1.25
+                    lineHeight: 1.5
                     wrapMode: Text.Wrap
                     maximumLineCount: 2
                     elide: Text.ElideRight
@@ -210,79 +213,82 @@ Rectangle {
                 Layout.alignment: Qt.AlignTop
                 implicitWidth: 38; implicitHeight: 38
                 hoverEnabled: true
-                onClicked: menu.open()
+                onClicked: menu.toggle()
                 Accessible.name: qsTr("More actions")
-                background: Rectangle { radius: 10; color: menu.visible || more.hovered ? Theme.tint : "transparent"; border.color: menu.visible ? Theme.accentText : Theme.border }
-                contentItem: Text { text: "⋯"; color: Theme.text; font.pixelSize: 18; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
-                Popup {
+                scale: pressed ? 0.97 : 1
+                PressBehavior on scale {}
+                // History:216, :377 — open: fill #2a2f38, border #3a404b; the dots in #c9ced6 (D-041)
+                background: Rectangle {
+                    radius: 10
+                    color: menu.isOpen ? Theme.border : more.hovered ? Theme.surface3 : "transparent"
+                    border.color: menu.isOpen ? Theme.border2 : Theme.border
+                    Behavior on color { enabled: !Theme.changing; ColorAnimation { duration: 220 } }
+                }
+                contentItem: Item { Icon { anchors.centerIn: parent; name: "ellipsis"; size: 16; color: Theme.text2 } }
+                // the spring menu of the canvas (data-ms-dd, D-003): right 0, top 44, 236 wide
+                SpringMenu {
                     id: menu
-                    x: more.width - width
-                    y: more.height + 6
-                    width: 236
-                    padding: 6
-                    background: Rectangle { radius: 14; color: Theme.dark ? "#20242c" : Theme.surface; border.color: Theme.border2 }
-                    enter: Transition {
-                        ParallelAnimation {
-                            NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Motion.level === 0 ? 0 : 160 }
-                            NumberAnimation { property: "scale"; from: 0.9; to: 1; duration: Motion.level === 0 ? 0 : 260; easing.type: Easing.OutBack }
-                        }
-                    }
-                    contentItem: Column {
-                        spacing: 2
-                        Repeater {
-                            model: [
-                                { id: "pin", label: card.model.pinned ? qsTr("Unpin") : qsTr("Pin to the top"), icon: "pin" },
-                                { id: "fav", label: card.model.favorite ? qsTr("Remove from favourites") : qsTr("Add to favourites"), icon: "heart" },
-                                { id: "tags", label: qsTr("Tags…"), icon: "layers" },
-                                { id: "edit", label: qsTr("Open in the editor"), icon: "square-pen" },
-                                { id: "open", label: qsTr("Open in full"), icon: "maximize-2" },
-                                { id: "archive", label: qsTr("Move to archive"), icon: "archive", danger: true }
-                            ]
-                            AbstractButton {
-                                id: mi
-                                required property var modelData
-                                width: 224; height: 38
-                                hoverEnabled: true
-                                onClicked: {
-                                    menu.close()
-                                    const m = modelData.id
-                                    if (m === "pin") History.setPinned(card.rid, !card.model.pinned)
-                                    else if (m === "fav") History.setFavorite(card.rid, !card.model.favorite)
-                                    else if (m === "tags") card.page.tagEditorFor(card.rid, card.model.tags)
-                                    else if (m === "edit") card.page.openInEditor(History.record(card.rid), null)
-                                    else if (m === "open") card.page.openDetail(card.rid, null)
-                                    else if (m === "archive") card.vanish(() => History.archiveRecord(card.rid))
-                                }
-                                background: Rectangle { radius: 9; color: mi.hovered ? Theme.tint : "transparent" }
-                                contentItem: RowLayout {
-                                    spacing: 10
-                                    Icon { Layout.leftMargin: 10; name: mi.modelData.icon; size: 16; color: mi.modelData.danger ? Theme.danger : Theme.text }
-                                    Text { Layout.fillWidth: true; text: mi.modelData.label; color: mi.modelData.danger ? Theme.danger : Theme.text; font.pixelSize: 14 }
-                                }
-                            }
-                        }
+                    alignRight: true
+                    gap: 6
+                    menuWidth: 236
+                    shadowAlpha: 0.5
+                    model: [
+                        { value: "pin", label: card.model.pinned ? qsTr("Unpin") : qsTr("Pin to the top"), icon: "pin" },
+                        { value: "fav", label: card.model.favorite ? qsTr("Remove from favourites") : qsTr("Add to favourites"), icon: "heart" },
+                        { value: "tags", label: qsTr("Tags…"), icon: "tag" },
+                        { value: "edit", label: qsTr("Edit"), icon: "square-pen" },
+                        { value: "open", label: qsTr("Open in full"), icon: "maximize-2" },
+                        { value: "archive", label: qsTr("Move to archive"), icon: "archive", color: Theme.dark ? "#f2a3a3" : "#b91c1c" }
+                    ]
+                    onPicked: (m) => {
+                        if (m === "pin") History.setPinned(card.rid, !card.model.pinned)
+                        else if (m === "fav") History.setFavorite(card.rid, !card.model.favorite)
+                        else if (m === "tags") card.page.tagEditorFor(card.rid, card.model.tags)
+                        else if (m === "edit") card.page.openInEditor(History.record(card.rid), null)
+                        else if (m === "open") card.page.openDetail(card.rid, null)
+                        else if (m === "archive") card.vanish(() => History.archiveRecord(card.rid))
                     }
                 }
             }
         }
 
-        // ---------- versions (expanded card) or archived versions (archive tab)
-        ColumnLayout {
+        // ---------- versions of the expanded card (canvas data-ms-autoh, D-040): the height follows
+        // on a 260/24 spring, the rows come in one after another (opacity, 6 px rise and a 4 px blur,
+        // 380 ms cubic-bezier(.16,1,.3,1), 45 ms apart)
+        Item {
+            id: versWrap
             Layout.fillWidth: true
-            Layout.leftMargin: card.archiveTab ? 44 : 54
-            Layout.rightMargin: 16
-            Layout.bottomMargin: (card.open || card.archiveTab) && card.vers.length > 0 ? 14 : 0
+            Layout.preferredHeight: Math.max(0, vh.value)
+            readonly property real full: card.open && card.vers.length > 0 ? versCol.implicitHeight + 14 : 0
+            Spring { id: vh; stiffness: 260; damping: 24; to: versWrap.full }
+            visible: vh.value > 0.5
+            clip: vh.moving || !card.open
+        ColumnLayout {
+            id: versCol
+            width: parent.width - (card.page.selecting ? 88 : 58) - 16
+            x: card.page.selecting ? 88 : 58      // History:389 childIndent (D-045)
             spacing: 8
-            visible: card.open || card.archiveTab
             Repeater {
-                model: card.archiveTab ? card.vers.filter(v => v.archived || card.model.archived) : card.vers
+                model: card.vers
                 Rectangle {
                     id: vr
                     required property var modelData
+                    required property int index
                     Layout.fillWidth: true
                     implicitHeight: vrow.implicitHeight + 24
                     radius: 12
                     color: Theme.dark ? "#1c2027" : "#f4f2ee"
+                    property real rv: 1
+                    opacity: rv
+                    transform: Translate { y: (1 - vr.rv) * 6 }
+                    layer.enabled: vr.rv < 1 && Motion.level >= 2
+                    layer.effect: MultiEffect { blurEnabled: true; blurMax: 4; blur: 1 - vr.rv; autoPaddingEnabled: true }
+                    SequentialAnimation {
+                        id: revealA
+                        PauseAnimation { duration: vr.index * 45 }
+                        NumberAnimation { target: vr; property: "rv"; to: 1; duration: 380; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.16, 1, 0.3, 1, 1, 1] }
+                    }
+                    Component.onCompleted: if (Motion.level > 0 && Date.now() - card.openedAt < 500) { rv = 0; revealA.start() }
                     RowLayout {
                         id: vrow
                         anchors.left: parent.left; anchors.right: parent.right; anchors.top: parent.top
@@ -328,8 +334,10 @@ Rectangle {
                             Text {
                                 Layout.fillWidth: true
                                 text: vr.modelData.text
-                                color: Theme.text; font.pixelSize: 14
-                                wrapMode: Text.Wrap; maximumLineCount: 4; elide: Text.ElideRight
+                                // History:238: #dfe2e8, line-height 1.5, the whole text (D-042)
+                                color: Theme.dark ? "#dfe2e8" : Theme.text; font.pixelSize: 14
+                                lineHeight: 1.5
+                                wrapMode: Text.Wrap
                                 MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: card.page.openDetail(card.rid, vr.modelData) }
                             }
                         }
@@ -337,6 +345,7 @@ Rectangle {
                     }
                 }
             }
+        }
         }
 
     }

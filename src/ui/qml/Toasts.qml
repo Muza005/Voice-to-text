@@ -10,7 +10,8 @@ import VoiceToText.Core
 // - "info" cards leave by themselves after 2.6 s, problems stay longer.
 Item {
     id: ts
-    width: 380
+    // one card is as wide as its words, up to 560 (Main:327); a stack is 380 (Brand:112) (D-029)
+    width: rep.count === 1 && rep.itemAt(0) ? Math.max(200, Math.min(560, rep.itemAt(0).natural)) : 380
     height: stack.height
     anchors.right: parent ? parent.right : undefined
     anchors.bottom: parent ? parent.bottom : undefined
@@ -58,6 +59,7 @@ Item {
                 required property string action
                 required property int ttl
                 readonly property real h: face.implicitHeight
+                readonly property real natural: 16 + 8 + 12 + msg.implicitWidth + (actLink.visible ? actLink.implicitWidth + 12 : 0) + 16
                 width: stack.width
                 height: h
                 z: 100 - index
@@ -84,7 +86,8 @@ Item {
                     border.color: Theme.dark ? "#3a404b" : "#18181b"
                     property real sx: 0
                     x: sx
-                    opacity: fly.running ? Math.max(0, 1 - Math.abs(sx) / (width * 1.1)) : sx === 0 ? 1 : Math.max(1 - Math.abs(sx) / 240, 0.3)
+                    // kit:552: the card fades in with the rise (D-028)
+                    opacity: enter * (fly.running ? Math.max(0, 1 - Math.abs(sx) / (width * 1.1)) : sx === 0 ? 1 : Math.max(1 - Math.abs(sx) / 240, 0.3))
                     // the entrance
                     property real enter: 0
                     NumberAnimation on enter { running: true; from: 0; to: 1; duration: Motion.level === 0 ? 0 : 300; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.23, 1, 0.32, 1, 1, 1] }
@@ -96,6 +99,7 @@ Item {
                         spacing: 12
                         Rectangle { width: 8; height: 8; radius: 4; color: card.dot; anchors.verticalCenter: parent.verticalCenter }
                         Text {
+                            id: msg
                             width: parent.width - 20 - (actLink.visible ? actLink.width + 12 : 0)
                             text: card.text
                             color: "#eceef2"

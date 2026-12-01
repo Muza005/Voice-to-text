@@ -1,5 +1,8 @@
 #include "MotionClock.h"
 #include "Spring.h"
+#include "platform/SystemInfo.h"
+
+#include <algorithm>
 
 class MotionClock::Ticker : public QAbstractAnimation
 {
@@ -27,6 +30,7 @@ MotionClock *MotionClock::instance()
 MotionClock::MotionClock(QObject *parent)
     : QObject(parent)
     , m_ticker(new Ticker(this))
+    , m_reduce(SystemInfo::reduceMotion())
 {
     connect(m_ticker, &QAbstractAnimation::stateChanged, this, &MotionClock::runningChanged);
 }
@@ -39,6 +43,11 @@ bool MotionClock::running() const
 void MotionClock::setLevel(int level)
 {
     level = std::clamp(level, 0, 3);
+    // The system "reduce motion" always wins, also over a level picked by hand (D-002): springs
+    // damp critically and the endless loops (pulses, shine, waves) stop, as with the canvas
+    // @media (prefers-reduced-motion) and kit Motion.reduce.
+    if (m_reduce)
+        level = std::min(level, 1);
     if (m_level == level)
         return;
     m_level = level;

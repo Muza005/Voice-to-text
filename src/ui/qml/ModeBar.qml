@@ -48,16 +48,20 @@ Rectangle {
                 spacing: 10
                 opacity: bar.para ? 0 : 1
                 visible: opacity > 0
-                transform: Translate { y: bar.para ? 6 : 0; Behavior on y { NumberAnimation { duration: 450; easing.type: Easing.OutExpo } } }
-                // The leaving row goes quickly, the coming one waits for it: they never show mixed.
-                Behavior on opacity { SequentialAnimation { PauseAnimation { duration: bar.para ? 0 : 110 } NumberAnimation { duration: bar.para ? 130 : 240; easing.type: Easing.OutQuad } } }
+                // Main:159-160: both layers change together, opacity .3s ease, transform .45s
+                // cubic-bezier(.16,1,.3,1) (D-014)
+                transform: Translate { y: bar.para ? 6 : 0; Behavior on y { enabled: Motion.level > 0; NumberAnimation { duration: 450; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.16, 1, 0.3, 1, 1, 1] } } }
+                Behavior on opacity { enabled: Motion.level > 0; NumberAnimation { duration: 300; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.25, 0.1, 0.25, 1, 1, 1] } }
                 Icon { name: Settings.mode === "translate" ? "languages" : "check-check"; size: 18; color: Theme.accentText }
-                Text {
+                // the hint rolls when the mode changes (data-ms-num)
+                RollText {
                     Layout.fillWidth: true
+                    Layout.preferredHeight: 20
+                    pixelSize: 14
+                    tabular: false
                     text: Settings.mode === "translate" ? qsTr("The source language is detected by itself, choose the target on the right")
                                                         : qsTr("Spelling and punctuation only, the words and the meaning stay")
                     color: Theme.muted
-                    font.pixelSize: 14
                     elide: Text.ElideRight
                 }
             }
@@ -70,8 +74,8 @@ Rectangle {
                 opacity: bar.para ? 1 : 0
                 visible: opacity > 0
                 enabled: bar.para
-                transform: Translate { y: bar.para ? 0 : -6; Behavior on y { NumberAnimation { duration: 450; easing.type: Easing.OutExpo } } }
-                Behavior on opacity { SequentialAnimation { PauseAnimation { duration: bar.para ? 110 : 0 } NumberAnimation { duration: bar.para ? 240 : 130; easing.type: Easing.OutQuad } } }
+                transform: Translate { y: bar.para ? 0 : -6; Behavior on y { enabled: Motion.level > 0; NumberAnimation { duration: 450; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.16, 1, 0.3, 1, 1, 1] } } }
+                Behavior on opacity { enabled: Motion.level > 0; NumberAnimation { duration: 300; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.25, 0.1, 0.25, 1, 1, 1] } }
 
                 // canvas: the row hangs from the top (padding-top 9), the label 32 px high like the rail
                 Text {

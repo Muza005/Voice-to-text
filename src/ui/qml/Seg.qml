@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Controls.Basic
+import QtQuick.Effects
 import VoiceToText.Core
 
 // Tab Pill from design/motion/tab-pill.html: the leading edge of the pill moves on a stiff
@@ -34,7 +35,9 @@ Rectangle {
     // canvas: padding plus a 1 px border around the tabs
     implicitHeight: tabHeight + pad * 2 + 2
     implicitWidth: row.implicitWidth + pad * 2 + 2
-    radius: tabHeight >= 36 ? 12 : 10
+    property int boxRadius: tabHeight >= 36 ? 12 : 10
+    property real pressScale: 0.96
+    radius: boxRadius
     color: Theme.bg
     border.color: Theme.border
 
@@ -71,6 +74,16 @@ Rectangle {
         color: root.outline ? Theme.tint : Theme.accent
         border.width: root.outline ? 1 : 0
         border.color: Theme.accentText
+        // canvas Main:153: the mode pill has box-shadow 0 6px 18px tint (D-015)
+        layer.enabled: root.tabHeight >= 36 && !root.outline && Motion.level > 0
+        layer.effect: MultiEffect {
+            shadowEnabled: true
+            shadowColor: Theme.tint
+            shadowBlur: 0.6
+            blurMax: 32
+            shadowVerticalOffset: 6
+            autoPaddingEnabled: true
+        }
     }
     Row {
         id: row
@@ -104,6 +117,8 @@ Rectangle {
                 }
                 hoverEnabled: true
                 background: null
+                scale: pressed ? root.pressScale : 1
+                PressBehavior on scale {}
             }
         }
     }
