@@ -9,10 +9,16 @@ add_library(vtcore STATIC
     motion/SpringMath.h
     motion/Spring.cpp motion/Spring.h
     motion/MotionClock.cpp motion/MotionClock.h
+    audio/Dsp.cpp audio/Dsp.h
+    audio/OggOpusEncoder.cpp audio/OggOpusEncoder.h
+    audio/MicCapture.cpp audio/MicCapture.h
+    infra/Transcriber.cpp infra/Transcriber.h
+    dictation/ChunkStore.cpp dictation/ChunkStore.h
+    dictation/Dictation.cpp dictation/Dictation.h
 )
 set_target_properties(vtcore PROPERTIES AUTOMOC ON)
 target_include_directories(vtcore PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
-target_link_libraries(vtcore PUBLIC Qt6::Core Qt6::Sql Qt6::Network PRIVATE Qt6Keychain::Qt6Keychain)
+target_link_libraries(vtcore PUBLIC Qt6::Core Qt6::Sql Qt6::Network Qt6::Multimedia PRIVATE Qt6Keychain::Qt6Keychain vt_opus)
 if(MSVC)
     target_compile_options(vtcore PUBLIC /W4 /utf-8)
 else()

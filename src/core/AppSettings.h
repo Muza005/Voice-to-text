@@ -18,6 +18,15 @@ class AppSettings : public QObject
     Q_PROPERTY(bool recordingIndicator READ recordingIndicator WRITE setRecordingIndicator NOTIFY recordingIndicatorChanged)
     // -1 means "choose automatically"; 0 off, 1 partial, 2 smooth, 3 maximum.
     Q_PROPERTY(int animationLevel READ animationLevel WRITE setAnimationLevel NOTIFY animationLevelChanged)
+    // Voice and microphone (SPEC 5, 8). speechLanguage: auto, ru, en, tr, uz.
+    Q_PROPERTY(QString speechLanguage READ speechLanguage WRITE setSpeechLanguage NOTIFY speechLanguageChanged)
+    Q_PROPERTY(QString uzScript READ uzScript WRITE setUzScript NOTIFY uzScriptChanged)
+    Q_PROPERTY(QString micId READ micId WRITE setMicId NOTIFY micIdChanged)
+    Q_PROPERTY(int chunkSeconds READ chunkSeconds WRITE setChunkSeconds NOTIFY chunkSecondsChanged)
+    // Hotkeys as portable text ("F9", "Ctrl+Shift+Space", "Mouse4"); empty means none.
+    Q_PROPERTY(QString holdKey READ holdKey WRITE setHoldKey NOTIFY hotkeysChanged)
+    Q_PROPERTY(QString toggleKey READ toggleKey WRITE setToggleKey NOTIFY hotkeysChanged)
+    Q_PROPERTY(QString showKey READ showKey WRITE setShowKey NOTIFY hotkeysChanged)
 
 public:
     explicit AppSettings(const QString &filePath, QObject *parent = nullptr);
@@ -32,6 +41,13 @@ public:
     bool sound() const { return m_sound; }
     bool recordingIndicator() const { return m_recordingIndicator; }
     int animationLevel() const { return m_animationLevel; }
+    QString speechLanguage() const { return m_speechLanguage; }
+    QString uzScript() const { return m_uzScript; }
+    QString micId() const { return m_micId; }
+    int chunkSeconds() const { return m_chunkSeconds; }
+    QString holdKey() const { return m_holdKey; }
+    QString toggleKey() const { return m_toggleKey; }
+    QString showKey() const { return m_showKey; }
 
     void setTheme(const QString &v);
     void setAccent(const QString &v);
@@ -41,6 +57,13 @@ public:
     void setSound(bool v);
     void setRecordingIndicator(bool v);
     void setAnimationLevel(int v);
+    void setSpeechLanguage(const QString &v);
+    void setUzScript(const QString &v);
+    void setMicId(const QString &v);
+    void setChunkSeconds(int v);
+    void setHoldKey(const QString &v);
+    void setToggleKey(const QString &v);
+    void setShowKey(const QString &v);
 
     void sync() { m_store.sync(); }
 
@@ -53,6 +76,11 @@ signals:
     void soundChanged();
     void recordingIndicatorChanged();
     void animationLevelChanged();
+    void speechLanguageChanged();
+    void uzScriptChanged();
+    void micIdChanged();
+    void chunkSecondsChanged();
+    void hotkeysChanged();
 
 private:
     template<typename T, typename Sig>
@@ -67,4 +95,11 @@ private:
     bool m_sound = true;
     bool m_recordingIndicator = true;
     int m_animationLevel = -1;
+    QString m_speechLanguage;
+    QString m_uzScript;
+    QString m_micId;
+    int m_chunkSeconds = 60;
+    QString m_holdKey;
+    QString m_toggleKey;
+    QString m_showKey;
 };

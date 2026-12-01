@@ -14,7 +14,7 @@ jobs:
       - name: System packages
         run: |
           sudo apt-get update
-          sudo apt-get install -y ninja-build libsecret-1-dev pkg-config libgl1-mesa-dev libxkbcommon-dev libvulkan-dev
+          sudo apt-get install -y ninja-build libsecret-1-dev pkg-config libgl1-mesa-dev libxkbcommon-dev libvulkan-dev libopus-dev
       - uses: jurplel/install-qt-action@v4
         with:
           version: '6.8.3'

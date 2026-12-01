@@ -9,7 +9,7 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 option(VT_BUILD_TESTS "Build unit tests" ON)
 
-find_package(Qt6 6.8 REQUIRED COMPONENTS Core Gui Widgets Qml Quick QuickControls2 Sql Network Svg LinguistTools)
+find_package(Qt6 6.8 REQUIRED COMPONENTS Core Gui Widgets Qml Quick QuickControls2 Sql Network Svg Multimedia LinguistTools)
 # Qt 6.9+ ships private modules as separate packages; 6.8 defines Qt6::GuiPrivate with Gui.
 if(NOT TARGET Qt6::GuiPrivate)
     find_package(Qt6 REQUIRED COMPONENTS GuiPrivate)
@@ -34,6 +34,29 @@ if(NOT Qt6Keychain_FOUND)
     unset(BUILD_TESTING)
     set(BUILD_SHARED_LIBS ${BUILD_SHARED_LIBS_SAVED})
     add_library(Qt6Keychain::Qt6Keychain ALIAS qt6keychain)
+endif()
+
+# Opus compresses speech about 30 times against WAV (SPEC 5). System library when there is one.
+find_package(PkgConfig QUIET)
+if(PkgConfig_FOUND)
+    pkg_check_modules(OPUS IMPORTED_TARGET opus)
+endif()
+if(OPUS_FOUND)
+    add_library(vt_opus ALIAS PkgConfig::OPUS)
+else()
+    include(FetchContent)
+    set(OPUS_BUILD_TESTING OFF CACHE BOOL "" FORCE)
+    set(OPUS_BUILD_PROGRAMS OFF CACHE BOOL "" FORCE)
+    set(OPUS_INSTALL_PKG_CONFIG_MODULE OFF CACHE BOOL "" FORCE)
+    set(OPUS_INSTALL_CMAKE_CONFIG_MODULE OFF CACHE BOOL "" FORCE)
+    set(BUILD_SHARED_LIBS_SAVED ${BUILD_SHARED_LIBS})
+    set(BUILD_SHARED_LIBS OFF)
+    FetchContent_Declare(opus
+        GIT_REPOSITORY https://github.com/xiph/opus.git
+        GIT_TAG v1.5.2)
+    FetchContent_MakeAvailable(opus)
+    set(BUILD_SHARED_LIBS ${BUILD_SHARED_LIBS_SAVED})
+    add_library(vt_opus ALIAS opus)
 endif()
 
 include(GNUInstallDirs)
