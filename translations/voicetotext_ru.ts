@@ -333,6 +333,14 @@
         <source>Alphabet</source>
         <translation>Алфавит</translation>
     </message>
+    <message>
+        <source>No speech in the file</source>
+        <translation>В файле не слышно речи</translation>
+    </message>
+    <message>
+        <source>No speech was heard</source>
+        <translation>Не слышно речи</translation>
+    </message>
 </context>
 <context>
     <name>EdgeSettings</name>
@@ -866,6 +874,10 @@
         <source>SOURCE AND VERSIONS</source>
         <translation>ИСХОДНИК И ВЕРСИИ</translation>
     </message>
+    <message>
+        <source>Hold to move to the archive</source>
+        <translation>Удерживайте, чтобы убрать в архив</translation>
+    </message>
 </context>
 <context>
     <name>HoldButton</name>
@@ -1001,6 +1013,14 @@
         <location filename="../src/ui/qml/Indicator.qml" line="217"/>
         <source>part %1 of %2</source>
         <translation>часть %1 из %2</translation>
+    </message>
+    <message>
+        <source>No speech was heard</source>
+        <translation>Не слышно речи</translation>
+    </message>
+    <message>
+        <source>Nothing was sent for recognition</source>
+        <translation>Ничего не отправлено на распознавание</translation>
     </message>
 </context>
 <context>
@@ -1375,6 +1395,22 @@
         <location filename="../src/ui/qml/MainPage.qml" line="229"/>
         <source>Open settings</source>
         <translation>Открыть настройки</translation>
+    </message>
+    <message>
+        <source>No speech in the file</source>
+        <translation>В файле не слышно речи</translation>
+    </message>
+    <message>
+        <source>No speech was heard</source>
+        <translation>Не слышно речи</translation>
+    </message>
+    <message>
+        <source>There is an unrecognized recording %1</source>
+        <translation>Есть нераспознанная запись %1</translation>
+    </message>
+    <message>
+        <source>Recorded %1 and not recognized. The sound is kept.</source>
+        <translation>Записано %1 и не распознано. Звук сохранён.</translation>
     </message>
 </context>
 <context>

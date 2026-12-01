@@ -29,19 +29,22 @@ AbstractButton {
         y: pill.height + 8
         width: 240
         padding: 6
-        background: Rectangle { radius: 14; color: Theme.surface; border.color: Theme.border2 }
+        // the whole card takes the press, gaps between rows included: nothing goes to the field under it (B-003)
+        background: Rectangle { radius: 14; color: Theme.surface; border.color: Theme.border2; MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons } }
         enter: Transition { NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Motion.level === 0 ? 0 : 140 } }
         contentItem: Column {
-            spacing: 2
+            spacing: 0
             Repeater {
                 model: ["auto", "ru", "en", "tr", "uz"]
                 AbstractButton {
                     id: opt
                     required property string modelData
-                    width: 228; height: 36
-                    hoverEnabled: true
+                    width: 228; height: 38
+                    // only while the menu is up: a hover left over from the last time it was open would
+                    // keep a row tinted (B-002)
+                    hoverEnabled: menu.opened
                     onClicked: { Settings.speechLanguage = modelData; menu.close() }
-                    background: Rectangle { radius: 9; color: opt.hovered ? Theme.tint : "transparent" }
+                    background: Rectangle { radius: 9; color: opt.hovered && menu.opened ? Theme.tint : "transparent" }
                     contentItem: RowLayout {
                         Text { Layout.leftMargin: 8; Layout.fillWidth: true; text: pill.names[opt.modelData]; color: Theme.text; font.pixelSize: 14 }
                         Icon { Layout.rightMargin: 8; name: "check"; size: 16; color: Theme.accentText; visible: Settings.speechLanguage === opt.modelData }

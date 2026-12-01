@@ -94,8 +94,10 @@ Item {
                                     width: 36; height: 36
                                     hoverEnabled: true
                                     Accessible.name: modelData[1]
-                                    ToolTip.visible: hovered; ToolTip.text: modelData[1]; ToolTip.delay: 400
-                                    onClicked: Settings.accent = modelData[0]
+                                    // B-015: chosen on the press, and no tooltip popping up under the pointer meanwhile:
+                                    // while the theme fades the frames are slow and a late tooltip could take the release
+                                    ToolTip.visible: hovered && !pressed && !Theme.changing; ToolTip.text: modelData[1]; ToolTip.delay: 400
+                                    onPressed: Settings.accent = modelData[0]
                                     scale: pressed ? 0.92 : 1
                                     Behavior on scale { NumberAnimation { duration: 160; easing.type: Easing.OutBack } }
                                     // 2 px ring, 3 px gap in the card colour, the colour inside (canvas).

@@ -19,6 +19,13 @@ AbstractButton {
     property color borderColor: Theme.border
     property int holdMs: 1200
     signal activated()
+    // B-008: what to do with it, shown on hover and right after a press that was too short
+    property string holdHint: qsTr("Press and hold")
+    property bool hintShown: false
+    Timer { id: hintT; interval: 1800; onTriggered: hb.hintShown = false }
+    ToolTip.visible: hb.holdHint.length > 0 && hb.mode === "idle" && (hb.hintShown || hb.hovered)
+    ToolTip.delay: hb.hintShown ? 0 : 700
+    ToolTip.text: hb.holdHint
 
     implicitHeight: 40
     // The full width (canvas: a fixed width per button); layouts follow the width spring.
@@ -26,7 +33,7 @@ AbstractButton {
     implicitWidth: wS.value
     hoverEnabled: true
     focusPolicy: Qt.StrongFocus
-    Accessible.name: label + ". " + qsTr("Press and hold")
+    Accessible.name: label + ". " + holdHint
 
     property string mode: "idle"       // idle, holding, done
     property real p: 0                  // fill 0…1
@@ -58,6 +65,7 @@ AbstractButton {
             pS.stiffness = 260; pS.damping = 14
             pS.jump(p); pS.to = 0
             shake.kick(shake.velocity + 260 * Math.min(1, p * 2 + 0.3))
+            if (p < 0.5) { hintShown = true; hintT.restart() }
         }
     }
     function complete() {

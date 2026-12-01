@@ -21,7 +21,6 @@ Rectangle {
     property alias sphere: sphere
     property bool sphereHidden: false
     signal copyRequested()
-    function showSaved(message) { saved.text = message; saved.opacity = 1; savedTimer.restart() }
 
     readonly property bool busy: TextJob.busy
     readonly property string mode: Settings.mode
@@ -298,14 +297,6 @@ Rectangle {
                         Behavior on opacity { NumberAnimation { duration: 200 } }
                     }
                 }
-            }
-            Text {
-                id: saved
-                opacity: 0
-                color: Theme.accentText
-                font.pixelSize: 13
-                Behavior on opacity { NumberAnimation { duration: 250 } }
-                Timer { id: savedTimer; interval: 2200; onTriggered: saved.opacity = 0 }
             }
             Item { Layout.fillWidth: true }
             AbstractButton {

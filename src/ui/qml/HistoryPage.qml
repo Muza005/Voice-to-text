@@ -30,6 +30,8 @@ Item {
         edit: { label: qsTr("Edit", "history kind"), bg: "#334f46e5", fg: Theme.dark ? "#a5a8ff" : "#4f46e5" }
     })
     readonly property var shortLang: ({ en: "EN", ru: "RU", tr: "TR", uz: "UZ" })
+    // the names of the chosen tags, for the title (B-009)
+    readonly property string tagTitle: History.tags.filter(t => HistoryList.tagIds.indexOf(t.id) >= 0).map(t => "#" + t.name).join(", ")
 
     function mmss(ms) { const s = Math.round(ms / 1000); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0") }
     function dayLabel(key) {
@@ -141,7 +143,8 @@ Item {
                                 background: Rectangle { radius: 9; color: typeBtn.on ? Theme.surface3 : typeBtn.hovered ? Qt.alpha(Theme.surface3, 0.6) : "transparent" }
                                 contentItem: RowLayout {
                                     Text { Layout.leftMargin: 10; Layout.fillWidth: true; text: typeBtn.modelData.label; color: typeBtn.on ? Theme.text : Theme.text2; font.pixelSize: 14; font.weight: Font.Medium }
-                                    Text { Layout.rightMargin: 10; text: hp.counts[typeBtn.modelData.id] ?? ""; color: Theme.muted; font.pixelSize: 12 }
+                                    // with a tag chosen the totals do not apply: the chosen type shows what the list has (B-009)
+                                    Text { Layout.rightMargin: 10; text: HistoryList.tagIds.length > 0 ? (typeBtn.on ? HistoryList.count : "") : (hp.counts[typeBtn.modelData.id] ?? ""); color: Theme.muted; font.pixelSize: 12 }
                                 }
                             }
                         }
@@ -204,8 +207,9 @@ Item {
                 Layout.rightMargin: 28
                 spacing: 12
                 Text {
-                    text: HistoryList.tab === "fav" ? qsTr("Favourites") : HistoryList.tab === "archive" ? qsTr("Archive") : qsTr("All records")
+                    text: HistoryList.tab === "fav" ? qsTr("Favourites") : HistoryList.tab === "archive" ? qsTr("Archive") : hp.tagTitle.length > 0 ? hp.tagTitle : qsTr("All records")
                     color: Theme.text; font.pixelSize: 22; font.weight: Font.Bold
+                    Layout.maximumWidth: 420; elide: Text.ElideRight
                 }
                 Item { Layout.fillWidth: true }
                 Rectangle {
@@ -312,6 +316,7 @@ Item {
                         enabled: hp.pickedCount > 0
                         opacity: enabled ? 1 : 0.5
                         label: qsTr("To archive")
+                        holdHint: qsTr("Hold to move to the archive")
                         iconName: "archive"
                         tone: Theme.dark ? "#ffd5d5" : "#991b1b"
                         bg: Theme.dark ? "#3a1d22" : "#fde8e8"
@@ -446,6 +451,7 @@ Item {
                 HoldButton {
                     visible: !hp.detail.archived && !(hp.detailVersion && hp.detailVersion.archived)
                     label: qsTr("To archive")
+                    holdHint: qsTr("Hold to move to the archive")
                     iconName: "archive"
                     tone: Theme.dark ? "#ffd5d5" : "#991b1b"
                     bg: Theme.dark ? "#3a1d22" : "#fde8e8"

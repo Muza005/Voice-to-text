@@ -201,7 +201,8 @@ Rectangle {
             CopyButton {
                 visible: !card.archiveTab
                 Layout.alignment: Qt.AlignTop
-                textToCopy: History.record(card.rid).text || card.model.text
+                // the full text is read from the database only when it is copied (D-091)
+                textProvider: () => History.record(card.rid).text || card.model.text
             }
             AbstractButton {
                 id: more

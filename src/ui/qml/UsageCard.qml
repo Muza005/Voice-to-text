@@ -56,7 +56,8 @@ ColumnLayout {
             Text { text: "$"; color: Theme.text; font.pixelSize: 34; font.weight: Font.DemiBold; font.letterSpacing: -1; height: 40; verticalAlignment: Text.AlignVCenter; rightPadding: 6 }
             Repeater {
                 id: digits
-                model: uc.total.toFixed(2).split("")
+                // the same precision as the rows: four digits below a cent, so $0.0008 is not "$0.00" (B-012)
+                model: (uc.total > 0 && uc.total < 0.01 ? uc.total.toFixed(4) : uc.total.toFixed(2)).split("")
                 Item {
                     id: dg
                     required property string modelData

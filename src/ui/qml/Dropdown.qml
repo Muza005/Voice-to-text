@@ -78,6 +78,8 @@ AbstractButton {
     onValueTextChanged: applyValue()
     function applyValue() {
         if (firstValue) { slotA.text = valueText; firstValue = false; return }
+        // nothing shown yet (the model came later, e.g. the microphones): just put it there (D-093)
+        if ((front ? slotB : slotA).text.length === 0) { const s = front ? slotB : slotA; s.text = valueText; rollW.jump(s.implicitWidth); return }
         front = front ^ 1
         ;(front ? slotB : slotA).text = valueText
         roll.jump(0); roll.to = 1
