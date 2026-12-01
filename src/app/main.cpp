@@ -212,6 +212,12 @@ int main(int argc, char *argv[])
                         QMetaObject::invokeMethod(page, "run");
             });
         }
+        // VT_HISTORY=state: put the history screen into a state (see HistoryPage.devState).
+        if (qEnvironmentVariableIsSet("VT_HISTORY"))
+            QTimer::singleShot(400, window, [window] {
+                if (auto *h = window->findChild<QObject *>(QStringLiteral("historyPage")))
+                    QMetaObject::invokeMethod(h, "devState", Q_ARG(QVariant, qEnvironmentVariable("VT_HISTORY")));
+            });
         // VT_INDICATOR=done|err: show the indicator in that state for the shot.
         if (qEnvironmentVariableIsSet("VT_INDICATOR")) {
             QTimer::singleShot(300, window, [window] {

@@ -21,6 +21,9 @@ QImage IconProvider::requestImage(const QString &id, QSize *size, const QSize &r
     QFile f(QStringLiteral(":/icons/lucide/%1.svg").arg(name));
     QByteArray svg = f.open(QIODevice::ReadOnly) ? f.readAll() : QByteArray();
     svg.replace("currentColor", color.toUtf8());
+    // fill=1: solid shape in the same colour (the favourite heart).
+    if (q >= 0 && QUrlQuery(id.mid(q + 1)).queryItemValue(QStringLiteral("fill")) == QLatin1String("1"))
+        svg.replace("fill=\"none\"", "fill=\"" + color.toUtf8() + "\"");
 
     // Always square and never empty, whatever size Qt asks for (it multiplies by the display scale).
     const int side = std::max({requestedSize.width(), requestedSize.height(), 24});

@@ -49,6 +49,8 @@ Item {
         const ok = resultPane.result.trim() ? saveResult() : ensureRecord() >= 0
         saved(ok ? qsTr("Saved to history") : qsTr("Could not save"))
     }
+    // A short «Copied» card at the bottom right when something was copied by itself (canvas toast).
+    function copiedToast() { if (Settings.copyToast && Qt.application.state === Qt.ApplicationActive) toast.show() }
     function copyResult() {
         App.copy(resultPane.result)
         if (Settings.saveAfterCopy) saveResult()
@@ -110,7 +112,7 @@ Item {
             page.versionId = -1
             page.versionKind = page.pendingParams.mode
             if (Settings.saveAfterProcess) page.saveResult()
-            if (Settings.autoCopyResult) App.copy(result)
+            if (Settings.autoCopyResult) { App.copy(result); page.copiedToast() }
         }
     }
     Shortcut { sequences: ["Ctrl+Return", "Ctrl+Enter"]; onActivated: page.run() }
@@ -144,7 +146,7 @@ Item {
         input.cursorPosition = input.length
         if (cur.length === 0) page.sourceKind = source === "file" ? "file" : "voice"
         // Dictation from a hotkey is always copied; the window stays where it is (SPEC 5).
-        if (source === "hotkey" || Settings.autoCopyVoice) App.copy(text)
+        if (source === "hotkey" || Settings.autoCopyVoice) { App.copy(text); page.copiedToast() }
         // Repeated dictation adds to the same record until the field is cleared (SPEC 5).
         if (Settings.saveAfterVoice) {
             if (extend && History.appendToRecord(page.recordId, text, Dictation.lastDurationMs)) page.recordText = input.text.trim()
@@ -564,6 +566,31 @@ Item {
                 }
               }
             }
+        }
+    }
+
+    Rectangle {
+        id: toast
+        function show() { opacity = 1; toastTimer.restart() }
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        anchors.margins: 28
+        radius: 14
+        implicitHeight: 44
+        implicitWidth: toastRow.implicitWidth + 32
+        color: Theme.dark ? "#20242c" : Theme.surface
+        border.color: Theme.border2
+        opacity: 0
+        visible: opacity > 0
+        transform: Translate { y: toast.opacity < 1 ? 12 * (1 - toast.opacity) : 0 }
+        Behavior on opacity { NumberAnimation { duration: Motion.level === 0 ? 0 : 300; easing.type: Easing.OutCubic } }
+        Timer { id: toastTimer; interval: 2200; onTriggered: toast.opacity = 0 }
+        RowLayout {
+            id: toastRow
+            anchors.centerIn: parent
+            spacing: 10
+            Rectangle { width: 8; height: 8; radius: 4; color: Theme.accentText }
+            Text { text: qsTr("Copied"); color: Theme.text; font.pixelSize: 14; font.weight: Font.Medium }
         }
     }
 }

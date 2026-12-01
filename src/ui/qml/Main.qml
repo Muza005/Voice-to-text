@@ -40,7 +40,8 @@ ApplicationWindow {
     }
 
     Shortcut { sequence: "Ctrl+,"; onActivated: win.page = win.page === "settings" ? "main" : "settings" }
-    Shortcut { sequence: "Escape"; enabled: win.page !== "main"; onActivated: win.page = "main" }
+    Shortcut { sequence: "Escape"; enabled: win.page === "settings"; onActivated: win.page = "main" }
+    Shortcut { sequence: "Ctrl+H"; onActivated: win.page = win.page === "history" ? "main" : "history" }
 
     header: Item {
         implicitHeight: 64
@@ -52,7 +53,11 @@ ApplicationWindow {
             Image { source: "qrc:/icons/app.svg"; sourceSize: Qt.size(56, 56); Layout.preferredWidth: 28; Layout.preferredHeight: 28 }
             Text { text: "Voice to text"; color: Theme.text; font.pixelSize: 19; font.weight: Font.DemiBold }
             Item { Layout.fillWidth: true }
-            IconButton { iconName: "history"; tip: qsTr("History (in stage 4)"); enabled: false }
+            IconButton {
+                iconName: "history"; tip: qsTr("History")
+                active: win.page === "history"
+                onClicked: win.page = win.page === "history" ? "main" : "history"
+            }
             IconButton {
                 iconName: "settings"; tip: qsTr("Settings")
                 active: win.page === "settings"
@@ -62,23 +67,36 @@ ApplicationWindow {
     }
 
     // Pages cross-fade with a short rise, as on the canvas (Spring fade 420/32).
-    Spring { id: pageT; stiffness: 420; damping: 32; to: win.page === "settings" ? 1 : 0 }
+    Spring { id: mainT; stiffness: 420; damping: 32; to: win.page === "main" ? 1 : 0 }
+    Spring { id: setT; stiffness: 420; damping: 32; to: win.page === "settings" ? 1 : 0 }
+    Spring { id: histT; stiffness: 420; damping: 32; to: win.page === "history" ? 1 : 0 }
 
     MainPage {
+        id: mainPage
         objectName: "mainPage"
         anchors.fill: parent
-        opacity: 1 - pageT.value
+        opacity: mainT.value
         visible: opacity > 0.01
-        transform: Translate { y: pageT.value * -8 }
+        transform: Translate { y: (1 - mainT.value) * -8 }
         onOpenSettings: (section) => { settingsPage.section = section; win.page = "settings" }
     }
     SettingsPage {
         id: settingsPage
         objectName: "settingsPage"
         anchors.fill: parent
-        opacity: pageT.value
+        opacity: setT.value
         visible: opacity > 0.01
-        transform: Translate { y: (1 - pageT.value) * 8 }
+        transform: Translate { y: (1 - setT.value) * 8 }
         onBack: win.page = "main"
+    }
+    HistoryPage {
+        id: historyPage
+        objectName: "historyPage"
+        anchors.fill: parent
+        opacity: histT.value
+        visible: opacity > 0.01
+        transform: Translate { y: (1 - histT.value) * 8 }
+        onBack: win.page = "main"
+        onOpenInEditor: (rec, version) => { mainPage.openRecord(rec, version); win.page = "main" }
     }
 }

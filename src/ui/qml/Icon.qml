@@ -9,6 +9,7 @@ Image {
     property string name
     property color color: "black"
     property int size: 18
+    property bool filled: false
     width: size
     height: size
     Layout.preferredWidth: size
@@ -20,5 +21,5 @@ Image {
     verticalAlignment: Image.AlignVCenter
     smooth: true
     mipmap: true
-    source: name ? "image://icon/" + name + "?color=" + encodeURIComponent(color.toString()) : ""
+    source: name ? "image://icon/" + name + "?color=" + encodeURIComponent(color.toString()) + (filled ? "&fill=1" : "") : ""
 }

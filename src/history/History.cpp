@@ -8,6 +8,8 @@
 #include <QSaveFile>
 #include <QSqlError>
 #include <QSqlQuery>
+#include <QDir>
+#include <QStandardPaths>
 #include <QUrl>
 
 namespace {
@@ -510,4 +512,13 @@ QString History::importJson(const QString &path, const QString &keepCurrentAs)
     emit tagsChanged();
     emit changed();
     return {};
+}
+
+QString History::restoreUrl(const QUrl &url)
+{
+    const QString dir = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + QStringLiteral("/backups");
+    QDir().mkpath(dir);
+    const QString keep = dir + QStringLiteral("/history-before-restore-%1.json")
+                                   .arg(QDateTime::currentDateTime().toString(QStringLiteral("yyyy-MM-dd-HHmmss")));
+    return importJson(url.toLocalFile(), keep);
 }

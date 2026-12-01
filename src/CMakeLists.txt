@@ -97,6 +97,10 @@ qt_add_qml_module(voicetotext
         ui/qml/HoldButton.qml
         ui/qml/CopyButton.qml
         ui/qml/DateRangePopup.qml
+        ui/qml/HistoryPage.qml
+        ui/qml/HistoryCard.qml
+        ui/qml/TagEditor.qml
+        ui/qml/Tick.qml
 )
 
 qt_add_translations(voicetotext

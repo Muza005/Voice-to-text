@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Controls.Basic
+import QtQuick.Dialogs
 import QtQuick.Layouts
 import VoiceToText.Core
 
@@ -14,7 +15,9 @@ Item {
         { id: "general", label: qsTr("General"), icon: "sliders-horizontal" },
         { id: "voice", label: qsTr("Voice and microphone"), icon: "mic" },
         { id: "hotkeys", label: qsTr("Hotkeys"), icon: "keyboard" },
+        { id: "history", label: qsTr("Copying and history"), icon: "history" },
         { id: "key", label: qsTr("OpenAI key"), icon: "key" },
+        { id: "backup", label: qsTr("Backup"), icon: "database-backup" },
         { id: "about", label: qsTr("About"), icon: "circle-help" }
     ]
     readonly property var levelNames: [qsTr("Off"), qsTr("Partial"), qsTr("Smooth"), qsTr("Maximum")]
@@ -254,6 +257,107 @@ Item {
                             : Hotkeys.mouseButtons ? qsTr("You can set a mouse button: click the key field and press a mouse side button.")
                             : Hotkeys.backend === "portal" ? qsTr("The desktop may ask once to allow these keys. You can change them later in the system settings too.")
                             : qsTr("The keys work in any window, even when this one is hidden.")
+                    }
+                }
+
+                // ---------- Copying and history ----------
+                Card {
+                    visible: page.section === "history"
+                    SettingRow {
+                        title: qsTr("Copy automatically")
+                        hint: qsTr("Text typed by hand is never copied or saved by itself.")
+                    }
+                    SettingRow {
+                        title: qsTr("After voice recognition")
+                        hint: qsTr("Dictation from a hotkey is always copied.")
+                        ToggleSwitch { checked: Settings.autoCopyVoice; onToggled: Settings.autoCopyVoice = checked }
+                    }
+                    SettingRow {
+                        title: qsTr("The result of paraphrase, translation or fix")
+                        ToggleSwitch { checked: Settings.autoCopyResult; onToggled: Settings.autoCopyResult = checked }
+                    }
+                    SettingRow {
+                        title: qsTr("Show the notice «Copied»")
+                        ToggleSwitch { checked: Settings.copyToast; onToggled: Settings.copyToast = checked }
+                    }
+                    SettingRow {
+                        title: qsTr("Save to history")
+                        hint: qsTr("You can pick several. Paraphrase, translation and edits are saved as versions of the original record.")
+                    }
+                    SettingRow {
+                        title: qsTr("After voice recognition")
+                        ToggleSwitch { checked: Settings.saveAfterVoice; onToggled: Settings.saveAfterVoice = checked }
+                    }
+                    SettingRow {
+                        title: qsTr("After paraphrase, translation or fix")
+                        ToggleSwitch { checked: Settings.saveAfterProcess; onToggled: Settings.saveAfterProcess = checked }
+                    }
+                    SettingRow {
+                        title: qsTr("After pressing «Copy»")
+                        ToggleSwitch { checked: Settings.saveAfterCopy; onToggled: Settings.saveAfterCopy = checked }
+                    }
+                    SettingRow {
+                        title: qsTr("In the history now")
+                        hint: qsTr("The «Save» button always works. Up to 10 000 records are kept, the oldest go to the archive.")
+                        Text { text: qsTr("%1 of 10 000").arg(History.activeCount.toLocaleString(Qt.locale(), "f", 0)); color: Theme.text; font.pixelSize: 14; font.weight: Font.DemiBold }
+                    }
+                    SettingRow {
+                        divider: false
+                        title: qsTr("Delete from the archive after")
+                        Dropdown {
+                            implicitWidth: 180
+                            model: [{ label: qsTr("7 days"), value: 7 }, { label: qsTr("14 days"), value: 14 }, { label: qsTr("30 days"), value: 30 },
+                                    { label: qsTr("90 days"), value: 90 }, { label: qsTr("Never"), value: 0 }]
+                            value: Settings.archiveDays
+                            onPicked: (v) => Settings.archiveDays = v
+                        }
+                    }
+                }
+
+                // ---------- Backup ----------
+                Card {
+                    visible: page.section === "backup"
+                    SettingRow {
+                        title: qsTr("Save the history to a file")
+                        hint: qsTr("One JSON file with records, versions, tags, favourites and the archive.")
+                        PrimaryButton { text: qsTr("Save…"); onClicked: exportDialog.open() }
+                    }
+                    SettingRow {
+                        divider: false
+                        title: qsTr("Restore from a file")
+                        hint: qsTr("The current history is saved next to the program data first, so nothing is lost.")
+                        PrimaryButton { text: qsTr("Restore…"); secondary: true; onClicked: importDialog.open() }
+                    }
+                    Text {
+                        id: backupNote
+                        Layout.fillWidth: true
+                        Layout.bottomMargin: 14
+                        visible: text.length > 0
+                        wrapMode: Text.Wrap
+                        font.pixelSize: 13
+                        property bool bad: false
+                        color: bad ? Theme.danger : Theme.accentText
+                    }
+                    FileDialog {
+                        id: exportDialog
+                        fileMode: FileDialog.SaveFile
+                        defaultSuffix: "json"
+                        nameFilters: [qsTr("Backup (*.json)")]
+                        selectedFile: "file:///voicetotext-history-" + Qt.formatDate(new Date(), "yyyy-MM-dd") + ".json"
+                        onAccepted: {
+                            const err = History.exportUrl(selectedFile)
+                            backupNote.bad = err.length > 0
+                            backupNote.text = err || qsTr("Saved.")
+                        }
+                    }
+                    FileDialog {
+                        id: importDialog
+                        nameFilters: [qsTr("Backup (*.json)")]
+                        onAccepted: {
+                            const err = History.restoreUrl(selectedFile)
+                            backupNote.bad = err.length > 0
+                            backupNote.text = err || qsTr("Restored. The previous history was saved as a file next to the program data.")
+                        }
                     }
                 }
 

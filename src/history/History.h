@@ -75,6 +75,8 @@ public:
     // Saves the current history next to `keepCurrentAs` first, then replaces it with the file.
     Q_INVOKABLE QString importJson(const QString &path, const QString &keepCurrentAs); // empty or an error
     Q_INVOKABLE QString exportUrl(const QUrl &url) const { return exportJson(url.toLocalFile()) ? QString() : tr("Could not write the file."); }
+    // Restores from a file the user picked, keeping the current history in the app data folder.
+    Q_INVOKABLE QString restoreUrl(const QUrl &url);
 
     // Case-folded text for searching, shared with the list model.
     static QString fold(const QString &s);
