@@ -698,3 +698,72 @@ void AnimIcon::paint(QPainter *p)
     const double sw = m_root->a.contains(QStringLiteral("stroke-width")) ? num(m_root->a.value(QStringLiteral("stroke-width"))) : 2;
     paintNode(p, *m_root, m_color, sw, m_filled);
 }
+
+
+// ---------------------------------------------------------------- LineHeight
+#include <QQuickTextDocument>
+#include <QTextBlock>
+#include <QTextCursor>
+#include <QTextDocument>
+
+void LineHeight::setDocument(QQuickTextDocument *d)
+{
+    if (m_quickDoc == d)
+        return;
+    m_quickDoc = d;
+    if (m_conn)
+        disconnect(m_conn);
+    m_doc = d ? d->textDocument() : nullptr;
+    if (m_doc) {
+        m_conn = connect(m_doc, &QTextDocument::contentsChange, this, [this](int pos, int, int added) {
+            apply(pos, pos + added);
+        }, Qt::QueuedConnection);   // not inside the signal: the edit has to finish first
+        apply(0, m_doc->characterCount());
+    }
+    emit documentChanged();
+}
+
+void LineHeight::setPercent(qreal p)
+{
+    if (qFuzzyCompare(m_percent, p))
+        return;
+    m_percent = p;
+    if (m_doc)
+        apply(0, m_doc->characterCount());
+    emit percentChanged();
+}
+
+void LineHeight::apply(int from, int to)
+{
+    if (m_busy || !m_doc)
+        return;
+    QTextBlock first = m_doc->findBlock(from);
+    QTextBlock last = m_doc->findBlock(qMax(from, to));
+    if (!first.isValid())
+        return;
+    if (!last.isValid())
+        last = m_doc->lastBlock();
+    // nothing to do when the edit stayed inside blocks that already have it
+    bool need = false;
+    for (QTextBlock b = first; b.isValid(); b = b.next()) {
+        const QTextBlockFormat f = b.blockFormat();
+        if (f.lineHeightType() != QTextBlockFormat::ProportionalHeight || !qFuzzyCompare(f.lineHeight(), m_percent)) {
+            need = true;
+            break;
+        }
+        if (b == last)
+            break;
+    }
+    if (!need)
+        return;
+    m_busy = true;
+    QTextCursor c(m_doc);
+    c.setPosition(first.position());
+    c.setPosition(last.position() + qMax(0, last.length() - 1), QTextCursor::KeepAnchor);
+    QTextBlockFormat f;
+    f.setLineHeight(m_percent, QTextBlockFormat::ProportionalHeight);
+    c.joinPreviousEditBlock();
+    c.mergeBlockFormat(f);
+    c.endEditBlock();
+    m_busy = false;
+}

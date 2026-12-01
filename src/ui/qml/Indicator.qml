@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
+import QtQuick.Effects
 import QtQuick.Window
 import VoiceToText.Core
 
@@ -299,19 +300,30 @@ Window {
         }
     }
 
-    // A content layer of the island: fades in 90 ms after the shape starts to morph.
+    // A content layer of the island: fades in 90 ms after the shape starts to morph (D-080, D-092).
     component Content: Item {
+        id: cnt
         property bool on: false
         default property alias body: holder.data
         anchors.centerIn: parent
         width: Math.min(holder.childrenRect.width, island.width - 24)
         height: holder.childrenRect.height
         clip: true
-        opacity: on ? 1 : 0
-        scale: on ? 1 : 0.9
+        // kit:730-731 (D-080): in — opacity and blur 6 → 0 in .35s ease, scale .9 → 1 in .6s
+        // cubic-bezier(.16,1,.3,1), both 90 ms late; out — .14s and .2s ease at once
+        property real fade: on ? 1 : 0
+        property real grow: on ? 1 : 0
+        opacity: fade
+        scale: 0.9 + 0.1 * grow
         visible: opacity > 0.01
-        Behavior on opacity { NumberAnimation { duration: on ? 350 : 140 } }
-        Behavior on scale { NumberAnimation { duration: on ? 600 : 200; easing.type: Easing.OutExpo } }
+        Behavior on fade { enabled: Motion.level > 0; SequentialAnimation {
+            PauseAnimation { duration: on ? 90 : 0 }
+            NumberAnimation { duration: on ? 350 : 140; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.25, 0.1, 0.25, 1, 1, 1] } } }
+        Behavior on grow { enabled: Motion.level > 0; SequentialAnimation {
+            PauseAnimation { duration: on ? 90 : 0 }
+            NumberAnimation { duration: on ? 600 : 200; easing.type: Easing.BezierSpline; easing.bezierCurve: on ? [0.16, 1, 0.3, 1, 1, 1] : [0.25, 0.1, 0.25, 1, 1, 1] } } }
+        layer.enabled: fade > 0.01 && fade < 0.99 && Motion.level >= 2
+        layer.effect: MultiEffect { blurEnabled: true; blurMax: 12; blur: (1 - cnt.fade) * 0.5; autoPaddingEnabled: true }
         Item { id: holder; width: childrenRect.width; height: childrenRect.height }
     }
 }

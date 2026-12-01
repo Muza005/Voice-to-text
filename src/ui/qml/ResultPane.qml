@@ -209,6 +209,7 @@ Rectangle {
                 Behavior on opacity { NumberAnimation { duration: 300 } }
                 TextArea {
                     id: out
+                    LineHeight { document: out.textDocument; percent: 160 }   // .restext line-height 1.6 (D-018)
                     objectName: "resultText"
                     text: pane.busy ? TextJob.partial : pane.result
                     readOnly: pane.busy

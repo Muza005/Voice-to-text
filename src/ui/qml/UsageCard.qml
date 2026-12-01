@@ -248,21 +248,38 @@ ColumnLayout {
                         ToolTip.visible: tipArea.containsMouse
                         ToolTip.text: new Date(modelData.date).toLocaleDateString(Qt.locale(), "d MMMM") + ": " +
                                       uc.money((modelData.voice || 0) + (modelData.paraphrase || 0) + (modelData.translate || 0) + (modelData.fix || 0))
+                        // Settings:32, :354: .col{animation: rise .7s cubic-bezier(.2,.8,.2,1)}, scaleY 0 → 1 from the
+                        // bottom, i * 35 ms apart, each time the card shows (D-067)
+                        property real grow: 1
+                        SequentialAnimation {
+                            id: riseA
+                            PropertyAction { target: col; property: "grow"; value: 0 }
+                            PauseAnimation { duration: col.index * 35 }
+                            NumberAnimation { target: col; property: "grow"; to: 1; duration: 700; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.2, 0.8, 0.2, 1, 1, 1] }
+                        }
+                        onVisibleChanged: if (visible && Motion.level > 0) riseA.restart()
+                        Component.onCompleted: if (visible && Motion.level > 0) riseA.restart()
                         Column {
                             id: stack
                             anchors.bottom: parent.bottom
                             width: col.width
                             spacing: 1
+                            transform: Scale { origin.y: stack.height; yScale: col.grow }
+                            readonly property var keys: ["fix", "translate", "paraphrase", "voice"]
                             Repeater {
-                                model: ["fix", "translate", "paraphrase", "voice"]
+                                model: stack.keys
                                 Rectangle {
                                     required property string modelData
+                                    required property int index
                                     readonly property real v: col.modelData[modelData] || 0
+                                    // only the top segment is rounded (2px 2px 0 0)
+                                    readonly property bool isTop: stack.keys.slice(0, index).every(k => !(col.modelData[k] > 0))
                                     width: stack.width
                                     height: v > 0 ? Math.max(2, v * col.scale) : 0
                                     visible: height > 0
                                     color: uc.colors[modelData]
-                                    radius: 2
+                                    topLeftRadius: isTop ? 2 : 0
+                                    topRightRadius: isTop ? 2 : 0
                                 }
                             }
                         }

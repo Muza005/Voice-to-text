@@ -68,3 +68,40 @@ private:
     QTimer m_timer;
     QElapsedTimer m_clock;
 };
+
+
+#include <QPointer>
+#include <QQmlEngine>
+#include <QQuickTextDocument>
+#include <QTextDocument>
+
+// Line height for a TextArea / TextEdit, which have no lineHeight of their own (canvas
+// line-height 1.6 in the fields, 1.75 in the history reader, D-018 / D-049):
+//   LineHeight { document: input.textDocument; percent: 160 }
+// Every block gets a proportional line height; only the blocks touched by an edit are looked at,
+// and the format change joins the user's edit, so undo stays one step.
+class LineHeight : public QObject
+{
+    Q_OBJECT
+    QML_ELEMENT
+    Q_PROPERTY(QQuickTextDocument *document READ document WRITE setDocument NOTIFY documentChanged)
+    Q_PROPERTY(qreal percent READ percent WRITE setPercent NOTIFY percentChanged)
+public:
+    explicit LineHeight(QObject *parent = nullptr) : QObject(parent) {}
+    QQuickTextDocument *document() const { return m_quickDoc; }
+    void setDocument(QQuickTextDocument *d);
+    qreal percent() const { return m_percent; }
+    void setPercent(qreal p);
+
+signals:
+    void documentChanged();
+    void percentChanged();
+
+private:
+    void apply(int from, int to);
+    QPointer<QQuickTextDocument> m_quickDoc;
+    QPointer<QTextDocument> m_doc;
+    QMetaObject::Connection m_conn;
+    qreal m_percent = 100;
+    bool m_busy = false;
+};

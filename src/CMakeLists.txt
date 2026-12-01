@@ -56,6 +56,8 @@ qt_add_executable(voicetotext WIN32
     app/SphereItem.cpp app/SphereItem.h
 )
 target_compile_definitions(voicetotext PRIVATE VT_VERSION="${PROJECT_VERSION}")
+# QML_ELEMENT types in app/ (LineHeight in AnimIcon.h): the generated registration includes them by file name
+target_include_directories(voicetotext PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/app)
 target_link_libraries(voicetotext PRIVATE vtcore
     Qt6::Gui Qt6::GuiPrivate Qt6::Widgets Qt6::Qml Qt6::Quick Qt6::QuickControls2 Qt6::Svg Qt6::Multimedia)
 

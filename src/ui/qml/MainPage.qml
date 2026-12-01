@@ -515,6 +515,7 @@ Item {
                             anchors.fill: parent
                             TextArea {
                                 id: input
+                                LineHeight { document: input.textDocument; percent: 160 }   // Main:216 line-height 1.6 (D-018)
                                 objectName: "dictationInput"
                                 color: Theme.text
                                 selectionColor: Theme.tint

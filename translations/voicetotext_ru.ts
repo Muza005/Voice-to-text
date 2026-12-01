@@ -580,8 +580,8 @@
     </message>
     <message>
         <location filename="../src/ui/qml/HistoryCard.qml" line="236"/>
-        <source>Open in the editor</source>
-        <translation>Открыть в редакторе</translation>
+        <source>Edit</source>
+        <translation>Редактировать</translation>
     </message>
     <message>
         <location filename="../src/ui/qml/HistoryCard.qml" line="237"/>

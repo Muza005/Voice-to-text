@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Controls.Basic
 import QtQuick.Layouts
+import QtQuick.Effects
 import VoiceToText.Core
 
 // History (SPEC 6, canvas History board): sidebar with tabs and filters, search with Ctrl+F,
@@ -208,8 +209,15 @@ Item {
                 spacing: 12
                 Text {
                     text: HistoryList.tab === "fav" ? qsTr("Favourites") : HistoryList.tab === "archive" ? qsTr("Archive") : hp.tagTitle.length > 0 ? hp.tagTitle : qsTr("All records")
-                    color: Theme.text; font.pixelSize: 22; font.weight: Font.Bold
+                    color: Theme.text; font.pixelSize: 22; font.weight: 650
                     Layout.maximumWidth: 420; elide: Text.ElideRight
+                    // History:121 h1.fadeup: comes in again on every tab (D-048)
+                    property real fu: 1
+                    NumberAnimation on fu { id: h1Fade; running: false; from: 0; to: 1; duration: 350; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.25, 0.1, 0.25, 1, 1, 1] }
+                    onTextChanged: if (Motion.level > 0) h1Fade.restart()
+                    opacity: fu
+                    id: h1
+                    transform: Translate { y: (1 - h1.fu) * 6 }
                 }
                 Item { Layout.fillWidth: true }
                 Rectangle {
@@ -288,8 +296,11 @@ Item {
                     implicitWidth: selText.implicitWidth + 32
                     hoverEnabled: true
                     onClicked: hp.selecting ? hp.endSelect() : hp.selecting = true
-                    background: Rectangle { radius: 12; color: hp.selecting ? Theme.tint : (selectBtn.hovered ? Theme.tint : "transparent"); border.color: hp.selecting ? Theme.accentText : Theme.border }
-                    contentItem: Text { id: selText; text: hp.selecting ? qsTr("Cancel") : qsTr("Select"); color: hp.selecting ? Theme.accentText : Theme.text; font.pixelSize: 14; font.weight: Font.DemiBold; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
+                    scale: pressed ? 0.97 : 1
+                    PressBehavior on scale {}
+                    // History:446: pressed is neutral — #2a2f38, border #3a404b, text #eceef2 (D-047)
+                    background: Rectangle { radius: 12; color: hp.selecting ? Theme.border : (selectBtn.hovered ? Theme.surface3 : "transparent"); border.color: hp.selecting ? Theme.border2 : Theme.border }
+                    contentItem: Text { id: selText; text: hp.selecting ? qsTr("Cancel") : qsTr("Select"); color: Theme.text; font.pixelSize: 14; font.weight: Font.DemiBold; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
                 }
             }
             Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: Theme.border }
@@ -301,7 +312,14 @@ Item {
                 Layout.rightMargin: 28
                 Layout.topMargin: 14
                 Layout.preferredHeight: 60
+                // History:139-146: .fadeup 8 px .35s (D-046)
                 visible: hp.selecting
+                property real fu: 1
+                NumberAnimation on fu { id: selFade; running: false; from: 0; to: 1; duration: 350; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.25, 0.1, 0.25, 1, 1, 1] }
+                onVisibleChanged: if (visible && Motion.level > 0) selFade.restart()
+                opacity: fu
+                id: selBar
+                transform: Translate { y: (1 - selBar.fu) * 8 }
                 radius: 14
                 color: Theme.dark ? "#1b1d2e" : "#eceafd"
                 border.color: Theme.accent
@@ -311,7 +329,7 @@ Item {
                     anchors.rightMargin: 10
                     spacing: 12
                     Text { text: qsTr("Selected: %1").arg(hp.pickedCount); color: Theme.text; font.pixelSize: 14; font.weight: Font.DemiBold }
-                    Text { Layout.fillWidth: true; text: qsTr("Whole records or single versions"); color: Theme.muted; font.pixelSize: 13; elide: Text.ElideRight }
+                    Text { Layout.fillWidth: true; text: qsTr("Whole records or single versions"); color: Theme.text2; font.pixelSize: 13; elide: Text.ElideRight }
                     HoldButton {
                         enabled: hp.pickedCount > 0
                         opacity: enabled ? 1 : 0.5
@@ -420,8 +438,17 @@ Item {
             Layout.fillWidth: true
             Layout.fillHeight: true
             spacing: 0
+            id: detailCol
             visible: hp.view === "detail"
             readonly property var cur: hp.detailVersion || hp.detail
+            // History:255, :266 .fadeup: 0.35 s ease, 6 px, blur 4 px (D-053)
+            property real fu: 1
+            onVisibleChanged: if (visible && Motion.level > 0) { fu = 0; fuA.restart() }
+            NumberAnimation on fu { id: fuA; running: false; to: 1; duration: 350; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.25, 0.1, 0.25, 1, 1, 1] }
+            opacity: fu
+            transform: Translate { y: (1 - detailCol.fu) * 6 }
+            layer.enabled: fu < 1 && Motion.level >= 2
+            layer.effect: MultiEffect { blurEnabled: true; blurMax: 8; blur: (1 - detailCol.fu) * 0.5 }
 
             RowLayout {
                 Layout.fillWidth: true
@@ -438,13 +465,13 @@ Item {
                     background: Rectangle { radius: 11; color: backBtn.hovered ? Theme.tint : "transparent"; border.color: Theme.border }
                     contentItem: RowLayout { id: backRow; spacing: 8
                         Icon { Layout.leftMargin: 10; name: "arrow-left"; size: 16; color: Theme.text }
-                        Text { Layout.rightMargin: 12; text: qsTr("Back"); color: Theme.text; font.pixelSize: 14; font.weight: Font.Medium } }
+                        Text { Layout.rightMargin: 12; text: qsTr("All records"); color: Theme.text; font.pixelSize: 14; font.weight: Font.Medium } }
                 }
                 Text {
                     text: (hp.kinds[hp.detail.source] || hp.kinds.text).label + " " + qsTr("from %1").arg(hp.detail.created ? new Date(hp.detail.created).toLocaleDateString(Qt.locale(), "d MMMM") : "")
                     color: hp.detailVersion ? Theme.muted : Theme.text; font.pixelSize: 14
                 }
-                Icon { visible: !!hp.detailVersion; name: "arrow-left"; rotation: 180; size: 14; color: Theme.muted }
+                Icon { visible: !!hp.detailVersion; name: "chevron-right"; size: 14; color: Theme.muted }   // History:256-259 (D-050)
                 Text { visible: !!hp.detailVersion; text: hp.detailVersion ? hp.kinds[hp.detailVersion.kind].label : ""; color: Theme.text; font.pixelSize: 14 }
                 Item { Layout.fillWidth: true }
                 CopyButton { textToCopy: parent.parent.cur ? parent.parent.cur.text || "" : "" }
@@ -482,7 +509,8 @@ Item {
                         id: article
                         x: 48
                         y: 30
-                        width: Math.min(parent.width - 96, 760)
+                        // History:272: max-width 72ch at 18 px (D-049)
+                        width: Math.min(parent.width - 96, 660)
                         spacing: 16
                         RowLayout {
                             spacing: 10
@@ -504,8 +532,10 @@ Item {
                             }
                         }
                         TextEdit {
+                            id: reader
                             Layout.fillWidth: true
                             readOnly: true
+                            LineHeight { document: reader.textDocument; percent: 175 }   // line-height 1.75 (D-049)
                             selectByMouse: true
                             wrapMode: Text.Wrap
                             text: (hp.detailVersion || hp.detail).text || ""

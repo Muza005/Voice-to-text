@@ -55,7 +55,12 @@ Item {
             ColumnLayout {
                 id: content
                 x: 40
-                y: 22
+                // Settings:33, :89: a section comes in with fadeUp .35s ease, 8 px (D-060)
+                y: 22 + (1 - fu) * 8
+                opacity: fu
+                property real fu: 1
+                NumberAnimation on fu { id: secFade; running: false; from: 0; to: 1; duration: 350; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.25, 0.1, 0.25, 1, 1, 1] }
+                Connections { target: page; function onSectionChanged() { if (Motion.level > 0) secFade.restart() } }
                 // The cards take the whole width next to the side panel (no empty strip on the right).
                 width: Math.min(scroller.width - 80, 1400)
                 spacing: 18
@@ -63,7 +68,7 @@ Item {
                 Text {
                     Layout.bottomMargin: 2
                     text: (page.sections.find(s => s.id === page.section) || page.sections[0]).label
-                    color: Theme.text; font.pixelSize: 24; font.weight: Font.Bold
+                    color: Theme.text; font.pixelSize: 24; font.weight: 650   // Settings:89 (D-062)
                     font.letterSpacing: -0.24
                 }
 
@@ -98,14 +103,15 @@ Item {
                                     // while the theme fades the frames are slow and a late tooltip could take the release
                                     ToolTip.visible: hovered && !pressed && !Theme.changing; ToolTip.text: modelData[1]; ToolTip.delay: 400
                                     onPressed: Settings.accent = modelData[0]
-                                    scale: pressed ? 0.92 : 1
-                                    Behavior on scale { NumberAnimation { duration: 160; easing.type: Easing.OutBack } }
+                                    scale: pressed ? 0.96 : 1
+                                    PressBehavior on scale {}
                                     // 2 px ring, 3 px gap in the card colour, the colour inside (canvas).
                                     background: Rectangle {
                                         radius: 18
                                         color: Theme.accents[sw.modelData[0]].fill
                                         border.width: 2
-                                        border.color: sw.on ? (Theme.dark ? "#ffffff" : "#18181b") : Theme.accents[sw.modelData[0]].soft
+                                        // Settings:105: the chosen one #eceef2, the others no ring (D-063)
+                                        border.color: sw.on ? (Theme.dark ? "#eceef2" : "#18181b") : "transparent"
                                         Rectangle { anchors.fill: parent; anchors.margins: 2; radius: width / 2; color: "transparent"; border.width: 3; border.color: Theme.surface }
                                     }
                                 }
@@ -173,12 +179,19 @@ Item {
                                 implicitHeight: Math.max(128, lvCol.implicitHeight + 28)
                                 hoverEnabled: true
                                 onClicked: Settings.animationLevel = index
+                                // .mopt:hover: up 2 px in .25s cubic-bezier(.3,1.5,.5,1) (D-064)
+                                transform: Translate {
+                                    y: lv.hovered ? -2 : 0
+                                    Behavior on y { enabled: Motion.level > 0; NumberAnimation { duration: 250; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.3, 1.5, 0.5, 1, 1, 1] } }
+                                }
+                                scale: pressed ? 0.96 : 1
+                                PressBehavior on scale {}
                                 Accessible.role: Accessible.RadioButton
                                 Accessible.checked: on
                                 Accessible.name: page.levelNames[index]
                                 background: Rectangle {
                                     radius: 14
-                                    color: lv.on ? Qt.alpha(Theme.accent, Theme.dark ? 0.16 : 0.08) : Theme.surface2
+                                    color: lv.on ? Qt.alpha(Theme.accent, Theme.dark ? 0.2 : 0.12) : Theme.surface2
                                     border.color: lv.on ? Theme.accent : lv.hovered ? Theme.border2 : Theme.border
                                     Behavior on color { enabled: !Theme.changing; ColorAnimation { duration: 200 } }
                                 }
@@ -231,7 +244,7 @@ Item {
                             anchors.fill: parent
                             anchors.leftMargin: 14; anchors.rightMargin: 14
                             spacing: 10
-                            Icon { name: "sparkles"; size: 18; color: Theme.accentText }
+                            Icon { name: "cpu"; size: 18; color: Theme.accentText }   // Settings:153 (D-065, the icon)
                             Text {
                                 Layout.fillWidth: true; wrapMode: Text.Wrap
                                 text: (Settings.animationLevel < 0 ? qsTr("Chosen automatically: %1.") : qsTr("This computer suits: %1.")).arg(page.levelNames[App.recommendedAnimationLevel])
