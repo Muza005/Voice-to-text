@@ -103,6 +103,7 @@ qt_add_qml_module(voicetotext
         ui/qml/Tick.qml
         ui/qml/SideNav.qml
         ui/qml/KeyField.qml
+        ui/qml/UsageCard.qml
 )
 
 qt_add_translations(voicetotext

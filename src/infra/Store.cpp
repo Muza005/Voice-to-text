@@ -68,3 +68,48 @@ qint64 Store::saveResult(const QString &source, const QString &sourceKind, const
     m_db.commit();
     return id;
 }
+
+QVariantMap Store::breakdown(int days) const
+{
+    QVariantMap out;
+    QSqlQuery q(m_db);
+    double total = 0;
+    QVariantList parts;
+    for (const char *k : {"voice", "paraphrase", "translate", "fix"}) {
+        q.prepare(QStringLiteral("SELECT COALESCE(SUM(cost_usd), 0), COALESCE(SUM(units), 0), COUNT(*) FROM usage WHERE kind = ?"));
+        q.addBindValue(QString::fromLatin1(k));
+        double cost = 0, units = 0;
+        int count = 0;
+        if (q.exec() && q.next()) {
+            cost = q.value(0).toDouble();
+            units = q.value(1).toDouble();
+            count = q.value(2).toInt();
+        }
+        total += cost;
+        parts.append(QVariantMap{{QStringLiteral("kind"), QString::fromLatin1(k)}, {QStringLiteral("cost"), cost},
+                                 {QStringLiteral("units"), units}, {QStringLiteral("count"), count}});
+    }
+    out.insert(QStringLiteral("total"), total);
+    out.insert(QStringLiteral("parts"), parts);
+    if (q.exec(QStringLiteral("SELECT MIN(at) FROM usage")) && q.next() && !q.value(0).isNull())
+        out.insert(QStringLiteral("since"), QDateTime::fromSecsSinceEpoch(q.value(0).toLongLong()));
+
+    // Per local day, oldest first.
+    const QDate today = QDate::currentDate();
+    QVariantList list;
+    for (int i = days - 1; i >= 0; --i) {
+        const QDate d = today.addDays(-i);
+        const qint64 from = QDateTime(d, QTime(0, 0)).toSecsSinceEpoch();
+        const qint64 to = QDateTime(d.addDays(1), QTime(0, 0)).toSecsSinceEpoch();
+        QVariantMap day{{QStringLiteral("date"), d}};
+        q.prepare(QStringLiteral("SELECT kind, SUM(cost_usd) FROM usage WHERE at >= ? AND at < ? GROUP BY kind"));
+        q.addBindValue(from);
+        q.addBindValue(to);
+        if (q.exec())
+            while (q.next())
+                day.insert(q.value(0).toString(), q.value(1).toDouble());
+        list.append(day);
+    }
+    out.insert(QStringLiteral("days"), list);
+    return out;
+}

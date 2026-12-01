@@ -474,17 +474,10 @@ Item {
                     }
                 }
 
-                // ================= Usage (stage 5 adds the details)
+                // ================= Usage
                 Card {
                     visible: page.section === "usage"
-                    spacing: 8
-                    RowLayout {
-                        Layout.fillWidth: true
-                        Text { Layout.fillWidth: true; text: qsTr("Spent in total"); color: Theme.text; font.pixelSize: 15; font.weight: Font.DemiBold }
-                        Text { text: qsTr("An approximate sum"); color: Theme.muted; font.pixelSize: 13 }
-                    }
-                    Text { text: "$" + Store.spentUsd.toFixed(Store.spentUsd < 1 ? 4 : 2); color: Theme.text; font.pixelSize: 28; font.weight: Font.Bold; font.features: { "tnum": 1 } }
-                    Text { Layout.fillWidth: true; wrapMode: Text.Wrap; text: qsTr("Shares by kind and by day come in the next stage."); color: Theme.muted; font.pixelSize: 13 }
+                    UsageCard { Layout.fillWidth: true; visible: page.section === "usage" }
                 }
 
                 // ================= Backup
