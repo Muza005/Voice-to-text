@@ -44,6 +44,7 @@ public:
     Dictation(ChunkStore *store, std::function<QString()> key, QObject *parent = nullptr);
     ~Dictation() override;
 
+    void setKeyProvider(std::function<QString()> f) { m_key = std::move(f); }
     void setInputFactory(std::function<AudioInput *()> f) { m_inputFactory = std::move(f); }
     void setConfigProvider(std::function<Config()> f) { m_config = std::move(f); }
     Transcriber *transcriber() { return &m_tr; }

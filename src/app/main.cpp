@@ -1,6 +1,10 @@
 #include "app/AppController.h"
 #include "app/IconProvider.h"
 #include "app/SingleInstance.h"
+#include "audio/AudioFileReader.h"
+#include "audio/MicCapture.h"
+#include "dictation/ChunkStore.h"
+#include "dictation/Dictation.h"
 #include "core/AppSettings.h"
 #include "infra/Database.h"
 #include "infra/KeyChecker.h"
@@ -59,6 +63,26 @@ int main(int argc, char *argv[])
     SecretStore secrets;
     KeyChecker keyChecker;
 
+    ChunkStore chunkStore(ChunkStore::defaultRoot());
+    Dictation dictation(&chunkStore, [&secrets] { return secrets.key(); });
+    dictation.setInputFactory([&settings, &dictation] {
+        auto *mic = new MicCapture(&dictation);
+        mic->setDeviceId(QByteArray::fromBase64(settings.micId().toLatin1()));
+        return mic;
+    });
+    dictation.setConfigProvider([&settings] {
+        Dictation::Config c;
+        c.chunkMs = settings.chunkSeconds() * 1000;
+        const QString lang = settings.speechLanguage();
+        c.language = lang == QLatin1String("auto") ? QString() : lang;
+        // The prompt steers the script of the first part; later parts follow the text before them.
+        if (lang == QLatin1String("uz"))
+            c.hint = settings.uzScript() == QLatin1String("cyrillic") ? QStringLiteral("Ўзбекча матн.")
+                                                                      : QStringLiteral("Oʻzbekcha matn.");
+        return c;
+    });
+    AudioFileReader audioFiles;
+
     QQmlApplicationEngine engine;
     AppController controller(&settings, &engine);
     QObject::connect(&single, &SingleInstance::showRequested, &controller, &AppController::showWindow);
@@ -67,6 +91,10 @@ int main(int argc, char *argv[])
     qmlRegisterSingletonInstance("VoiceToText.Core", 1, 0, "Secrets", &secrets);
     qmlRegisterSingletonInstance("VoiceToText.Core", 1, 0, "KeyCheck", &keyChecker);
     qmlRegisterSingletonInstance("VoiceToText.Core", 1, 0, "App", &controller);
+    qmlRegisterSingletonInstance("VoiceToText.Core", 1, 0, "Dictation", &dictation);
+    qmlRegisterSingletonInstance("VoiceToText.Core", 1, 0, "AudioFiles", &audioFiles);
+    QObject::connect(&audioFiles, &AudioFileReader::done, &dictation,
+                     [&dictation](const QVector<float> &s, const QString &) { dictation.transcribeSamples(s, QStringLiteral("file")); });
     qmlRegisterSingletonInstance("VoiceToText.Core", 1, 0, "Motion", MotionClock::instance());
     qmlRegisterType<Spring>("VoiceToText.Core", 1, 0, "Spring");
     engine.addImageProvider(QStringLiteral("icon"), new IconProvider);
@@ -78,6 +106,7 @@ int main(int argc, char *argv[])
         return 1;
     controller.attachWindow(window, args.isSet(hidden));
     secrets.load();
+    dictation.scanPending();
 
     // Development aid: VT_SCREENSHOT=file.png [VT_PAGE=settings] [VT_SECTION=key] grabs the window and quits.
     if (qEnvironmentVariableIsSet("VT_SCREENSHOT")) {
@@ -86,7 +115,17 @@ int main(int argc, char *argv[])
         if (qEnvironmentVariableIsSet("VT_SECTION"))
             if (auto *sp = window->findChild<QObject *>(QStringLiteral("settingsPage")))
                 sp->setProperty("section", qEnvironmentVariable("VT_SECTION"));
-        QTimer::singleShot(1500, window, [window] {
+        // VT_RECORD=seconds: record from the real microphone that long before the shot. Parts go to a
+        // closed local port, never to OpenAI, and no stored key is used.
+        int shotMs = 1500;
+        if (qEnvironmentVariableIsSet("VT_RECORD")) {
+            shotMs = int(qEnvironmentVariable("VT_RECORD").toDouble() * 1000);
+            dictation.setKeyProvider([] { return QStringLiteral("dev-no-key"); });
+            dictation.transcriber()->setBaseUrl(QUrl(QStringLiteral("http://127.0.0.1:9")));
+            dictation.setRetryDelays({});
+            QTimer::singleShot(200, &dictation, [&dictation] { dictation.start(QStringLiteral("window")); });
+        }
+        QTimer::singleShot(shotMs, window, [window] {
             window->grabWindow().save(qEnvironmentVariable("VT_SCREENSHOT"));
             QCoreApplication::quit();
         });

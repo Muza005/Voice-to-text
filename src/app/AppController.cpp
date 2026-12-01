@@ -1,11 +1,13 @@
 #include "AppController.h"
 
+#include "audio/MicCapture.h"
 #include "core/AppSettings.h"
 #include "motion/MotionClock.h"
 #include "platform/Autostart.h"
 #include "platform/SystemInfo.h"
 
 #include <QApplication>
+#include <QClipboard>
 #include <QIcon>
 #include <QLocale>
 #include <QMenu>
@@ -149,4 +151,15 @@ void AppController::quit()
 {
     m_settings->sync();
     QApplication::quit();
+}
+
+void AppController::copy(const QString &text)
+{
+    if (!text.isEmpty())
+        QGuiApplication::clipboard()->setText(text);
+}
+
+QVariantList AppController::microphones() const
+{
+    return MicCapture::devices();
 }

@@ -12,6 +12,7 @@ Item {
 
     readonly property var sections: [
         { id: "general", label: qsTr("General"), icon: "sliders-horizontal" },
+        { id: "voice", label: qsTr("Voice and microphone"), icon: "mic" },
         { id: "key", label: qsTr("OpenAI key"), icon: "key" },
         { id: "about", label: qsTr("About"), icon: "circle-help" }
     ]
@@ -154,6 +155,52 @@ Item {
                                 value: App.animationLevel
                                 onPicked: (v) => Settings.animationLevel = v
                             }
+                        }
+                    }
+                }
+
+                // ---------- Voice and microphone ----------
+                Card {
+                    visible: page.section === "voice"
+                    SettingRow {
+                        title: qsTr("Speech language")
+                        hint: qsTr("Auto recognizes the language by itself. A fixed language is a little more accurate.")
+                        Dropdown {
+                            model: [{ label: qsTr("Auto"), value: "auto" }, { label: "Русский", value: "ru" }, { label: "English", value: "en" },
+                                    { label: "Türkçe", value: "tr" }, { label: "Oʻzbekcha", value: "uz" }]
+                            value: Settings.speechLanguage
+                            onPicked: (v) => Settings.speechLanguage = v
+                        }
+                    }
+                    SettingRow {
+                        visible: Settings.speechLanguage === "uz"
+                        title: qsTr("Uzbek alphabet")
+                        Seg {
+                            model: [{ label: "Lotin", value: "latin" }, { label: "Кирилл", value: "cyrillic" }]
+                            value: Settings.uzScript
+                            onPicked: (v) => Settings.uzScript = v
+                        }
+                    }
+                    SettingRow {
+                        title: qsTr("Microphone")
+                        Dropdown {
+                            id: micBox
+                            property var mics: App.microphones()
+                            model: mics.map(m => ({ label: m.id === "" ? qsTr("System default") : m.name, value: m.id }))
+                            value: Settings.micId
+                            onPicked: (v) => Settings.micId = v
+                            onPressedChanged: if (pressed) mics = App.microphones()
+                        }
+                    }
+                    SettingRow {
+                        divider: false
+                        title: qsTr("Part length")
+                        hint: qsTr("Speech is sent in parts while you talk, so long recordings are ready sooner and nothing is lost if the connection drops.")
+                        Seg {
+                            model: [{ label: qsTr("30 s"), value: 30 }, { label: qsTr("1 min"), value: 60 },
+                                    { label: qsTr("2 min"), value: 120 }, { label: qsTr("5 min"), value: 300 }]
+                            value: Settings.chunkSeconds
+                            onPicked: (v) => Settings.chunkSeconds = v
                         }
                     }
                 }

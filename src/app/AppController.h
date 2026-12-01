@@ -3,6 +3,7 @@
 #include <QObject>
 #include <QPointer>
 #include <QTranslator>
+#include <QVariant>
 
 class AppSettings;
 class QQmlApplicationEngine;
@@ -32,6 +33,8 @@ public:
     Q_INVOKABLE void showWindow();
     Q_INVOKABLE void hideToTray();
     Q_INVOKABLE void quit();
+    Q_INVOKABLE void copy(const QString &text);
+    Q_INVOKABLE QVariantList microphones() const;
 
 signals:
     void animationLevelChanged();

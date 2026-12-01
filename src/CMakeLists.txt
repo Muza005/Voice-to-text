@@ -12,6 +12,7 @@ add_library(vtcore STATIC
     audio/Dsp.cpp audio/Dsp.h
     audio/OggOpusEncoder.cpp audio/OggOpusEncoder.h
     audio/MicCapture.cpp audio/MicCapture.h
+    audio/AudioFileReader.cpp audio/AudioFileReader.h
     infra/Transcriber.cpp infra/Transcriber.h
     dictation/ChunkStore.cpp dictation/ChunkStore.h
     dictation/Dictation.cpp dictation/Dictation.h
@@ -63,6 +64,10 @@ qt_add_qml_module(voicetotext
         ui/qml/MainPage.qml
         ui/qml/SettingsPage.qml
         ui/qml/SettingRow.qml
+        ui/qml/Notice.qml
+        ui/qml/VoiceWave.qml
+        ui/qml/RecBar.qml
+        ui/qml/Dropdown.qml
 )
 
 qt_add_translations(voicetotext
