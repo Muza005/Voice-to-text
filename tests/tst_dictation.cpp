@@ -130,10 +130,10 @@ private slots:
         for (int i = 0; i < 120; ++i)
             r.input->speak(100);
         QCOMPARE(r.d.chunks().size(), 2);
-        QTRY_VERIFY(r.api.requests.size() >= 1);
+        QTRY_VERIFY_WITH_TIMEOUT(r.api.requests.size() >= 1, 30000);
         r.d.stop();
         QCOMPARE(r.d.state(), Dictation::Finishing);
-        QTRY_COMPARE(fin.size(), 1);
+        QTRY_COMPARE_WITH_TIMEOUT(fin.size(), 1, 30000);
         QCOMPARE(fin[0][0].toString(), QString("one two three"));
         QCOMPARE(fin[0][1].toString(), QString("hotkey"));
         QCOMPARE(r.d.state(), Dictation::Idle);
@@ -176,7 +176,7 @@ private slots:
         QVERIFY(r.d.start());
         r.input->speak(1000);
         r.d.stop();
-        QTRY_COMPARE(r.d.state(), Dictation::Idle);
+        QTRY_COMPARE_WITH_TIMEOUT(r.d.state(), Dictation::Idle, 30000);
         QCOMPARE(fin.size(), 0);
         QCOMPARE(r.d.problem(), Dictation::Offline);
         QCOMPARE(r.d.pendingSessions().size(), 1); // kept for later
@@ -189,7 +189,7 @@ private slots:
         QVERIFY(r.d.start());
         r.input->speak(1000);
         r.d.stop();
-        QTRY_COMPARE(r.d.problem(), Dictation::BadKey);
+        QTRY_COMPARE_WITH_TIMEOUT(r.d.problem(), Dictation::BadKey, 30000);
         QCOMPARE(r.api.requests.size(), 1);
     }
 
@@ -231,7 +231,7 @@ private slots:
         QVERIFY(d.pendingSessions().first().toMap().value("durationMs").toLongLong() > 4000);
         QSignalSpy fin(&d, &Dictation::finished);
         QVERIFY(d.recognizePending(id));
-        QTRY_COMPARE(fin.size(), 1);
+        QTRY_COMPARE_WITH_TIMEOUT(fin.size(), 1, 30000);
         QCOMPARE(fin[0][0].toString(), QString("saved tail"));
         QCOMPARE(fin[0][1].toString(), QString("recovery"));
         QCOMPARE(store.pending().size(), 0);

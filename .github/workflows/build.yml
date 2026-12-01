@@ -34,7 +34,7 @@ jobs:
       - name: Report errors
         if: failure()
         shell: bash
-        run: grep -E -A3 'CMake Error|error:|error C[0-9]{4}|FAILED:|FAIL!|Failed|Error|Cannot|Unable' ci.log | tail -50 | while IFS= read -r l; do echo "::error::$l"; done || true
+        run: { grep -E -A4 'FAIL!|tests failed|Exception|crash' ci.log; grep -E -A3 'error:|error C[0-9]{4}|FAILED:|CMake Error' ci.log; } | head -40 | while IFS= read -r l; do echo "::error::$l"; done || true
       - uses: actions/upload-artifact@v4
         with:
           name: voicetotext-linux-x86_64
@@ -87,7 +87,7 @@ jobs:
       - name: Report errors
         if: failure()
         shell: bash
-        run: grep -E -A3 'CMake Error|error:|error C[0-9]{4}|FAILED:|FAIL!|Failed|Error|Cannot|Unable' ci.log | tail -50 | while IFS= read -r l; do echo "::error::$l"; done || true
+        run: { grep -E -A4 'FAIL!|tests failed|Exception|crash' ci.log; grep -E -A3 'error:|error C[0-9]{4}|FAILED:|CMake Error' ci.log; } | head -40 | while IFS= read -r l; do echo "::error::$l"; done || true
       - uses: actions/upload-artifact@v4
         with:
           name: voicetotext-windows-x64
