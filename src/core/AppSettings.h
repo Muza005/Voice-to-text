@@ -27,6 +27,9 @@ class AppSettings : public QObject
     Q_PROPERTY(QString holdKey READ holdKey WRITE setHoldKey NOTIFY hotkeysChanged)
     Q_PROPERTY(QString toggleKey READ toggleKey WRITE setToggleKey NOTIFY hotkeysChanged)
     Q_PROPERTY(QString showKey READ showKey WRITE setShowKey NOTIFY hotkeysChanged)
+    Q_PROPERTY(bool holdOn READ holdOn WRITE setHoldOn NOTIFY hotkeysChanged)
+    Q_PROPERTY(bool toggleOn READ toggleOn WRITE setToggleOn NOTIFY hotkeysChanged)
+    Q_PROPERTY(bool showOn READ showOn WRITE setShowOn NOTIFY hotkeysChanged)
 
 public:
     explicit AppSettings(const QString &filePath, QObject *parent = nullptr);
@@ -48,6 +51,9 @@ public:
     QString holdKey() const { return m_holdKey; }
     QString toggleKey() const { return m_toggleKey; }
     QString showKey() const { return m_showKey; }
+    bool holdOn() const { return m_holdOn; }
+    bool toggleOn() const { return m_toggleOn; }
+    bool showOn() const { return m_showOn; }
 
     void setTheme(const QString &v);
     void setAccent(const QString &v);
@@ -64,6 +70,9 @@ public:
     void setHoldKey(const QString &v);
     void setToggleKey(const QString &v);
     void setShowKey(const QString &v);
+    void setHoldOn(bool v);
+    void setToggleOn(bool v);
+    void setShowOn(bool v);
 
     void sync() { m_store.sync(); }
 
@@ -102,4 +111,7 @@ private:
     QString m_holdKey;
     QString m_toggleKey;
     QString m_showKey;
+    bool m_holdOn = true;
+    bool m_toggleOn = true;
+    bool m_showOn = false;
 };

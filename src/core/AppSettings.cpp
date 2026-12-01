@@ -41,7 +41,10 @@ AppSettings::AppSettings(const QString &filePath, QObject *parent)
     m_chunkSeconds = pickInt(m_store.value("chunkSeconds", 60).toInt(), kChunks);
     m_holdKey = m_store.value("holdKey", QStringLiteral("F9")).toString();
     m_toggleKey = m_store.value("toggleKey", QStringLiteral("F8")).toString();
-    m_showKey = m_store.value("showKey").toString();
+    m_showKey = m_store.value("showKey", QStringLiteral("Ctrl+Alt+Space")).toString();
+    m_holdOn = m_store.value("holdOn", true).toBool();
+    m_toggleOn = m_store.value("toggleOn", true).toBool();
+    m_showOn = m_store.value("showOn", false).toBool();
     m_store.endGroup();
 }
 
@@ -77,3 +80,6 @@ void AppSettings::setChunkSeconds(int v) { write(m_chunkSeconds, pickInt(v, kChu
 void AppSettings::setHoldKey(const QString &v) { write(m_holdKey, v.trimmed(), "holdKey", &AppSettings::hotkeysChanged); }
 void AppSettings::setToggleKey(const QString &v) { write(m_toggleKey, v.trimmed(), "toggleKey", &AppSettings::hotkeysChanged); }
 void AppSettings::setShowKey(const QString &v) { write(m_showKey, v.trimmed(), "showKey", &AppSettings::hotkeysChanged); }
+void AppSettings::setHoldOn(bool v) { write(m_holdOn, v, "holdOn", &AppSettings::hotkeysChanged); }
+void AppSettings::setToggleOn(bool v) { write(m_toggleOn, v, "toggleOn", &AppSettings::hotkeysChanged); }
+void AppSettings::setShowOn(bool v) { write(m_showOn, v, "showOn", &AppSettings::hotkeysChanged); }

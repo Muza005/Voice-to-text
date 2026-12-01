@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Controls.Basic
 import QtQuick.Layouts
+import QtMultimedia
 import VoiceToText.Core
 
 ApplicationWindow {
@@ -22,6 +23,19 @@ ApplicationWindow {
         } else {
             App.quit()
         }
+    }
+
+    // Short sound at the start and end of a recording (SPEC 5), can be turned off.
+    SoundEffect { id: startSound; source: "qrc:/sounds/start.wav"; volume: 0.6 }
+    SoundEffect { id: stopSound; source: "qrc:/sounds/stop.wav"; volume: 0.6 }
+    Connections {
+        target: Dictation
+        function onStarted() { if (Settings.sound) startSound.play() }
+        function onStopped() { if (Settings.sound) stopSound.play() }
+    }
+
+    Indicator {
+        mainActive: win.active && win.visible
     }
 
     Shortcut { sequence: "Ctrl+,"; onActivated: win.page = win.page === "settings" ? "main" : "settings" }

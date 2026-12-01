@@ -13,6 +13,7 @@ Item {
     readonly property var sections: [
         { id: "general", label: qsTr("General"), icon: "sliders-horizontal" },
         { id: "voice", label: qsTr("Voice and microphone"), icon: "mic" },
+        { id: "hotkeys", label: qsTr("Hotkeys"), icon: "keyboard" },
         { id: "key", label: qsTr("OpenAI key"), icon: "key" },
         { id: "about", label: qsTr("About"), icon: "circle-help" }
     ]
@@ -202,6 +203,55 @@ Item {
                             value: Settings.chunkSeconds
                             onPicked: (v) => Settings.chunkSeconds = v
                         }
+                    }
+                }
+
+                // ---------- Hotkeys ----------
+                Card {
+                    id: hkCard
+                    visible: page.section === "hotkeys"
+                    readonly property var defs: [
+                        { id: "hold", title: qsTr("Hold to record"), on: Settings.holdOn, key: Settings.holdKey },
+                        { id: "toggle", title: qsTr("Press to start and stop"), on: Settings.toggleOn, key: Settings.toggleKey },
+                        { id: "show", title: qsTr("Show the window"), on: Settings.showOn, key: Settings.showKey }
+                    ]
+                    function othersOf(id) { return defs.filter(d => d.id !== id && d.on).map(d => ({ key: d.key, title: d.title })) }
+                    HotkeyRow {
+                        title: hkCard.defs[0].title
+                        hint: qsTr("Recording goes on while the key is held")
+                        on: Settings.holdOn; key: Settings.holdKey
+                        others: hkCard.othersOf("hold")
+                        onToggled: (v) => Settings.holdOn = v
+                        onKeyPicked: (k) => Settings.holdKey = k
+                    }
+                    HotkeyRow {
+                        title: hkCard.defs[1].title
+                        hint: qsTr("One press starts, the next one stops")
+                        on: Settings.toggleOn; key: Settings.toggleKey
+                        others: hkCard.othersOf("toggle")
+                        onToggled: (v) => Settings.toggleOn = v
+                        onKeyPicked: (k) => Settings.toggleKey = k
+                    }
+                    HotkeyRow {
+                        title: hkCard.defs[2].title
+                        hint: qsTr("Open the program from anywhere")
+                        on: Settings.showOn; key: Settings.showKey
+                        others: hkCard.othersOf("show")
+                        divider: false
+                        onToggled: (v) => Settings.showOn = v
+                        onKeyPicked: (k) => Settings.showKey = k
+                    }
+                    Text {
+                        Layout.fillWidth: true
+                        Layout.topMargin: 6
+                        Layout.bottomMargin: 6
+                        wrapMode: Text.Wrap
+                        font.pixelSize: 13
+                        color: Hotkeys.problem ? Theme.warning : Theme.muted
+                        text: Hotkeys.problem ? Hotkeys.problem
+                            : Hotkeys.mouseButtons ? qsTr("You can set a mouse button: click the key field and press a mouse side button.")
+                            : Hotkeys.backend === "portal" ? qsTr("The desktop may ask once to allow these keys. You can change them later in the system settings too.")
+                            : qsTr("The keys work in any window, even when this one is hidden.")
                     }
                 }
 

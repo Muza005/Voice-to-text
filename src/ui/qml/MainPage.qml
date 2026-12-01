@@ -23,7 +23,7 @@ Item {
         return String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0")
     }
     function keyHint() {
-        const h = Settings.holdKey, t = Settings.toggleKey
+        const h = Settings.holdOn ? Settings.holdKey : "", t = Settings.toggleOn ? Settings.toggleKey : ""
         if (h && t) return qsTr("Hold %1 or press %2 in any window. You can also drop an audio file here.").arg(h).arg(t)
         if (h || t) return qsTr("Press %1 in any window. You can also drop an audio file here.").arg(h || t)
         return qsTr("You can also drop an audio file here.")

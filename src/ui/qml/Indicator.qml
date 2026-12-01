@@ -1,0 +1,217 @@
+import QtQuick
+import QtQuick.Layouts
+import QtQuick.Window
+import VoiceToText.Core
+
+// Recording indicator (SPEC 5), the Morph Island from kit.js: one pill whose width and height are
+// springs (width 380/24, height 300/22, softer when shrinking), the content cross-fades while the
+// shape morphs. Top right, draggable, never takes focus; a tap stops the recording.
+Window {
+    id: win
+    property bool mainActive: false
+    property string mainText: ""
+
+    width: 300
+    height: 76
+    color: "transparent"
+    flags: Qt.Tool | Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint | Qt.WindowDoesNotAcceptFocus
+           | Qt.NoDropShadowWindowHint
+    title: "Voice to text"
+
+    readonly property var sizes: ({ idle: [126, 36], rec: [250, 44], busy: [286, 56], done: [286, 56], err: [286, 56] })
+    property string flash: ""            // "done" or "err" for a moment after the work ends
+    property string flashTitle
+    property string flashSub
+    readonly property bool working: Dictation.state !== Dictation.Idle
+    // Shown for dictation that does not happen in the active main window.
+    readonly property bool wanted: Settings.recordingIndicator
+        && ((working && (Dictation.source !== "window" || !mainActive)) || flash !== "")
+    readonly property string state: flash !== "" ? flash
+        : Dictation.state === Dictation.Recording ? "rec"
+        : Dictation.state === Dictation.Finishing ? "busy" : "idle"
+
+    function mmss(s) { s = Math.floor(s); return String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0") }
+    function plural(n) {
+        return qsTr("%n character(s)", "", n)
+    }
+
+    Component.onCompleted: Overlay.setup(win, 16, 16)
+
+    // Keep the window mapped a little after it is no longer wanted so the pill can shrink away.
+    onWantedChanged: {
+        if (wanted) { hideTimer.stop(); visible = true; island.go(state) }
+        else { island.go("idle"); hideTimer.restart() }
+    }
+    onStateChanged: if (wanted) island.go(state)
+    Timer { id: hideTimer; interval: 420; onTriggered: if (!win.wanted) win.visible = false }
+    Timer { id: flashTimer; interval: 2200; onTriggered: win.flash = "" }
+
+    Connections {
+        target: Dictation
+        function onFinished(text, source) {
+            if (source === "window" && win.mainActive) return
+            win.flashTitle = !text ? qsTr("Nothing recognized") : source === "hotkey" ? qsTr("Copied") : qsTr("Done")
+            win.flashSub = !text ? qsTr("Try again a little louder") : win.plural(text.length) + ", " + qsTr("text in the field")
+            win.flash = "done"
+            flashTimer.restart()
+        }
+        function onProblemChanged() {
+            if (Dictation.problem === Dictation.NoProblem || Dictation.problem === Dictation.NoKey && win.mainActive) return
+            win.flashTitle = Dictation.problem === Dictation.Offline ? qsTr("No connection")
+                           : Dictation.problem === Dictation.MicError ? qsTr("No microphone")
+                           : Dictation.problem === Dictation.NoKey ? qsTr("No OpenAI key") : qsTr("OpenAI error")
+            win.flashSub = Dictation.problem === Dictation.MicError || Dictation.problem === Dictation.NoKey
+                         ? qsTr("Open the window for details") : qsTr("The recording is kept")
+            win.flash = "err"
+            flashTimer.restart()
+        }
+    }
+
+    Rectangle {
+        id: island
+        anchors.right: parent.right
+        anchors.rightMargin: 6
+        anchors.top: parent.top
+        anchors.topMargin: 6
+        property string shown: "idle"
+        color: "#1c2027"
+        border.color: "#3a404b"
+        border.width: 1
+        width: w.value * (1 + Math.max(-0.05, Math.min(0.05, -h.velocity / 7000)))
+        height: Math.max(h.value, 20)
+        radius: Math.min(height / 2, 32)
+        scale: press.value
+        clip: true
+
+        Spring { id: w; stiffness: 380; damping: 24; value: 126; to: 126 }
+        Spring { id: h; stiffness: 300; damping: 22; value: 36; to: 36 }
+        Spring { id: press; stiffness: 520; damping: 18; value: 1; to: area.pressed ? 0.96 : 1 }
+
+        function go(next) {
+            const sz = win.sizes[next] || win.sizes.idle
+            if (next === shown) { press.velocity = -2; return }
+            const grow = sz[0] * sz[1] > w.to * h.to
+            h.stiffness = 300 * (grow ? 1 : 1.3)
+            w.to = sz[0]; h.to = sz[1]
+            press.velocity = grow ? -1.6 : -1
+            shown = next
+        }
+
+        // ---- recording: red dot, live wave, time
+        Content {
+            on: island.shown === "rec"
+            RowLayout {
+                spacing: 10
+                Rectangle {
+                    width: 10; height: 10; radius: 5; color: "#ef4444"
+                    Rectangle { anchors.centerIn: parent; width: 18; height: 18; radius: 9; color: "#ef4444"; opacity: 0.22; z: -1 }
+                }
+                VoiceWave {
+                    Layout.preferredWidth: 140
+                    Layout.preferredHeight: 24
+                    live: island.shown === "rec" && win.visible
+                    color: Theme.acc.soft
+                }
+                Text {
+                    text: win.mmss(Dictation.elapsedMs / 1000)
+                    color: "#eceef2"; font.pixelSize: 14; font.weight: Font.DemiBold
+                    font.features: { "tnum": 1 }
+                }
+            }
+        }
+        // ---- recognizing: ring with parts done
+        Content {
+            on: island.shown === "busy"
+            RowLayout {
+                spacing: 12
+                width: 258
+                readonly property int total: Math.max(1, Dictation.chunks.length)
+                readonly property int done: Dictation.chunks.filter(c => c.state === "done").length
+                Item {
+                    width: 32; height: 32
+                    Canvas {
+                        id: ring
+                        anchors.fill: parent
+                        property real p: parent.parent.done / parent.parent.total
+                        Behavior on p { NumberAnimation { duration: 400; easing.type: Easing.OutCubic } }
+                        onPChanged: requestPaint()
+                        onPaint: {
+                            const c = getContext("2d")
+                            c.reset()
+                            c.lineWidth = 3.5
+                            c.lineCap = "round"
+                            c.strokeStyle = "rgba(255,255,255,0.14)"
+                            c.beginPath(); c.arc(16, 16, 13, 0, Math.PI * 2); c.stroke()
+                            c.strokeStyle = Theme.accent
+                            c.beginPath(); c.arc(16, 16, 13, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.max(0.04, p)); c.stroke()
+                        }
+                    }
+                }
+                ColumnLayout {
+                    spacing: 0
+                    Layout.fillWidth: true
+                    Text { text: qsTr("Recognizing"); color: "#eceef2"; font.pixelSize: 13; font.weight: Font.Medium }
+                    Text {
+                        text: qsTr("part %1 of %2").arg(Math.min(parent.parent.done + 1, parent.parent.total)).arg(parent.parent.total)
+                        color: "#9aa1ad"; font.pixelSize: 12
+                    }
+                }
+            }
+        }
+        // ---- done or problem
+        Content {
+            on: island.shown === "done" || island.shown === "err"
+            RowLayout {
+                spacing: 12
+                width: 258
+                Rectangle {
+                    width: 32; height: 32; radius: 16
+                    color: island.shown === "err" ? "#dc2626" : Theme.accent
+                    Icon { anchors.centerIn: parent; name: island.shown === "err" ? "x" : "check"; size: 18; color: "white" }
+                }
+                ColumnLayout {
+                    spacing: 0
+                    Layout.fillWidth: true
+                    Text { text: win.flashTitle; color: "#eceef2"; font.pixelSize: 13; font.weight: Font.Medium; elide: Text.ElideRight; Layout.fillWidth: true }
+                    Text { text: win.flashSub; color: "#9aa1ad"; font.pixelSize: 12; elide: Text.ElideRight; Layout.fillWidth: true }
+                }
+            }
+        }
+
+        MouseArea {
+            id: area
+            anchors.fill: parent
+            cursorShape: Qt.PointingHandCursor
+            property real px: 0
+            property real py: 0
+            property bool dragged: false
+            onPressed: (m) => { px = m.x; py = m.y; dragged = false }
+            onPositionChanged: (m) => {
+                const dx = m.x - px, dy = m.y - py
+                if (!dragged && Math.abs(dx) + Math.abs(dy) < 4) return
+                dragged = true
+                Overlay.dragBy(win, dx, dy)
+            }
+            onClicked: {
+                if (dragged) return
+                if (island.shown === "rec") Dictation.stop()
+                else if (island.shown === "done" || island.shown === "err") { win.flash = ""; App.showWindow() }
+            }
+        }
+    }
+
+    // A content layer of the island: fades in 90 ms after the shape starts to morph.
+    component Content: Item {
+        property bool on: false
+        default property alias body: holder.data
+        anchors.centerIn: parent
+        width: holder.childrenRect.width
+        height: holder.childrenRect.height
+        opacity: on ? 1 : 0
+        scale: on ? 1 : 0.9
+        visible: opacity > 0.01
+        Behavior on opacity { NumberAnimation { duration: on ? 350 : 140 } }
+        Behavior on scale { NumberAnimation { duration: on ? 600 : 200; easing.type: Easing.OutExpo } }
+        Item { id: holder; width: childrenRect.width; height: childrenRect.height }
+    }
+}

@@ -1,5 +1,6 @@
 #include "app/AppController.h"
 #include "app/IconProvider.h"
+#include "app/Overlay.h"
 #include "app/SingleInstance.h"
 #include "audio/AudioFileReader.h"
 #include "audio/MicCapture.h"
@@ -11,6 +12,7 @@
 #include "infra/SecretStore.h"
 #include "motion/MotionClock.h"
 #include "motion/Spring.h"
+#include "platform/Hotkeys.h"
 
 #include <QApplication>
 #include <QCommandLineParser>
@@ -83,6 +85,34 @@ int main(int argc, char *argv[])
     });
     AudioFileReader audioFiles;
 
+    // Global hotkeys (SPEC 5): hold to record, press to start and stop, show the window.
+    Hotkeys *hotkeys = Hotkeys::create(&app);
+    auto rebind = [&settings, hotkeys] {
+        hotkeys->bind({{QStringLiteral("hold"), settings.holdOn() ? settings.holdKey() : QString()},
+                       {QStringLiteral("toggle"), settings.toggleOn() ? settings.toggleKey() : QString()},
+                       {QStringLiteral("show"), settings.showOn() ? settings.showKey() : QString()}});
+    };
+    QObject::connect(&settings, &AppSettings::hotkeysChanged, hotkeys, rebind);
+    bool holding = false;
+    QObject::connect(hotkeys, &Hotkeys::pressed, &dictation, [&dictation, &holding](const QString &action) {
+        if (action == QLatin1String("hold")) {
+            if (dictation.state() == Dictation::Recording)
+                dictation.stop();
+            else
+                holding = dictation.start(QStringLiteral("hotkey"));
+        } else if (action == QLatin1String("toggle")) {
+            holding = false;
+            dictation.toggle(QStringLiteral("hotkey"));
+        }
+    });
+    QObject::connect(hotkeys, &Hotkeys::released, &dictation, [&dictation, &holding](const QString &action) {
+        if (action == QLatin1String("hold") && holding) {
+            holding = false;
+            dictation.stop();
+        }
+    });
+    Overlay overlay;
+
     QQmlApplicationEngine engine;
     AppController controller(&settings, &engine);
     QObject::connect(&single, &SingleInstance::showRequested, &controller, &AppController::showWindow);
@@ -93,6 +123,8 @@ int main(int argc, char *argv[])
     qmlRegisterSingletonInstance("VoiceToText.Core", 1, 0, "App", &controller);
     qmlRegisterSingletonInstance("VoiceToText.Core", 1, 0, "Dictation", &dictation);
     qmlRegisterSingletonInstance("VoiceToText.Core", 1, 0, "AudioFiles", &audioFiles);
+    qmlRegisterSingletonInstance("VoiceToText.Core", 1, 0, "Hotkeys", hotkeys);
+    qmlRegisterSingletonInstance("VoiceToText.Core", 1, 0, "Overlay", &overlay);
     QObject::connect(&audioFiles, &AudioFileReader::done, &dictation,
                      [&dictation](const QVector<float> &s, const QString &) { dictation.transcribeSamples(s, QStringLiteral("file")); });
     qmlRegisterSingletonInstance("VoiceToText.Core", 1, 0, "Motion", MotionClock::instance());
@@ -105,6 +137,13 @@ int main(int argc, char *argv[])
     if (!window)
         return 1;
     controller.attachWindow(window, args.isSet(hidden));
+    QObject::connect(hotkeys, &Hotkeys::pressed, &controller, [&controller](const QString &action) {
+        if (action == QLatin1String("show"))
+            controller.showWindow();
+    });
+    // Screenshots for development must not grab keys on the developer's desktop.
+    if (!qEnvironmentVariableIsSet("VT_SCREENSHOT"))
+        rebind();
     secrets.load();
     dictation.scanPending();
 
@@ -123,10 +162,14 @@ int main(int argc, char *argv[])
             dictation.setKeyProvider([] { return QStringLiteral("dev-no-key"); });
             dictation.transcriber()->setBaseUrl(QUrl(QStringLiteral("http://127.0.0.1:9")));
             dictation.setRetryDelays({});
-            QTimer::singleShot(200, &dictation, [&dictation] { dictation.start(QStringLiteral("window")); });
+            QTimer::singleShot(200, &dictation, [&dictation] { dictation.start(qEnvironmentVariable("VT_SOURCE", QStringLiteral("window"))); });
         }
         QTimer::singleShot(shotMs, window, [window] {
             window->grabWindow().save(qEnvironmentVariable("VT_SCREENSHOT"));
+            if (qEnvironmentVariableIsSet("VT_SHOT_INDICATOR"))
+                for (QWindow *tw : QGuiApplication::topLevelWindows())
+                    if (auto *w = qobject_cast<QQuickWindow *>(tw); w && w != window && w->isVisible())
+                        w->grabWindow().save(qEnvironmentVariable("VT_SHOT_INDICATOR"));
             QCoreApplication::quit();
         });
     }

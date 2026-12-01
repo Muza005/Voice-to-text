@@ -16,7 +16,15 @@ add_library(vtcore STATIC
     infra/Transcriber.cpp infra/Transcriber.h
     dictation/ChunkStore.cpp dictation/ChunkStore.h
     dictation/Dictation.cpp dictation/Dictation.h
+    platform/Hotkeys.cpp platform/Hotkeys.h
 )
+if(WIN32)
+    target_sources(vtcore PRIVATE platform/HotkeysWin.cpp)
+    target_link_libraries(vtcore PRIVATE user32)
+else()
+    target_sources(vtcore PRIVATE platform/HotkeysLinux.cpp)
+    target_link_libraries(vtcore PUBLIC Qt6::DBus)
+endif()
 set_target_properties(vtcore PROPERTIES AUTOMOC ON)
 target_include_directories(vtcore PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(vtcore PUBLIC Qt6::Core Qt6::Sql Qt6::Network Qt6::Multimedia PRIVATE Qt6Keychain::Qt6Keychain vt_opus)
@@ -31,10 +39,17 @@ qt_add_executable(voicetotext WIN32
     app/AppController.cpp app/AppController.h
     app/IconProvider.cpp app/IconProvider.h
     app/SingleInstance.cpp app/SingleInstance.h
+    app/Overlay.cpp app/Overlay.h
 )
 target_compile_definitions(voicetotext PRIVATE VT_VERSION="${PROJECT_VERSION}")
 target_link_libraries(voicetotext PRIVATE vtcore
-    Qt6::Gui Qt6::GuiPrivate Qt6::Widgets Qt6::Qml Qt6::Quick Qt6::QuickControls2 Qt6::Svg)
+    Qt6::Gui Qt6::GuiPrivate Qt6::Widgets Qt6::Qml Qt6::Quick Qt6::QuickControls2 Qt6::Svg Qt6::Multimedia)
+# The recording indicator uses layer-shell on Wayland when the system has LayerShellQt.
+find_package(LayerShellQt QUIET)
+if(LayerShellQt_FOUND)
+    target_link_libraries(voicetotext PRIVATE LayerShellQt::Interface)
+    target_compile_definitions(voicetotext PRIVATE VT_HAVE_LAYERSHELL)
+endif()
 
 file(GLOB vt_icons RELATIVE ${CMAKE_SOURCE_DIR}/resources ${CMAKE_SOURCE_DIR}/resources/icons/lucide/*.svg)
 qt_add_resources(voicetotext assets
@@ -43,6 +58,8 @@ qt_add_resources(voicetotext assets
     FILES
         ${CMAKE_SOURCE_DIR}/resources/icons/app.svg
         ${CMAKE_SOURCE_DIR}/resources/fonts/Onest.ttf
+        ${CMAKE_SOURCE_DIR}/resources/sounds/start.wav
+        ${CMAKE_SOURCE_DIR}/resources/sounds/stop.wav
 )
 foreach(icon IN LISTS vt_icons)
     list(APPEND vt_icon_files ${CMAKE_SOURCE_DIR}/resources/${icon})
@@ -68,6 +85,8 @@ qt_add_qml_module(voicetotext
         ui/qml/VoiceWave.qml
         ui/qml/RecBar.qml
         ui/qml/Dropdown.qml
+        ui/qml/Indicator.qml
+        ui/qml/HotkeyRow.qml
 )
 
 qt_add_translations(voicetotext
