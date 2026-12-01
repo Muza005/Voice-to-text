@@ -6,3 +6,6 @@
 Вернуть:
     powercfg /change standby-timeout-ac 5
     powercfg /change standby-timeout-dc 3
+
+Добавлено позже: экран от сети не гаснет (после гашения Windows блокировала сеанс, и живую проверку нельзя было делать). Вернуть:
+    powercfg /change monitor-timeout-ac 5
