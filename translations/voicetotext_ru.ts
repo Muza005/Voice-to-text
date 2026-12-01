@@ -1143,32 +1143,32 @@
         <translation>Крупнее (Ctrl +)</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/MainPage.qml" line="688"/>
+        <location filename="../src/ui/qml/MainPage.qml" line="689"/>
         <source>Translating…</source>
         <translation>Перевожу…</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/MainPage.qml" line="688"/>
+        <location filename="../src/ui/qml/MainPage.qml" line="689"/>
         <source>Fixing…</source>
         <translation>Исправляю…</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/MainPage.qml" line="688"/>
+        <location filename="../src/ui/qml/MainPage.qml" line="689"/>
         <source>Paraphrasing…</source>
         <translation>Перефразирую…</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/MainPage.qml" line="689"/>
+        <location filename="../src/ui/qml/MainPage.qml" line="690"/>
         <source>Paraphrase</source>
         <translation>Перефразировать</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/MainPage.qml" line="689"/>
+        <location filename="../src/ui/qml/MainPage.qml" line="690"/>
         <source>Translate</source>
         <translation>Перевести</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/MainPage.qml" line="689"/>
+        <location filename="../src/ui/qml/MainPage.qml" line="690"/>
         <source>Fix</source>
         <translation>Исправить</translation>
     </message>
@@ -1501,14 +1501,14 @@
 <context>
     <name>QObject</name>
     <message>
-        <location filename="../src/app/main.cpp" line="109"/>
+        <location filename="../src/app/main.cpp" line="110"/>
         <source>Could not open the history database.
 %1</source>
         <translation>Не удалось открыть базу истории.
 %1</translation>
     </message>
     <message>
-        <location filename="../src/app/main.cpp" line="356"/>
+        <location filename="../src/app/main.cpp" line="358"/>
         <source>No OpenAI key</source>
         <translation>Нет ключа OpenAI</translation>
     </message>
@@ -1516,128 +1516,137 @@
 <context>
     <name>ResultPane</name>
     <message>
-        <location filename="../src/ui/qml/ResultPane.qml" line="29"/>
+        <location filename="../src/ui/qml/ResultPane.qml" line="30"/>
         <source>Translating</source>
         <translation>Перевожу</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/ResultPane.qml" line="29"/>
+        <location filename="../src/ui/qml/ResultPane.qml" line="30"/>
         <source>Fixing</source>
         <translation>Исправляю</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/ResultPane.qml" line="29"/>
+        <location filename="../src/ui/qml/ResultPane.qml" line="30"/>
         <source>Paraphrasing</source>
         <translation>Перефразирую</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/ResultPane.qml" line="41"/>
-        <location filename="../src/ui/qml/ResultPane.qml" line="165"/>
+        <location filename="../src/ui/qml/ResultPane.qml" line="42"/>
         <source>part %1 of %2</source>
         <translation>часть %1 из %2</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/ResultPane.qml" line="42"/>
+        <location filename="../src/ui/qml/ResultPane.qml" line="43"/>
         <source>Spelling and punctuation</source>
         <translation>Орфография и пунктуация</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/ResultPane.qml" line="42"/>
+        <location filename="../src/ui/qml/ResultPane.qml" line="43"/>
         <source>Fixes made: %1</source>
         <translation>Исправлено ошибок: %1</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/ResultPane.qml" line="44"/>
+        <location filename="../src/ui/qml/ResultPane.qml" line="45"/>
         <source>slightly</source>
         <translation>слегка</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/ResultPane.qml" line="44"/>
+        <location filename="../src/ui/qml/ResultPane.qml" line="45"/>
         <source>noticeably</source>
         <translation>заметно</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/ResultPane.qml" line="44"/>
+        <location filename="../src/ui/qml/ResultPane.qml" line="45"/>
         <source>retold</source>
         <translation>пересказ</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/ResultPane.qml" line="45"/>
+        <location filename="../src/ui/qml/ResultPane.qml" line="46"/>
         <source>Length auto</source>
         <translation>Длина авто</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/ResultPane.qml" line="45"/>
+        <location filename="../src/ui/qml/ResultPane.qml" line="46"/>
         <source>Length %1%</source>
         <translation>Длина %1%</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/ResultPane.qml" line="70"/>
+        <location filename="../src/ui/qml/ResultPane.qml" line="71"/>
         <source>TRANSLATION</source>
         <translation>ПЕРЕВОД</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/ResultPane.qml" line="70"/>
+        <location filename="../src/ui/qml/ResultPane.qml" line="71"/>
         <source>FIXED</source>
         <translation>ИСПРАВЛЕНО</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/ResultPane.qml" line="70"/>
+        <location filename="../src/ui/qml/ResultPane.qml" line="71"/>
         <source>PARAPHRASE</source>
         <translation>ПЕРЕФРАЗ</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/ResultPane.qml" line="182"/>
+        <location filename="../src/ui/qml/ResultPane.qml" line="158"/>
+        <source>, please wait</source>
+        <translation>, подождите</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/qml/ResultPane.qml" line="158"/>
+        <source>Waiting animation. Press to run</source>
+        <translation>Анимация ожидания. Нажмите, чтобы запустить</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/qml/ResultPane.qml" line="174"/>
         <source>The result will appear here.</source>
         <translation>Здесь появится результат.</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/ResultPane.qml" line="182"/>
+        <location filename="../src/ui/qml/ResultPane.qml" line="174"/>
         <source>Add your OpenAI key to start.</source>
         <translation>Чтобы начать, добавьте ключ OpenAI.</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/ResultPane.qml" line="187"/>
+        <location filename="../src/ui/qml/ResultPane.qml" line="179"/>
         <source>Open settings</source>
         <translation>Открыть настройки</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/ResultPane.qml" line="216"/>
+        <location filename="../src/ui/qml/ResultPane.qml" line="209"/>
         <source>Result, can be edited. Ctrl+Z undoes, Ctrl+Shift+Z redoes</source>
         <translation>Результат, можно править. Ctrl+Z отменяет правку, Ctrl+Shift+Z возвращает</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/ResultPane.qml" line="238"/>
+        <location filename="../src/ui/qml/ResultPane.qml" line="231"/>
         <source>Copied</source>
         <translation>Скопировано</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/ResultPane.qml" line="238"/>
+        <location filename="../src/ui/qml/ResultPane.qml" line="231"/>
         <source>Copy the result</source>
         <translation>Копировать результат</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/ResultPane.qml" line="239"/>
+        <location filename="../src/ui/qml/ResultPane.qml" line="232"/>
         <source>Copy (Ctrl+Shift+C)</source>
         <translation>Копировать (Ctrl+Shift+C)</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/ResultPane.qml" line="257"/>
+        <location filename="../src/ui/qml/ResultPane.qml" line="250"/>
         <source>Save to history</source>
         <translation>Сохранить в историю</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/ResultPane.qml" line="282"/>
+        <location filename="../src/ui/qml/ResultPane.qml" line="275"/>
         <source>Save</source>
         <translation>Сохранить</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/ResultPane.qml" line="308"/>
+        <location filename="../src/ui/qml/ResultPane.qml" line="301"/>
         <source>Reset</source>
         <translation>Сбросить</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/ResultPane.qml" line="324"/>
+        <location filename="../src/ui/qml/ResultPane.qml" line="317"/>
         <source>The text is already in %1, so %2 is chosen. You can pick any.</source>
         <translation>Текст уже на языке %1, поэтому выбран %2. Можно выбрать любой.</translation>
     </message>

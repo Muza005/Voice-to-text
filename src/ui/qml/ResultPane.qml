@@ -17,6 +17,7 @@ Rectangle {
     signal openSettings(string section)
     signal resetAll()
     signal saveRequested()
+    signal runRequested()
     signal copyRequested()
     function showSaved(message) { saved.text = message; saved.opacity = 1; savedTimer.restart() }
 
@@ -131,48 +132,51 @@ Rectangle {
 
         // ---- body
         Item {
+            id: body
             Layout.fillWidth: true
             Layout.fillHeight: true
 
-            // waiting: three breathing dots and what is happening
-            Column {
-                anchors.centerIn: parent
-                spacing: 16
-                visible: pane.busy && TextJob.partial.length === 0
-                Row {
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    spacing: 10
-                    Repeater {
-                        model: 3
-                        Rectangle {
-                            required property int index
-                            width: 10; height: 10; radius: 5
-                            color: "#f59e0b"
-                            opacity: 0.3
-                            SequentialAnimation on opacity {
-                                running: pane.busy && Motion.level > 0
-                                loops: Animation.Infinite
-                                PauseAnimation { duration: index * 160 }
-                                NumberAnimation { to: 1; duration: 380; easing.type: Easing.OutQuad }
-                                NumberAnimation { to: 0.3; duration: 380; easing.type: Easing.InQuad }
-                                PauseAnimation { duration: (2 - index) * 160 }
-                            }
-                        }
+            // the thinking sphere of the canvas: idle in the accent colour while there is no result,
+            // amber while the request runs, scattering (burst) when the answer comes, then gone
+            property bool bursting: false
+            property bool waited: false       // a request ran: its result comes with the burst
+            Connections {
+                target: TextJob
+                function onBusyChanged() { if (TextJob.busy) body.waited = true }
+            }
+            Connections {
+                target: pane
+                function onResultChanged() {
+                    if (body.waited && pane.result.length > 0) {
+                        body.waited = false
+                        if (Motion.level >= 2) { body.bursting = true; burstT.restart() }
                     }
                 }
-                Text {
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    text: pane.verb() + "…" + (TextJob.total > 1 ? "  " + qsTr("part %1 of %2").arg(Math.min(TextJob.done + 1, TextJob.total)).arg(TextJob.total) : "")
-                    color: Theme.muted; font.pixelSize: 14
-                }
+            }
+            Timer { id: burstT; interval: 750; onTriggered: body.bursting = false }
+            Sphere {
+                id: sphere
+                anchors.fill: parent
+                readonly property bool wanted: ((pane.result.length === 0 && !(pane.busy && TextJob.partial.length > 0 && !body.waited)) || body.bursting || (pane.busy && body.waited))
+                visible: opacity > 0.01
+                opacity: wanted ? 1 : 0
+                Behavior on opacity { NumberAnimation { duration: 300 } }
+                phase: body.bursting ? "burst" : pane.busy ? "thinking" : "idle"
+                color: pane.busy || body.bursting ? "#fbbf24" : Theme.accentText
+                Behavior on color { ColorAnimation { duration: 500 } }
+                Accessible.role: Accessible.Button
+                Accessible.name: pane.busy ? pane.verb() + qsTr(", please wait") : qsTr("Waiting animation. Press to run")
+                onTapped: pane.runRequested()
             }
 
-            // empty
+            // no key yet: a line and the button under the sphere
             Column {
-                anchors.centerIn: parent
+                anchors.horizontalCenter: parent.horizontalCenter
+                anchors.bottom: parent.bottom
+                anchors.bottomMargin: 20
                 spacing: 12
                 width: Math.min(parent.width - 48, 360)
-                visible: !pane.busy && pane.result.length === 0
+                visible: !pane.busy && pane.result.length === 0 && !Secrets.hasKey
                 Text {
                     width: parent.width
                     horizontalAlignment: Text.AlignHCenter
@@ -191,11 +195,12 @@ Rectangle {
 
             // result, editable
             ScrollView {
+                id: outView
                 ScrollBar.vertical: ThinScrollBar {}
                 anchors.fill: parent
                 anchors.leftMargin: 18
                 anchors.rightMargin: 10
-                visible: pane.result.length > 0 || (pane.busy && TextJob.partial.length > 0)
+                visible: (pane.result.length > 0 && !body.bursting) || (pane.busy && TextJob.partial.length > 0 && !body.waited)
                 opacity: visible ? 1 : 0
                 Behavior on opacity { NumberAnimation { duration: 300 } }
                 TextArea {

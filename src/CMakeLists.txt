@@ -53,6 +53,7 @@ qt_add_executable(voicetotext WIN32
     app/AnimIcon.cpp app/AnimIcon.h
     app/GooItem.cpp app/GooItem.h
     app/DustItem.cpp app/DustItem.h
+    app/SphereItem.cpp app/SphereItem.h
 )
 target_compile_definitions(voicetotext PRIVATE VT_VERSION="${PROJECT_VERSION}")
 target_link_libraries(voicetotext PRIVATE vtcore

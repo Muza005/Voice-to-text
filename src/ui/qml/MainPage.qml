@@ -613,6 +613,7 @@ Item {
                 onOpenSettings: (section) => page.openSettings(section)
                 onResetAll: page.resetAll()
                 onSaveRequested: page.saveNow()
+                onRunRequested: if (runBtn.enabled) page.run()
                 onCopyRequested: page.copyResult()
             }
         }
