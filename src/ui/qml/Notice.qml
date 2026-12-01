@@ -12,6 +12,9 @@ Rectangle {
     property string secondText
     property string closeTip: qsTr("Close")
     property bool autoHide: true   // false when visibility is bound from outside
+    property real introFade: 1     // the launch screen fades it in with the mode card
+    opacity: introFade
+    transform: Translate { y: (1 - n.introFade) * 10 }
     signal action()
     signal second()
     signal closed()

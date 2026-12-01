@@ -20,6 +20,20 @@ Item {
     property string versionText: ""
     property string versionKind: ""
     signal saved(string message)
+    // The launch screen (canvas Splash): parts are hidden, then come in one after another
+    // (0.75 s, rising 10 px out of a blur, cubic-bezier .16 1 .3 1, delays from the canvas).
+    property string intro: ""                 // "", "hide", "run"
+    property real introClock: 0
+    FrameAnimation { running: page.intro === "run"; onTriggered: { page.introClock += frameTime; if (page.introClock > 2) page.intro = "" } }
+    onIntroChanged: if (intro === "run") introClock = 0
+    function enterAt(ms) {
+        if (intro === "") return 1
+        if (intro === "hide") return 0
+        const u = Math.max(0, Math.min(1, (introClock - ms / 1000) / 0.75))
+        // cubic-bezier(.16,1,.3,1) is close to an expo out
+        return u >= 1 ? 1 : 1 - Math.pow(2, -10 * u)
+    }
+    property alias resultSphere: resultPane.sphere
     onSaved: (m) => toasts.show(m, m === qsTr("Saved to history") ? Theme.accentText : "#f87171")
 
     // The record for the current left text: reused while the text is the same, otherwise a new one.
@@ -187,6 +201,9 @@ Item {
         spacing: 16
 
         ModeBar {
+            // intro
+            opacity: page.enterAt(90)
+            transform: Translate { y: (1 - page.enterAt(90)) * 10 }
             Layout.fillWidth: true
         }
 
@@ -194,11 +211,15 @@ Item {
         Notice {
             id: fileNotice
             Layout.fillWidth: true
+            // intro: with the mode card (canvas --d 90 ms)
+            introFade: page.enterAt(90)
             danger: true
         }
         Notice {
             id: problemNotice
             Layout.fillWidth: true
+            // intro: with the mode card (canvas --d 90 ms)
+            introFade: page.enterAt(90)
             readonly property int p: Dictation.problem
             autoHide: false
             visible: p !== Dictation.NoProblem
@@ -216,6 +237,8 @@ Item {
         }
         Notice {
             Layout.fillWidth: true
+            // intro: with the mode card (canvas --d 90 ms)
+            introFade: page.enterAt(90)
             readonly property int p: TextJob.problem
             autoHide: false
             visible: p !== TextJob.NoProblem
@@ -234,6 +257,8 @@ Item {
         // Unrecognized recordings: one line for the oldest, with how many more are waiting.
         Notice {
             Layout.fillWidth: true
+            // intro: with the mode card (canvas --d 90 ms)
+            introFade: page.enterAt(90)
             readonly property var list: Dictation.pendingSessions
             readonly property var first: list.length > 0 ? list[0] : null
             autoHide: false
@@ -258,6 +283,8 @@ Item {
 
             Rectangle {
                 id: leftPane
+                opacity: page.enterAt(180)
+                transform: Translate { y: (1 - page.enterAt(180)) * 10 }
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 radius: 18
@@ -607,6 +634,8 @@ Item {
             }
 
             ResultPane {
+                opacity: page.enterAt(270)
+                transform: Translate { y: (1 - page.enterAt(270)) * 10 }
                 id: resultPane
                 Layout.fillWidth: true
                 Layout.fillHeight: true
@@ -633,7 +662,11 @@ Item {
             // canvas .runbtn:active: back down and 0.98 in 0.12 s
             scale: pressed ? 0.98 : 1
             Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
-            transform: Translate { y: runBtn.lift && !runBtn.pressed ? -2 : 0; Behavior on y { NumberAnimation { duration: 350; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.16, 1, 0.3, 1, 1, 1] } } }
+            transform: [
+                Translate { y: runBtn.lift && !runBtn.pressed ? -2 : 0; Behavior on y { NumberAnimation { duration: 350; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.16, 1, 0.3, 1, 1, 1] } } },
+                Translate { y: (1 - page.enterAt(360)) * 10 }
+            ]
+            opacity: page.enterAt(360)
             background: Item {
                 // the glow: box-shadow 0 12px 30px -8px in the accent, on hover
                 MultiEffect {

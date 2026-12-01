@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Controls.Basic
+import QtQuick.Controls.Basic as C
 import QtQuick.Layouts
 import QtMultimedia
 import VoiceToText.Core
@@ -48,6 +49,9 @@ ApplicationWindow {
     header: Item {
         implicitHeight: win.page === "main" ? 76 : 0
         visible: implicitHeight > 0
+        // intro: the header comes first (canvas --d 0 ms)
+        opacity: mainPage.enterAt(0)
+        transform: Translate { y: (1 - mainPage.enterAt(0)) * 10 }
         RowLayout {
             anchors.fill: parent
             anchors.leftMargin: 28
@@ -67,8 +71,7 @@ ApplicationWindow {
                 Accessible.name: updText.text
                 scale: pressed ? 0.97 : 1
                 Behavior on scale { NumberAnimation { duration: 160; easing.type: Easing.OutBack } }
-                opacity: visible ? 1 : 0
-                Behavior on opacity { NumberAnimation { duration: 400 } }
+                opacity: visible ? mainPage.enterAt(1100) : 0
                 background: Rectangle {
                     radius: 16
                     color: updPill.hovered ? Qt.alpha(Theme.accent, Theme.dark ? 0.3 : 0.16) : Theme.tint
@@ -137,6 +140,62 @@ ApplicationWindow {
     Spring { id: histT; stiffness: 420; damping: 32; to: win.page === "history" ? 1 : 0 }
 
     UpdateDialog { id: updateDialog; objectName: "updateDialog" }
+    // ---- launch screen (canvas Splash, motion/sphere.js splash()): a big sphere grows in the middle
+    // of the window, spells the app name, turns back into a sphere, flies onto the result pane's
+    // sphere and lands on it; the window parts come in as it lands. Skipped below "Smooth".
+    Sphere {
+        id: splash
+        // the whole window, header included (the canvas overlay is inset 0 on the screen)
+        parent: C.Overlay.overlay
+        anchors.fill: parent
+        z: 60
+        visible: false
+        interactive: false
+        text: "Voice to text"
+        fontSize: 84
+        color: Theme.accentText
+    }
+    function startSplash() {
+        if (Motion.level < 2 || win.page !== "main") return
+        mainPage.intro = "hide"
+        splash.visible = true
+        splash.control(true)
+        splash.jump(splash.width / 2, splash.height / 2, 0)
+        splashT.step = 0
+        splashT.restart()
+    }
+    Timer {
+        id: splashT
+        property int step: 0
+        property real at: 0
+        interval: 16; repeat: true
+        onTriggered: {
+            at += 0.016
+            const W = splash.width, H = splash.height
+            const big = Math.min(150, W * 0.13, H * 0.2)
+            if (step === 0) { at = 0; step = 1 }
+            if (step === 1 && at >= 0.45) { splash.moveTo(W / 2, H / 2, big, 90, 15); step = 2 }
+            if (step === 2 && at >= 2.7) { splash.setMode(1); step = 3 }
+            if (step === 3 && at >= 5.0) { splash.setMode(0); step = 4 }
+            if (step === 4 && at >= 5.25) {
+                const rs = mainPage.resultSphere
+                const p = rs.mapToItem(splash, rs.width / 2, rs.height / 2)
+                splash.moveTo(p.x, p.y, rs.restRadius(), 34, 11.5)
+                step = 5; landAt = at + 1.3
+            }
+            if (step === 5 && at >= landAt && splash.progress < 0.01) { mainPage.intro = "run"; step = 6; doneAt = at + 1.1 }
+            if (step === 6 && at >= doneAt) {
+                mainPage.resultSphere.adopt(splash.snapshot())
+                splash.visible = false
+                splash.control(false)
+                step = 7
+                stop()
+            }
+        }
+        property real landAt: 0
+        property real doneAt: 0
+    }
+
     // canvas Dust Delete: one layer over the whole window, cards hand it their picture
     property alias dust: dustLayer
     Dust { id: dustLayer; parent: win.contentItem; anchors.fill: parent; z: 1000 }

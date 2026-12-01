@@ -18,6 +18,7 @@ Rectangle {
     signal resetAll()
     signal saveRequested()
     signal runRequested()
+    property alias sphere: sphere
     signal copyRequested()
     function showSaved(message) { saved.text = message; saved.opacity = 1; savedTimer.restart() }
 

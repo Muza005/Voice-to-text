@@ -219,6 +219,10 @@ int main(int argc, char *argv[])
     if (!window)
         return 1;
     controller.attachWindow(window, args.isSet(hidden));
+    // The launch screen plays when the window opens at start (not when started into the tray,
+    // not in development screenshots unless VT_SPLASH asks for it).
+    if (!args.isSet(hidden) && (!qEnvironmentVariableIsSet("VT_SCREENSHOT") || qEnvironmentVariableIsSet("VT_SPLASH")))
+        QTimer::singleShot(0, window, [window] { QMetaObject::invokeMethod(window, "startSplash"); });
     QObject::connect(hotkeys, &Hotkeys::pressed, &controller, [&controller](const QString &action) {
         if (action == QLatin1String("show"))
             controller.showWindow();
