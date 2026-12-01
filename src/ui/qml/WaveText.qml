@@ -47,15 +47,21 @@ Item {
                 color: wt.color
                 font.pixelSize: wt.pixelSize
                 font.weight: wt.weight
-                // entrance
-                property real enter: w.leaving || !w.fresh || Motion.level === 0 ? 1 : 0
+                // entrance: decided once, when the letter is made. A binding here would drop the
+                // letters to 0 when Motion.level comes back from 0 (the window was hidden or in the
+                // tray), with no animation left to bring them in: the button stayed empty (B-001).
+                property real enter: 1
                 property real pulse: 1
+                Connections {
+                    target: Motion
+                    function onLevelChanged() { if (Motion.level === 0) { inAnim.stop(); letter.enter = 1 } }
+                }
                 opacity: enter * pulse
                 transform: Translate { y: (1 - letter.enter) * 8 }
                 // blur(4px) → 0 while it comes in
                 layer.enabled: enter < 0.999 && Motion.level >= 2
                 layer.effect: MultiEffect { blurEnabled: true; blurMax: 8; blur: Math.max(0, 1 - letter.enter) * 0.5 }
-                Component.onCompleted: if (enter < 1) inAnim.start()
+                Component.onCompleted: if (w.fresh && !w.leaving && Motion.level > 0) { enter = 0; inAnim.start() }
                 SequentialAnimation {
                     id: inAnim
                     PauseAnimation { duration: letter.index * 18 }

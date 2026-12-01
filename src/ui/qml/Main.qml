@@ -57,7 +57,7 @@ ApplicationWindow {
             anchors.leftMargin: 28
             anchors.rightMargin: 28
             spacing: 12
-            Image { source: "qrc:/icons/app.svg"; sourceSize: Qt.size(72, 72); Layout.preferredWidth: 36; Layout.preferredHeight: 36 }
+            Image { source: "image://appicon/" + Settings.accent; sourceSize: Qt.size(72, 72); Layout.preferredWidth: 36; Layout.preferredHeight: 36 }
             Text { text: "Voice to text"; color: Theme.text; font.pixelSize: 19; font.weight: Font.DemiBold; font.letterSpacing: -0.3 }
             // canvas: "Доступно обновление" pill with a light sweeping across it
             AbstractButton {
@@ -155,25 +155,42 @@ ApplicationWindow {
         fontSize: 84
         color: Theme.accentText
     }
+    // true from the start of the launch screen until its sphere hands over to the result pane:
+    // the result pane keeps its own sphere hidden meanwhile, so only one sphere is seen (D-036)
+    property bool splashRunning: false
     function startSplash() {
         if (Motion.level < 2 || win.page !== "main") return
         mainPage.intro = "hide"
+        splashRunning = true
         splash.visible = true
         splash.control(true)
         splash.jump(splash.width / 2, splash.height / 2, 0)
         splashT.step = 0
+        splashT.t0 = Date.now()
         splashT.restart()
+    }
+    function endSplash() {
+        mainPage.resultSphere.adopt(splash.snapshot())
+        splash.visible = false
+        splash.control(false)
+        splashRunning = false
+        if (mainPage.intro === "hide") mainPage.intro = "run"
+        splashT.step = 7
+        splashT.stop()
     }
     Timer {
         id: splashT
         property int step: 0
         property real at: 0
+        property double t0: 0
         interval: 16; repeat: true
         onTriggered: {
-            at += 0.016
+            // wall-clock time: a busy or throttled frame clock must not stretch the launch screen
+            // (it covers the whole window while it runs)
+            at = (Date.now() - t0) / 1000
             const W = splash.width, H = splash.height
             const big = Math.min(150, W * 0.13, H * 0.2)
-            if (step === 0) { at = 0; step = 1 }
+            if (step === 0) step = 1
             if (step === 1 && at >= 0.45) { splash.moveTo(W / 2, H / 2, big, 90, 15); step = 2 }
             if (step === 2 && at >= 2.7) { splash.setMode(1); step = 3 }
             if (step === 3 && at >= 5.0) { splash.setMode(0); step = 4 }
@@ -183,25 +200,19 @@ ApplicationWindow {
                 splash.moveTo(p.x, p.y, rs.restRadius(), 34, 11.5)
                 step = 5; landAt = at + 1.3
             }
-            if (step === 5 && at >= landAt && splash.progress < 0.01) { mainPage.intro = "run"; step = 6; doneAt = at + 1.1 }
-            if (step === 6 && at >= doneAt) {
-                mainPage.resultSphere.adopt(splash.snapshot())
-                splash.visible = false
-                splash.control(false)
-                step = 7
-                stop()
-            }
+            if (step === 5 && at >= landAt && (splash.progress < 0.01 || at >= landAt + 1.5)) { mainPage.intro = "run"; step = 6; doneAt = at + 1.1 }
+            if ((step === 6 && at >= doneAt) || at >= 12) win.endSplash()
         }
         property real landAt: 0
         property real doneAt: 0
     }
-
     // canvas Dust Delete: one layer over the whole window, cards hand it their picture
     property alias dust: dustLayer
     Dust { id: dustLayer; parent: win.contentItem; anchors.fill: parent; z: 1000 }
     MainPage {
         id: mainPage
         objectName: "mainPage"
+        resultSphereHidden: win.splashRunning
         anchors.fill: parent
         opacity: mainT.value
         visible: opacity > 0.01

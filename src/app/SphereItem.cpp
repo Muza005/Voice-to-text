@@ -53,6 +53,13 @@ SphereItem::SphereItem(QQuickItem *parent)
     connect(this, &QQuickItem::visibleChanged, this, [this] { if (isVisible()) { m_last = m_clock.elapsed(); m_timer.start(); } else m_timer.stop(); });
     connect(MotionClock::instance(), &MotionClock::levelChanged, this, [this] { m_drawnStill = false; });
     connect(this, &SphereItem::textChanged, this, [this] { m_targetsDirty = true; });
+    // A sphere that is only a picture (the launch screen over the whole window) must not take
+    // the pointer at all: an accepted hover would stop it from reaching everything under it.
+    connect(this, &SphereItem::changed, this, [this] {
+        setAcceptHoverEvents(m_interactive);
+        setAcceptedMouseButtons(m_interactive ? Qt::LeftButton : Qt::NoButton);
+        if (!m_interactive) { hoverOn = false; dragging = false; }
+    });
     m_timer.start();
 }
 

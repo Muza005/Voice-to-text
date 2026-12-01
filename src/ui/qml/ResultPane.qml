@@ -19,6 +19,7 @@ Rectangle {
     signal saveRequested()
     signal runRequested()
     property alias sphere: sphere
+    property bool sphereHidden: false
     signal copyRequested()
     function showSaved(message) { saved.text = message; saved.opacity = 1; savedTimer.restart() }
 
@@ -159,8 +160,11 @@ Rectangle {
                 id: sphere
                 anchors.fill: parent
                 readonly property bool wanted: ((pane.result.length === 0 && !(pane.busy && TextJob.partial.length > 0 && !body.waited)) || body.bursting || (pane.busy && body.waited))
-                visible: opacity > 0.01
+                // hidden while the launch screen's sphere flies in and lands here (one sphere, D-036)
+                visible: opacity > 0.01 && !pane.sphereHidden
                 opacity: wanted ? 1 : 0
+                // only the shown sphere takes the pointer (hover, drag, tap to run)
+                interactive: wanted
                 Behavior on opacity { NumberAnimation { duration: 300 } }
                 phase: body.bursting ? "burst" : pane.busy ? "thinking" : "idle"
                 color: pane.busy || body.bursting ? "#fbbf24" : Theme.accentText
