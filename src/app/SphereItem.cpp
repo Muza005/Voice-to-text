@@ -213,7 +213,16 @@ void SphereItem::tick()
     if (L == 0) { dt = 0; m_drawnStill = true; } else m_drawnStill = false;
     t += dt;
     step(dt);
-    update();
+    // Repaint only where the dots were and are now (the launch sphere covers the whole window:
+    // a full repaint every frame was very heavy at 200 % scaling).
+    QRectF area;
+    for (const Dot &d : m_dots)
+        area |= QRectF(d.x - d.size, d.y - d.size, d.size * 2, d.size * 2);
+    const QRectF dirty = (area | m_lastBounds).adjusted(-4, -4, 4, 4) & QRectF(0, 0, width(), height());
+    m_lastBounds = area;
+    if (!dirty.isEmpty())
+        update(dirty.toAlignedRect());
+
 }
 
 void SphereItem::step(double dt)

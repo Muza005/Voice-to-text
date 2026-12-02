@@ -76,6 +76,7 @@ private:
     // per frame, for drawing
     struct Dot { float x, y, size, a, soft; };
     QVector<Dot> m_dots;
+    QRectF m_lastBounds;
 
     QString m_phase = QStringLiteral("idle");
     QColor m_color = Qt::white;

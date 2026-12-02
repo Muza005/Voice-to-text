@@ -52,7 +52,8 @@ Rectangle {
     property string lastTag: shownTag
 
     radius: 18
-    color: Theme.surface2
+    // canvas Main: the result pane is #faf9f6 in the light theme (D-004)
+    color: Theme.dark ? Theme.surface2 : "#faf9f6"
     // like the text pane: the whole card's border turns the accent colour while editing
     border.color: out.activeFocus ? Theme.accentText : Theme.border
     Behavior on border.color { enabled: !Theme.changing; ColorAnimation { duration: 200 } }
