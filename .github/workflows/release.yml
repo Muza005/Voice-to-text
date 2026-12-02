@@ -162,7 +162,9 @@ jobs:
           sha256sum * > SHA256SUMS
           cat SHA256SUMS
           cd ..
-          # notes: the annotated tag's message (the app shows its first paragraph in the update window)
+          # notes: the annotated tag's message (the app shows its first paragraph in the update window).
+          # actions/checkout leaves the pushed tag lightweight; fetch the real annotated tag first.
+          git fetch --force origin "refs/tags/$GITHUB_REF_NAME:refs/tags/$GITHUB_REF_NAME"
           git for-each-ref "refs/tags/$GITHUB_REF_NAME" --format='%(contents)' | sed '/^-----BEGIN PGP/,$d' > notes.md
           [ -s notes.md ] || echo "Версия $VER" > notes.md
           gh release create "$GITHUB_REF_NAME" files/* --title "Voice to text $VER" --notes-file notes.md
