@@ -1,6 +1,13 @@
 cmake_minimum_required(VERSION 3.25)
 
-project(VoiceToText VERSION 0.1.0 DESCRIPTION "Voice to text" LANGUAGES CXX)
+# The release workflow passes the version from the git tag (v0.2.0 -> 0.2.0); local builds use the default.
+set(VT_RELEASE_VERSION "" CACHE STRING "App version from the release tag")
+if(VT_RELEASE_VERSION)
+    set(VT_APP_VERSION ${VT_RELEASE_VERSION})
+else()
+    set(VT_APP_VERSION 0.1.0)
+endif()
+project(VoiceToText VERSION ${VT_APP_VERSION} DESCRIPTION "Voice to text" LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
