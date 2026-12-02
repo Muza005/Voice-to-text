@@ -115,10 +115,14 @@ jobs:
           # VoiceToText.Core is registered from C++ (main.cpp) and has no qmldir on disk, so the
           # import scanner reports it missing. A stub qmldir satisfies the scanner only; it is removed
           # before packing, so at run time the C++ registration is the only VoiceToText.Core.
-          mkdir -p qmlstub/VoiceToText/Core && echo "module VoiceToText.Core" > qmlstub/VoiceToText/Core/qmldir
+          # QtQuick.Controls also names the native styles of other systems (iOS, macOS, Windows),
+          # which Qt for Linux does not ship and never loads there: stubs for the scanner too.
+          for m in VoiceToText/Core QtQuick/Controls/iOS QtQuick/Controls/macOS QtQuick/Controls/Windows; do
+            mkdir -p "qmlstub/$m" && echo "module ${m//\//.}" > "qmlstub/$m/qmldir"
+          done
           export QML_MODULES_PATHS="$PWD/qmlstub:$PWD/build/src"
           tools/linuxdeploy-x86_64.AppImage --appdir AppDir --plugin qt 2>&1 | tee -a ci.log
-          rm -rf AppDir/usr/qml/VoiceToText/Core
+          rm -rf AppDir/usr/qml/VoiceToText/Core AppDir/usr/qml/QtQuick/Controls/iOS AppDir/usr/qml/QtQuick/Controls/macOS AppDir/usr/qml/QtQuick/Controls/Windows
           tools/linuxdeploy-x86_64.AppImage --appdir AppDir --output appimage 2>&1 | tee -a ci.log
           mkdir -p out && mv ./*.AppImage "out/voicetotext-$VER-x86_64.AppImage"
           ls -la out
