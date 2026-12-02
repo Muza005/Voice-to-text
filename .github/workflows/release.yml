@@ -77,8 +77,8 @@ jobs:
 
   linux:
     needs: version
-    # the oldest supported runner: the AppImage then starts on older distributions too
-    runs-on: ubuntu-22.04
+    # same runner as the Build workflow (GCC 13: the code needs its C++20 support)
+    runs-on: ubuntu-24.04
     env:
       VER: ${{ needs.version.outputs.v }}
     steps:
@@ -95,9 +95,10 @@ jobs:
           cache: true
       - name: Build
         run: |
-          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DVT_BUILD_TESTS=OFF -DVT_RELEASE_VERSION=$VER -DCMAKE_INSTALL_PREFIX=/usr
-          cmake --build build
-          DESTDIR="$PWD/AppDir" cmake --install build
+          set -o pipefail
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DVT_BUILD_TESTS=OFF -DVT_RELEASE_VERSION=$VER -DCMAKE_INSTALL_PREFIX=/usr 2>&1 | tee ci.log
+          cmake --build build 2>&1 | tee -a ci.log
+          DESTDIR="$PWD/AppDir" cmake --install build 2>&1 | tee -a ci.log
       - name: AppImage
         run: |
           mkdir -p tools && cd tools
@@ -110,9 +111,16 @@ jobs:
           export LD_LIBRARY_PATH="$QT_ROOT_DIR/lib:$LD_LIBRARY_PATH"
           export LINUXDEPLOY_OUTPUT_VERSION="$VER"
           export PATH="$PWD/tools:$PATH"
-          tools/linuxdeploy-x86_64.AppImage --appdir AppDir --plugin qt --output appimage
+          set -o pipefail
+          tools/linuxdeploy-x86_64.AppImage --appdir AppDir --plugin qt --output appimage 2>&1 | tee -a ci.log
           mkdir -p out && mv ./*.AppImage "out/voicetotext-$VER-x86_64.AppImage"
           ls -la out
+      - name: Report errors
+        if: failure()
+        run: |
+          # annotations are visible on the run page without signing in
+          { grep -E -B2 -A6 'error:|ERROR|Error:|FAILED:|CMake Error|not found|No such file' ci.log; tail -n 25 ci.log; } \
+            | head -60 | while IFS= read -r l; do echo "::error::$l"; done || true
       - uses: actions/upload-artifact@v4
         with:
           name: linux-appimage
