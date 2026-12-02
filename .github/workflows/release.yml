@@ -112,7 +112,14 @@ jobs:
           export LINUXDEPLOY_OUTPUT_VERSION="$VER"
           export PATH="$PWD/tools:$PATH"
           set -o pipefail
-          tools/linuxdeploy-x86_64.AppImage --appdir AppDir --plugin qt --output appimage 2>&1 | tee -a ci.log
+          # VoiceToText.Core is registered from C++ (main.cpp) and has no qmldir on disk, so the
+          # import scanner reports it missing. A stub qmldir satisfies the scanner only; it is removed
+          # before packing, so at run time the C++ registration is the only VoiceToText.Core.
+          mkdir -p qmlstub/VoiceToText/Core && echo "module VoiceToText.Core" > qmlstub/VoiceToText/Core/qmldir
+          export QML_MODULES_PATHS="$PWD/qmlstub:$PWD/build/src"
+          tools/linuxdeploy-x86_64.AppImage --appdir AppDir --plugin qt 2>&1 | tee -a ci.log
+          rm -rf AppDir/usr/qml/VoiceToText/Core
+          tools/linuxdeploy-x86_64.AppImage --appdir AppDir --output appimage 2>&1 | tee -a ci.log
           mkdir -p out && mv ./*.AppImage "out/voicetotext-$VER-x86_64.AppImage"
           ls -la out
       - name: Report errors
