@@ -72,7 +72,9 @@ Item {
     Row {
         id: row
         anchors.verticalCenter: parent.verticalCenter
-        x: w.live && w.animated ? -w.phase * w.pitch : 0
+        // The newest sample enters at the right: when the wave is narrower than its bars, keep the
+        // right end in view (cutting it hid the newest bars, the wave seemed a second late).
+        x: Math.min(0, w.width - (w.barCount + 1) * w.pitch + 2) + (w.live && w.animated ? -w.phase * w.pitch : 0)
         spacing: 2
         Repeater {
             model: w.barCount + 1

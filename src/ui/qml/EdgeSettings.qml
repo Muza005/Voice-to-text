@@ -128,4 +128,27 @@ ColumnLayout {
         Text { Layout.fillWidth: true; wrapMode: Text.Wrap; text: qsTr("While you move the slider, a grey see-through panel of the real size is shown on the screen."); color: Theme.muted; font.pixelSize: 13 }
         Text { Layout.fillWidth: true; Layout.topMargin: 10; wrapMode: Text.Wrap; text: qsTr("The window hides smoothly when the cursor leaves it."); color: Theme.muted; font.pixelSize: 13 }
     }
+    Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: Theme.border }
+    // on and off, and "do not hide" (also in the panel's own menu)
+    Repeater {
+        model: [
+            { label: qsTr("Panel at the screen edge"), hint: qsTr("Slides out when the cursor rests at the chosen edge"), key: "edgeOn" },
+            { label: qsTr("Do not hide the panel"), hint: qsTr("Once out, it stays until you close it from its menu"), key: "panelPinned" }
+        ]
+        RowLayout {
+            required property var modelData
+            Layout.fillWidth: true
+            spacing: 16
+            ColumnLayout {
+                Layout.fillWidth: true
+                spacing: 2
+                Text { Layout.fillWidth: true; text: modelData.label; color: Theme.text; font.pixelSize: 15; font.weight: Font.Medium; wrapMode: Text.Wrap }
+                Text { Layout.fillWidth: true; text: modelData.hint; color: Theme.muted; font.pixelSize: 13; wrapMode: Text.Wrap }
+            }
+            ToggleSwitch {
+                checked: Settings[modelData.key]
+                onFlip: (v) => Settings[modelData.key] = v
+            }
+        }
+    }
 }

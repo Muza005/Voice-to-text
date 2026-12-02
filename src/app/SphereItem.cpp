@@ -23,7 +23,6 @@ constexpr int kSprite = 64;
 SphereItem::SphereItem(QQuickItem *parent)
     : QQuickPaintedItem(parent)
 {
-    setAcceptHoverEvents(true);
     setAcceptedMouseButtons(Qt::LeftButton);
     setAntialiasing(true);
     auto fill = [](QVector<float> &a) { a.resize(N); a.fill(0); };
@@ -56,7 +55,6 @@ SphereItem::SphereItem(QQuickItem *parent)
     // A sphere that is only a picture (the launch screen over the whole window) must not take
     // the pointer at all: an accepted hover would stop it from reaching everything under it.
     connect(this, &SphereItem::changed, this, [this] {
-        setAcceptHoverEvents(m_interactive);
         setAcceptedMouseButtons(m_interactive ? Qt::LeftButton : Qt::NoButton);
         if (!m_interactive) { hoverOn = false; dragging = false; }
     });
@@ -374,15 +372,6 @@ void SphereItem::paint(QPainter *p)
 }
 
 // ---- pointer: hover push, drag to spin, tap
-void SphereItem::hoverMoveEvent(QHoverEvent *e)
-{
-    if (!m_interactive) return;
-    mx = e->position().x(); my = e->position().y();
-    hoverOn = true;
-}
-
-void SphereItem::hoverLeaveEvent(QHoverEvent *) { hoverOn = false; }
-
 void SphereItem::mousePressEvent(QMouseEvent *e)
 {
     if (!m_interactive) { e->ignore(); return; }

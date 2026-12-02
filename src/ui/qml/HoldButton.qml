@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Effects
 import QtQuick.Controls.Basic
 import VoiceToText.Core
 
@@ -90,14 +91,21 @@ AbstractButton {
         color: hb.mode === "done" ? Theme.accent : hb.bg
         border.color: hb.mode === "done" ? Theme.accent : hb.borderColor
         border.width: 1
-        clip: true
-        // the fill
-        Rectangle {
-            width: parent.width * hb.fill
-            height: parent.height
-            radius: parent.radius
-            color: hb.fillColor
-            visible: hb.mode !== "done" && width > 0.5
+        // the fill: a rounded strip growing from the left, cut to the button's own rounded shape
+        // (canvas: border-radius inherit inside overflow hidden), so it never shows past the edge
+        Rectangle { id: holdMask; anchors.fill: parent; radius: parent.radius; visible: false; layer.enabled: true }
+        Item {
+            anchors.fill: parent
+            visible: hb.mode !== "done" && hb.fill > 0.002
+            layer.enabled: visible
+            layer.effect: MultiEffect { maskEnabled: true; maskSource: holdMask; autoPaddingEnabled: false }
+            Rectangle {
+                width: Math.max(parent.height, parent.width * hb.fill)
+                x: Math.min(0, parent.width * hb.fill - parent.height)
+                height: parent.height
+                radius: height / 2
+                color: hb.fillColor
+            }
         }
     }
     contentItem: Item {

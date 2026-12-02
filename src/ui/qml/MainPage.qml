@@ -65,6 +65,7 @@ Item {
     }
     // Development screenshots only: a stack of three toasts.
     function devToasts() { toasts.show(qsTr("Copied and saved to history")); toasts.show(qsTr("Saved to history")); toasts.show("Файл разделён на 4 части", "#fbbf24") }
+    function devHoverRun() { runBtn.devLift = true }
     function saveNow() {
         const ok = resultPane.result.trim() ? saveResult() : ensureRecord() >= 0
         saved(ok ? qsTr("Saved to history") : qsTr("Could not save"))
@@ -411,21 +412,10 @@ Item {
                         spacing: 10
                         id: inHead
                         // Too narrow for everything (Uzbek adds the alphabet): the counter keeps only its ring.
-                        readonly property bool tight: width < (Settings.speechLanguage === "uz" ? 640 : 480)
+                        readonly property bool tight: width < 560
                         Text { text: qsTr("YOUR TEXT"); color: Theme.muted; font.pixelSize: 12; font.weight: Font.DemiBold; font.letterSpacing: 0.7 }
                         // Language of the text and of dictation: one choice for both (canvas).
                         LangPill { id: langPill; sourceText: input.text }
-                        Seg {
-                            visible: langPill.shown === "uz"
-                            // canvas Main:198-200: 26 px buttons, 10 px inside (D-016)
-                            tabHeight: 26
-                            sidePad: 10
-                            boxRadius: 9
-                            squash: true
-                            model: [{ label: "Lotin", value: "latin" }, { label: "Кирилл", value: "cyrillic" }]
-                            value: Settings.uzScript
-                            onPicked: (v) => Settings.uzScript = v
-                        }
                         Item { Layout.fillWidth: true }
                         // Characters with a small filling ring (canvas data-ms-limit): orange near the
                         // limit, red over it.
@@ -480,6 +470,27 @@ Item {
                                 font.pixelSize: 12
                                 font.features: { "tnum": 1 }
                             }
+                        }
+                        // copy and clear "your text" (as in the edge panel)
+                        IconButton {
+                            id: inCopy
+                            property bool done: false
+                            implicitWidth: 30; implicitHeight: 30
+                            enabled: input.length > 0
+                            opacity: enabled ? 1 : 0.4
+                            tip: qsTr("Copy the text")
+                            onClicked: { App.copy(input.text); done = true; inCopyT.restart() }
+                            Timer { id: inCopyT; interval: 2000; onTriggered: inCopy.done = false }
+                            contentItem: Item { CopyGlyph { anchors.centerIn: parent; size: 16; on: inCopy.done; color: inCopy.hovered ? Theme.text : Theme.muted } }
+                        }
+                        IconButton {
+                            implicitWidth: 30; implicitHeight: 30
+                            iconName: "x"
+                            iconSize: 16
+                            enabled: input.length > 0 && !page.recording
+                            opacity: enabled ? 1 : 0.4
+                            tip: qsTr("Clear the text")
+                            onClicked: input.text = ""
                         }
                         // Font size for both panes: A↓ 100 % A↑
                         Rectangle {
@@ -748,7 +759,8 @@ Item {
             hoverEnabled: true
             onClicked: page.run()
             Accessible.name: runText.text
-            readonly property bool lift: hovered && enabled && Motion.level > 0
+            property bool devLift: false    // development screenshots: as if hovered
+            readonly property bool lift: (hovered || devLift) && enabled && Motion.level > 0
             // canvas .runbtn:active: back down and 0.98 in 0.12 s
             scale: pressed ? 0.98 : 1
             Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
@@ -760,14 +772,17 @@ Item {
             layer.enabled: page.introBlur(360)
             layer.effect: MultiEffect { blurEnabled: true; blurMax: 12; blur: (1 - page.enterAt(360)) * 0.5 }
             background: Item {
-                // the glow: box-shadow 0 12px 30px -8px in the accent, on hover
+                // the glow: box-shadow 0 12px 30px -8px in the accent, on hover. Its own shape:
+                // a shadow taken from the face would also copy the shine, unclipped.
+                Rectangle { id: glowShape; anchors.fill: parent; radius: 14; color: Theme.accent; visible: false; layer.enabled: true }
                 MultiEffect {
-                    source: face
-                    anchors.fill: face
-                    visible: Motion.level >= 2
+                    source: glowShape
+                    anchors.fill: glowShape
+                    visible: Motion.level >= 2 && runBtn.lift
                     shadowEnabled: true
                     shadowColor: Theme.accent
-                    shadowBlur: 0.55
+                    blurMax: 30
+                    shadowBlur: 1.0
                     shadowVerticalOffset: 12
                     shadowScale: 0.88
                     shadowOpacity: runBtn.lift ? 1 : 0
@@ -780,7 +795,6 @@ Item {
                     radius: 14
                     color: Theme.accent
                     opacity: runBtn.enabled || TextJob.busy ? 1 : 0.45
-                    clip: true
                     Behavior on opacity { NumberAnimation { duration: 200 } }
                     border.width: runBtn.lift ? 1 : 0
                     border.color: Qt.rgba(1, 1, 1, 0.08)
@@ -792,21 +806,27 @@ Item {
                         opacity: runBtn.lift ? 0.06 : 0
                         Behavior on opacity { NumberAnimation { duration: 350 } }
                     }
-                    // shine sweep
+                }
+                // the shine (canvas .runbtn::before: linear-gradient 110deg, 30 %…70 %, from -120 % to
+                // 120 % in 0.9 s on hover), cut to the button's rounded shape
+                Rectangle { id: shineMask; anchors.fill: parent; radius: 14; visible: false; layer.enabled: true }
+                Item {
+                    anchors.fill: parent
+                    visible: Motion.level >= 2
+                    layer.enabled: true
+                    layer.effect: MultiEffect { maskEnabled: true; maskSource: shineMask; autoPaddingEnabled: false }
                     Rectangle {
-                        width: parent.width * 0.4
-                        height: parent.height * 2
-                        y: -parent.height / 2
+                        width: parent.width
+                        height: parent.height * 3
+                        y: -parent.height
                         rotation: 20
-                        x: runBtn.lift ? parent.width * 1.2 : -width * 1.5
-                        // .runbtn::before: .9s cubic-bezier(.16,1,.3,1) both ways (D-024)
+                        x: runBtn.lift ? parent.width * 1.2 : -parent.width * 1.2
                         Behavior on x { NumberAnimation { duration: 900; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.16, 1, 0.3, 1, 1, 1] } }
-                        visible: Motion.level >= 2
                         gradient: Gradient {
                             orientation: Gradient.Horizontal
-                            GradientStop { position: 0; color: "transparent" }
+                            GradientStop { position: 0.3; color: "transparent" }
                             GradientStop { position: 0.5; color: Qt.rgba(1, 1, 1, 0.22) }
-                            GradientStop { position: 1; color: "transparent" }
+                            GradientStop { position: 0.7; color: "transparent" }
                         }
                     }
                 }

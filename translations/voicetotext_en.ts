@@ -4,7 +4,7 @@
 <context>
     <name>DateRangePopup</name>
     <message numerus="yes">
-        <location filename="../src/ui/qml/DateRangePopup.qml" line="246"/>
+        <location filename="../src/ui/qml/DateRangePopup.qml" line="259"/>
         <source>%n day(s)</source>
         <translation type="unfinished">
             <numerusform></numerusform>
@@ -15,7 +15,7 @@
 <context>
     <name>HistoryPage</name>
     <message numerus="yes">
-        <location filename="../src/ui/qml/HistoryPage.qml" line="349"/>
+        <location filename="../src/ui/qml/HistoryPage.qml" line="377"/>
         <source>Records are deleted by themselves after %n day(s), the term is set in Settings.</source>
         <translation>
             <numerusform>Records are deleted by themselves after %n day, the term is set in Settings.</numerusform>
@@ -26,7 +26,7 @@
 <context>
     <name>Indicator</name>
     <message numerus="yes">
-        <location filename="../src/ui/qml/Indicator.qml" line="64"/>
+        <location filename="../src/ui/qml/Indicator.qml" line="66"/>
         <source>%n character(s)</source>
         <translation>
             <numerusform>%n character</numerusform>
@@ -37,7 +37,7 @@
 <context>
     <name>MainPage</name>
     <message numerus="yes">
-        <location filename="../src/ui/qml/MainPage.qml" line="245"/>
+        <location filename="../src/ui/qml/MainPage.qml" line="916"/>
         <source>%n more waiting.</source>
         <translation>
             <numerusform>%n more waiting.</numerusform>

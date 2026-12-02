@@ -23,6 +23,10 @@ class SphereItem : public QQuickPaintedItem
     Q_PROPERTY(int fontSize MEMBER m_fs NOTIFY textChanged)          // 0: from the width
     Q_PROPERTY(bool interactive MEMBER m_interactive NOTIFY changed)
     Q_PROPERTY(double progress READ progress NOTIFY changed)          // how far into the word
+    // The pointer, fed from a HoverHandler: the sphere takes no hover events itself, so the windows
+    // and panels around it keep knowing the pointer is over them.
+    Q_PROPERTY(bool pointerIn MEMBER hoverOn NOTIFY changed)
+    Q_PROPERTY(QPointF pointer READ pointer WRITE setPointer NOTIFY changed)
 public:
     explicit SphereItem(QQuickItem *parent = nullptr);
 
@@ -31,6 +35,8 @@ public:
     QColor color() const { return m_color; }
     void setColor(const QColor &c);
     double progress() const;
+    QPointF pointer() const { return QPointF(mx, my); }
+    void setPointer(const QPointF &p) { mx = p.x(); my = p.y(); }
 
     // Driven from outside (the launch screen): centre and radius on springs.
     Q_INVOKABLE void control(bool on);
@@ -52,8 +58,6 @@ signals:
 
 protected:
     void geometryChange(const QRectF &n, const QRectF &o) override;
-    void hoverMoveEvent(QHoverEvent *e) override;
-    void hoverLeaveEvent(QHoverEvent *e) override;
     void mousePressEvent(QMouseEvent *e) override;
     void mouseMoveEvent(QMouseEvent *e) override;
     void mouseReleaseEvent(QMouseEvent *e) override;

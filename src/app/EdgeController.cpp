@@ -168,6 +168,11 @@ void EdgeController::apply()
     m_watch->setEnabled(true);
     if (m_panel && m_panel->isVisible())
         placeWindow(m_panel, true);
+    // the grey preview follows the size slider while it moves
+    if (m_preview && m_preview->isVisible()) {
+        placeWindow(m_preview.get(), false);
+        m_preview->update();
+    }
 }
 
 void EdgeController::onHot(bool hot)

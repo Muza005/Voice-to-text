@@ -53,8 +53,9 @@ Rectangle {
 
     radius: 18
     color: Theme.surface2
-    // Main:285: the pane keeps its border; focus is a 1.5 px inner ring around the text only (D-020)
-    border.color: Theme.border
+    // like the text pane: the whole card's border turns the accent colour while editing
+    border.color: out.activeFocus ? Theme.accentText : Theme.border
+    Behavior on border.color { enabled: !Theme.changing; ColorAnimation { duration: 200 } }
 
     ColumnLayout {
         anchors.fill: parent
@@ -69,21 +70,31 @@ Rectangle {
             Layout.leftMargin: 18
             Layout.rightMargin: 14
             spacing: 10
+            // the title and the tag share one baseline
             Text {
+                id: paneTitle
+                Layout.alignment: Qt.AlignBaseline
+                // in translate mode it steps aside when the language tabs need the room
+                readonly property real room: pane.width - 32 - targets.implicitWidth - scriptBox.width - 30
+                Layout.preferredWidth: Settings.mode === "translate" && room < implicitWidth ? 0 : implicitWidth
+                opacity: Settings.mode === "translate" && room < implicitWidth ? 0 : 1
+                Behavior on opacity { NumberAnimation { duration: 200 } }
+                clip: true
                 text: pane.mode === "translate" ? qsTr("TRANSLATION") : pane.mode === "fix" ? qsTr("FIXED") : qsTr("PARAPHRASE")
                 color: Theme.muted; font.pixelSize: 12; font.weight: Font.DemiBold; font.letterSpacing: 0.7
             }
             Rectangle {
+                id: tagPill
+                Layout.alignment: Qt.AlignBaseline
+                baselineOffset: tagText.y + tagText.baselineOffset
                 // Keeps the last text while it fades, so the pill does not collapse mid-fade.
                 readonly property bool on: pane.shownTag.length > 0
                 opacity: on ? 1 : 0
                 visible: opacity > 0.01
-                transform: Translate { y: parent.on ? 0 : 4 }
                 Behavior on opacity { NumberAnimation { duration: 300 } }
                 radius: height / 2
                 implicitHeight: 24
                 implicitWidth: tagText.implicitWidth + 20
-                // Full width; shrinks (with an ellipsis) only when the header has no room left.
                 // Going away it also gives its place back, so the language tabs never get pushed out.
                 property real w: on ? implicitWidth : 0
                 Behavior on w { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
@@ -91,36 +102,45 @@ Rectangle {
                 Layout.minimumWidth: Math.min(40, w)
                 color: Theme.tint
                 clip: true
-                Text { id: tagText; anchors.fill: parent; anchors.leftMargin: 10; anchors.rightMargin: 10; verticalAlignment: Text.AlignVCenter
+                Text { id: tagText; x: 10; width: parent.width - 20; height: parent.height; verticalAlignment: Text.AlignVCenter
                        text: pane.lastTag; color: Theme.accentText; font.pixelSize: 12; font.weight: Font.DemiBold; elide: Text.ElideRight }
             }
             Item { Layout.fillWidth: true }
-            // Full names (canvas); short codes only when the window is very narrow.
+            // the target languages, always by their full names
             Seg {
+                id: targets
                 visible: opacity > 0.01
                 opacity: Settings.mode === "translate" ? 1 : 0
-                // Main:264 .fadeup: .35s ease, 6 px (D-031)
                 Behavior on opacity { NumberAnimation { duration: 350; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.25, 0.1, 0.25, 1, 1, 1] } }
                 transform: Translate { y: Settings.mode === "translate" ? 0 : 6; Behavior on y { NumberAnimation { duration: 350; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.25, 0.1, 0.25, 1, 1, 1] } } }
                 tabHeight: 26
-                readonly property bool compact: pane.width < (Settings.target === "uz" ? 640 : 460)
-                model: compact ? [{ label: "EN", value: "en" }, { label: "RU", value: "ru" }, { label: "TR", value: "tr" }, { label: "UZ", value: "uz" }]
-                               : [{ label: "English", value: "en" }, { label: "Русский", value: "ru" },
-                                  { label: "Türkçe", value: "tr" }, { label: "Oʻzbekcha", value: "uz" }]
+                model: [{ label: "English", value: "en" }, { label: "Русский", value: "ru" },
+                        { label: "Türkçe", value: "tr" }, { label: "Oʻzbekcha", value: "uz" }]
                 value: Settings.target
                 onPicked: (v) => { Settings.target = v; pane.manualTarget = v }
             }
-            Seg {
-                visible: opacity > 0.01
-                opacity: Settings.mode === "translate" && Settings.target === "uz" ? 1 : 0
-                Behavior on opacity { NumberAnimation { duration: 300 } }
-                squash: true
-                tabHeight: 26
-                sidePad: 10
-                model: pane.width < 640 ? [{ label: "Lat", value: "latin" }, { label: "Кир", value: "cyrillic" }]
-                                        : [{ label: "Lotin", value: "latin" }, { label: "Кирилл", value: "cyrillic" }]
-                value: Settings.targetScript
-                onPicked: (v) => Settings.targetScript = v
+            // Uzbek: the alphabet slides out next to the languages (width and fade on a spring)
+            Item {
+                id: scriptBox
+                readonly property bool on: Settings.mode === "translate" && Settings.target === "uz"
+                Spring { id: scriptS; stiffness: 300; damping: 26; to: scriptBox.on ? 1 : 0 }
+                readonly property real p: Math.max(0, Math.min(1, scriptS.value))
+                Layout.preferredWidth: (script.implicitWidth + 8) * p
+                implicitHeight: script.implicitHeight
+                visible: p > 0.01
+                clip: true
+                Seg {
+                    id: script
+                    x: 8
+                    opacity: scriptBox.p
+                    transform: Translate { x: (1 - scriptBox.p) * 12 }
+                    squash: true
+                    tabHeight: 26
+                    sidePad: 10
+                    model: [{ label: "Lotin", value: "latin" }, { label: "Кирилл", value: "cyrillic" }]
+                    value: Settings.targetScript
+                    onPicked: (v) => Settings.targetScript = v
+                }
             }
         }
         Text {
@@ -159,6 +179,10 @@ Rectangle {
             // Main:524-526 coreBurst .62s (D-037)
             Timer { id: burstT; interval: 620; onTriggered: body.bursting = false }
             Sphere {
+                // the pointer from a passive handler (the sphere itself takes no hover)
+                HoverHandler { id: sphereHover }
+                pointerIn: interactive && sphereHover.hovered
+                pointer: sphereHover.point.position
                 id: sphere
                 anchors.fill: parent
                 readonly property bool wanted: ((pane.result.length === 0 && !(pane.busy && TextJob.partial.length > 0 && !body.waited)) || body.bursting || (pane.busy && body.waited))
@@ -200,17 +224,6 @@ Rectangle {
                 }
             }
 
-            // .reswrap:focus-within{box-shadow:inset 0 0 0 1.5px var(--ring)}, radius 12, .2s
-            Rectangle {
-                anchors.fill: outView
-                anchors.leftMargin: -16; anchors.rightMargin: -8; anchors.bottomMargin: -2
-                radius: 12
-                color: "transparent"
-                border.width: 1.5
-                border.color: Theme.accentText
-                opacity: out.activeFocus && outView.visible ? 1 : 0
-                Behavior on opacity { NumberAnimation { duration: 200 } }
-            }
             // result, editable
             ScrollView {
                 id: outView

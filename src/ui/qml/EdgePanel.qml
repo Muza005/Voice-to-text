@@ -777,13 +777,16 @@ Window {
             }
             // the canvas sphere: idle in the panel accent, amber while the panel's request runs
             Sphere {
+                // the pointer from a passive handler (the sphere itself takes no hover)
+                HoverHandler { id: sphereHover }
+                pointerIn: interactive && sphereHover.hovered
+                pointer: sphereHover.point.position
                 visible: !(pw.result.length > 0 || (res.mine && TextJob.partial.length > 0))
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 phase: res.mine ? "thinking" : "idle"
                 color: res.mine ? "#fbbf24" : Theme.accentText
                 Behavior on color { ColorAnimation { duration: 500 } }
-                onTapped: pw.run()
             }
         }
         function save() {

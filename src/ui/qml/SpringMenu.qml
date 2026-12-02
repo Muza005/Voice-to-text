@@ -100,8 +100,8 @@ Popup {
         return p.y + trigger.height + need > win.height && p.y - need > 0
     }
 
-    x: alignRight ? trigger.width - width : 0
-    y: upward ? -height - gap : trigger.height + gap
+    x: alignRight && trigger ? trigger.width - width : 0
+    y: upward ? -height - gap : (trigger ? trigger.height : 0) + gap
     width: menuWidth > 0 ? menuWidth : Math.max(minWidth, menuCol.implicitWidth + pad * 2)
     height: Math.max(0, hS.value)
     padding: 0
