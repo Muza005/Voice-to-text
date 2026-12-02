@@ -19,6 +19,11 @@ class AppController : public QObject
     Q_PROPERTY(int animationLevel READ animationLevel NOTIFY animationLevelChanged)
     Q_PROPERTY(int recommendedAnimationLevel READ recommendedAnimationLevel NOTIFY animationLevelChanged)
     Q_PROPERTY(bool trayAvailable READ trayAvailable CONSTANT)
+    // D-065: the hardware behind "chosen automatically": logical processors, memory in GiB (0 when
+    // unknown) and the graphics adapter name ("" until the window is first drawn, or when unknown).
+    Q_PROPERTY(int cpuThreads READ cpuThreads CONSTANT)
+    Q_PROPERTY(double memoryGiB READ memoryGiB CONSTANT)
+    Q_PROPERTY(QString gpuName READ gpuName NOTIFY gpuNameChanged)
     // "Your text", shared by the main window and the edge panel: typed or dictated in one, seen in both.
     Q_PROPERTY(QString draft READ draft WRITE setDraft NOTIFY draftChanged)
 
@@ -29,6 +34,9 @@ public:
     int animationLevel() const { return m_level; }
     int recommendedAnimationLevel() const { return m_recommended; }
     bool trayAvailable() const;
+    int cpuThreads() const;
+    double memoryGiB() const;
+    QString gpuName() const { return m_gpuName; }
 
     void attachWindow(QQuickWindow *window, bool startHidden);
 
@@ -49,6 +57,7 @@ public:
 signals:
     void draftChanged();
     void animationLevelChanged();
+    void gpuNameChanged();
 
 private:
     void applyLanguage();
@@ -68,4 +77,5 @@ private:
     bool m_overlayVisible = false;
     bool m_panelVisible = false;
     QString m_draft;
+    QString m_gpuName;
 };

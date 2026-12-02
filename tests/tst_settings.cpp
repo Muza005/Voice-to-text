@@ -27,6 +27,8 @@ private slots:
         QCOMPARE(AppSettings::accentColor("teal"), QString("#0f766e"));
         QCOMPARE(AppSettings::accentColor("plum"), QString("#9333ea"));
         QCOMPARE(AppSettings::accentColor("nonsense"), QString("#4f46e5"));
+        QCOMPARE(AppSettings::accentSoftColor("teal"), QString("#5edcc8"));
+        QCOMPARE(AppSettings::accentSoftColor("nonsense"), QString("#a5a8ff"));
     }
     void persistsAndValidates()
     {

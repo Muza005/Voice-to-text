@@ -3,6 +3,7 @@
 #include <QObject>
 #include <QPointer>
 #include <QRect>
+#include <QElapsedTimer>
 #include <QTimer>
 
 #include <memory>
@@ -42,6 +43,10 @@ class EdgeController : public QObject
     Q_PROPERTY(bool shown READ shown NOTIFY shownChanged)
     Q_PROPERTY(QString slide READ slide NOTIFY layoutChanged)   // right, left, top, bottom: where it comes from
     Q_PROPERTY(bool tall READ tall NOTIFY layoutChanged)
+    // D-070: the cursor rests at the edge and the panel is about to come (the edgeDelay wait).
+    Q_PROPERTY(bool arming READ arming NOTIFY armingChanged)
+    // 0 -> 1 over that wait, linear; 0 when not arming.
+    Q_PROPERTY(qreal armProgress READ armProgress NOTIFY armProgressChanged)
 public:
     EdgeController(AppSettings *settings, QQmlApplicationEngine *mainEngine, QObject *parent = nullptr);
     ~EdgeController() override;
@@ -51,6 +56,8 @@ public:
     bool shown() const { return m_shown; }
     QString slide() const;
     bool tall() const { return slide() == QLatin1String("right") || slide() == QLatin1String("left"); }
+    bool arming() const { return m_arming; }
+    qreal armProgress() const { return m_armProgress; }
 
     Q_INVOKABLE void show();
     Q_INVOKABLE void hide();
@@ -64,6 +71,8 @@ public:
 signals:
     void shownChanged();
     void layoutChanged();
+    void armingChanged();
+    void armProgressChanged();
 
 private:
     void apply();
@@ -72,6 +81,9 @@ private:
     void placeWindow(QWindow *w, bool keyboard);
     QRect panelRect() const;   // in global coordinates, for Windows and X11
     QScreen *edgeScreen() const;
+    void setArming(bool on);
+    void armTick();
+    QRect stripRect() const;
 
     AppSettings *m_settings;
     QQmlApplicationEngine *m_main;
@@ -79,6 +91,12 @@ private:
     std::unique_ptr<QQmlApplicationEngine> m_engine;
     QPointer<QQuickWindow> m_panel;
     std::unique_ptr<QRasterWindow> m_preview;
+    std::unique_ptr<QRasterWindow> m_strip; // the arming strip along the edge
+    QTimer m_armTimer;                      // ~60 fps while the strip grows or fades
+    QElapsedTimer m_armClock;
+    bool m_arming = false;
+    qreal m_armProgress = 0;
+    qreal m_stripFade = 0;                  // 1 shown .. 0 gone; fades in .15 s after arming ends
     PanelLook m_look;
     QTimer m_delay;
     QTimer m_hideTimer;

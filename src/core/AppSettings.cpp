@@ -138,6 +138,14 @@ QString AppSettings::accentColor(const QString &accent)
     return QStringLiteral("#4f46e5");
 }
 
+QString AppSettings::accentSoftColor(const QString &accent)
+{
+    if (accent == QLatin1String("coral")) return QStringLiteral("#ff9e78");
+    if (accent == QLatin1String("teal")) return QStringLiteral("#5edcc8");
+    if (accent == QLatin1String("plum")) return QStringLiteral("#d2a8ff");
+    return QStringLiteral("#a5a8ff");
+}
+
 void AppSettings::setAccent(const QString &v) { write(m_accent, pick(v, kAccents), "accent", &AppSettings::accentChanged); }
 void AppSettings::setLanguage(const QString &v) { write(m_language, pick(v, kLanguages), "language", &AppSettings::languageChanged); }
 void AppSettings::setAutostart(bool v) { write(m_autostart, v, "autostart", &AppSettings::autostartChanged); }

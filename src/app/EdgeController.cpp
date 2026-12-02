@@ -11,6 +11,9 @@
 #include <QQuickWindow>
 #include <QRasterWindow>
 #include <QScreen>
+#include <QStyleHints>
+
+#include <algorithm>
 
 using namespace layershell;
 
@@ -27,6 +30,33 @@ protected:
         QPainter p(this);
         p.setCompositionMode(QPainter::CompositionMode_Source);
         p.fillRect(QRect(QPoint(), size()), QColor(128, 128, 140, 90));
+    }
+};
+
+// D-070: a 4 px strip along the edge that grows while the cursor waits there (EdgePanels:111-114).
+class ArmStrip final : public QRasterWindow
+{
+public:
+    QColor color;
+    qreal grow = 0;      // 0..1 of the length
+    qreal fade = 1;      // 0..1 opacity factor
+    bool vertical = true;
+    int anchor = 0;      // 0 grows from the middle, -1 from the top/left end, 1 from the bottom/right end
+
+protected:
+    void paintEvent(QPaintEvent *) override
+    {
+        QPainter p(this);
+        p.setCompositionMode(QPainter::CompositionMode_Source);
+        p.fillRect(QRect(QPoint(), size()), Qt::transparent);
+        const int full = vertical ? height() : width();
+        const int len = qRound(full * std::clamp(grow, 0.0, 1.0));
+        if (len <= 0 || fade <= 0)
+            return;
+        const int at = anchor < 0 ? 0 : anchor > 0 ? full - len : (full - len) / 2;
+        QColor c = color;
+        c.setAlphaF(float(0.85 * std::clamp(fade, 0.0, 1.0)));
+        p.fillRect(vertical ? QRect(0, at, width(), len) : QRect(at, 0, len, height()), c);
     }
 };
 } // namespace
@@ -52,6 +82,8 @@ EdgeController::EdgeController(AppSettings *settings, QQmlApplicationEngine *mai
     m_hideTimer.setSingleShot(true);
     m_hideTimer.setInterval(450); // the slide-out takes 340 ms
     connect(&m_hideTimer, &QTimer::timeout, this, &EdgeController::hidden);
+    m_armTimer.setInterval(16);
+    connect(&m_armTimer, &QTimer::timeout, this, &EdgeController::armTick);
     connect(m_watch.get(), &EdgeWatch::hotChanged, this, &EdgeController::onHot);
     connect(settings, &AppSettings::edgeChanged, this, &EdgeController::apply);
     for (QScreen *s : QGuiApplication::screens())
@@ -116,6 +148,7 @@ void EdgeController::apply()
     QScreen *s = edgeScreen();
     if (!s || !m_settings->edgeOn() || !available()) {
         m_watch->setEnabled(false);
+        setArming(false);
         return;
     }
     const QRect g = s->geometry();
@@ -139,12 +172,107 @@ void EdgeController::apply()
 
 void EdgeController::onHot(bool hot)
 {
-    if (hot && !m_shown)
+    if (hot && !m_shown) {
         m_delay.start(m_settings->edgeDelay());
-    else if (!hot)
+        setArming(true);
+    } else if (!hot) {
         m_delay.stop();
+        setArming(false);
+    }
 }
 
+QRect EdgeController::stripRect() const
+{
+    QScreen *s = edgeScreen();
+    if (!s)
+        return {};
+    constexpr int kThick = 4, kCorner = 120;
+    const QRect g = s->geometry();
+    const QString side = m_settings->edgeSide();
+    if (side == QLatin1String("right")) return QRect(g.right() - kThick + 1, g.top(), kThick, g.height());
+    if (side == QLatin1String("left")) return QRect(g.left(), g.top(), kThick, g.height());
+    if (side == QLatin1String("top")) return QRect(g.left(), g.top(), g.width(), kThick);
+    if (side == QLatin1String("bottom")) return QRect(g.left(), g.bottom() - kThick + 1, g.width(), kThick);
+    // Corners: a short strip on the side the panel comes from, starting in the corner.
+    const bool right = side.endsWith(QLatin1Char('r')), top = side.startsWith(QLatin1Char('t'));
+    if (tall())
+        return QRect(right ? g.right() - kThick + 1 : g.left(), top ? g.top() : g.bottom() - kCorner + 1, kThick, kCorner);
+    return QRect(right ? g.right() - kCorner + 1 : g.left(), top ? g.top() : g.bottom() - kThick + 1, kCorner, kThick);
+}
+
+void EdgeController::setArming(bool on)
+{
+    if (m_arming == on)
+        return;
+    m_arming = on;
+    if (on) {
+        m_armClock.restart();
+        m_stripFade = 1;
+        // Wayland needs a layer-shell surface for this; there the QML side can use arming/armProgress.
+        if (!isWayland()) {
+            if (!m_strip) {
+                m_strip = std::make_unique<ArmStrip>();
+                QSurfaceFormat f = m_strip->format();
+                f.setAlphaBufferSize(8);
+                m_strip->setFormat(f);
+                m_strip->setFlags(Qt::Tool | Qt::FramelessWindowHint | Qt::WindowStaysOnTopHint
+                                  | Qt::WindowTransparentForInput | Qt::WindowDoesNotAcceptFocus | Qt::NoDropShadowWindowHint);
+            }
+            auto *strip = static_cast<ArmStrip *>(m_strip.get());
+            const QString theme = m_settings->panelTheme() == QLatin1String("app") ? m_settings->theme() : m_settings->panelTheme();
+            const bool dark = theme == QLatin1String("dark")
+                || (theme == QLatin1String("system") && QGuiApplication::styleHints()->colorScheme() == Qt::ColorScheme::Dark);
+            const QString accent = m_settings->panelAccent() == QLatin1String("app") ? m_settings->accent() : m_settings->panelAccent();
+            // Theme.qml accentText: the soft accent on dark, the fill on light.
+            strip->color = QColor(dark ? AppSettings::accentSoftColor(accent) : AppSettings::accentColor(accent));
+            const QRect r = stripRect();
+            const QString side = m_settings->edgeSide();
+            strip->vertical = r.height() > r.width();
+            strip->anchor = side.size() != 2 ? 0
+                : strip->vertical ? (side.startsWith(QLatin1Char('t')) ? -1 : 1)
+                                  : (side.endsWith(QLatin1Char('r')) ? 1 : -1);
+            strip->grow = 0;
+            strip->fade = 1;
+            m_strip->setGeometry(r);
+            m_strip->show();
+            m_strip->update();
+        }
+        m_armTimer.start();
+    } else if (m_armProgress != 0) {
+        m_armProgress = 0;
+        emit armProgressChanged();
+    }
+    emit armingChanged();
+}
+
+void EdgeController::armTick()
+{
+    auto *strip = static_cast<ArmStrip *>(m_strip.get());
+    if (m_arming) {
+        const int delay = m_settings->edgeDelay();
+        const qreal p = delay <= 0 ? 1.0 : std::min<qreal>(1.0, qreal(m_armClock.elapsed()) / delay);
+        if (p != m_armProgress) {
+            m_armProgress = p;
+            emit armProgressChanged();
+        }
+        if (strip) {
+            strip->grow = p;
+            strip->update();
+        }
+        return;
+    }
+    // Arming is over (the panel came or the cursor left): the strip fades out in .15 s.
+    m_stripFade -= 16.0 / 150.0;
+    if (strip) {
+        strip->fade = m_stripFade;
+        strip->update();
+    }
+    if (m_stripFade <= 0) {
+        m_armTimer.stop();
+        if (m_strip)
+            m_strip->hide();
+    }
+}
 QRect EdgeController::panelRect() const
 {
     QScreen *s = edgeScreen();
@@ -211,6 +339,7 @@ void EdgeController::show()
     if (!m_panel)
         return;
     m_hideTimer.stop();
+    setArming(false);
     placeWindow(m_panel, true);
     m_panel->show();
     m_shown = true;

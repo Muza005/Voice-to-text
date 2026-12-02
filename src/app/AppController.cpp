@@ -42,6 +42,16 @@ QString AppController::version() const
     return QCoreApplication::applicationVersion();
 }
 
+int AppController::cpuThreads() const
+{
+    return SystemInfo::cpuThreads();
+}
+
+double AppController::memoryGiB() const
+{
+    return SystemInfo::memoryGiB();
+}
+
 bool AppController::trayAvailable() const
 {
     return QSystemTrayIcon::isSystemTrayAvailable();
@@ -87,8 +97,14 @@ void AppController::attachWindow(QQuickWindow *window, bool startHidden)
     // Drawn without a GPU (llvmpipe, WARP, software backend): pick the lighter level.
     connect(window, &QQuickWindow::sceneGraphInitialized, this, [this, window] {
         bool software = window->rendererInterface()->graphicsApi() == QSGRendererInterface::Software;
-        if (QRhi *rhi = window->rhi())
+        if (QRhi *rhi = window->rhi()) {
             software = software || rhi->driverInfo().deviceType == QRhiDriverInfo::CpuDevice;
+            const QString gpu = QString::fromUtf8(rhi->driverInfo().deviceName).trimmed();
+            if (gpu != m_gpuName) {
+                m_gpuName = gpu;
+                emit gpuNameChanged();
+            }
+        }
         const int rec = SystemInfo::recommendedAnimationLevel(software);
         if (rec != m_recommended) {
             m_recommended = rec;
