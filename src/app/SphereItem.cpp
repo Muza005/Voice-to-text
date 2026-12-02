@@ -213,8 +213,17 @@ void SphereItem::tick()
     if (L == 0) { dt = 0; m_drawnStill = true; } else m_drawnStill = false;
     t += dt;
     step(dt);
-    // Repaint only where the dots were and are now (the launch sphere covers the whole window:
-    // a full repaint every frame was very heavy at 200 % scaling).
+    // Partial repaints leave stripes of old frames at fractional scaling (125 %, 150 %: the dirty
+    // rect is rounded in logical pixels, the texture in device pixels). The small result-pane
+    // sphere is always repainted whole; only the window-sized launch sphere at whole scaling
+    // repaints just where the dots were and are (a full repaint was heavy at 200 %).
+    const qreal dpr = window() ? window()->effectiveDevicePixelRatio() : 1.0;
+    const bool partial = width() * height() > 900.0 * 600.0 && qFuzzyCompare(dpr, std::round(dpr));
+    if (!partial) {
+        m_lastBounds = QRectF();
+        update();
+        return;
+    }
     QRectF area;
     for (const Dot &d : m_dots)
         area |= QRectF(d.x - d.size, d.y - d.size, d.size * 2, d.size * 2);

@@ -43,11 +43,10 @@ bool MotionClock::running() const
 void MotionClock::setLevel(int level)
 {
     level = std::clamp(level, 0, 3);
-    // The system "reduce motion" always wins, also over a level picked by hand (D-002): springs
-    // damp critically and the endless loops (pulses, shine, waves) stop, as with the canvas
-    // @media (prefers-reduced-motion) and kit Motion.reduce.
-    if (m_reduce)
-        level = std::min(level, 1);
+    // The system "reduce motion" switch only lowers the automatic choice (SystemInfo::
+    // recommendedAnimationLevel). A level the user picks by hand in Settings always wins: on many
+    // Windows PCs "Animation effects" is off by default, and capping here silently turned the
+    // springs, pulses and waves off even with "Maximum" selected.
     if (m_level == level)
         return;
     m_level = level;
