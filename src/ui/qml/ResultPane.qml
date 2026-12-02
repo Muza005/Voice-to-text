@@ -41,7 +41,8 @@ Rectangle {
     }
     function tag() {
         if (busy && TextJob.total > 1) return qsTr("part %1 of %2").arg(Math.min(TextJob.done + 1, TextJob.total)).arg(TextJob.total)
-        if (Settings.mode === "fix") return result && params.mode === "fix" ? qsTr("Fixes made: %1").arg(fixCount()) : qsTr("Spelling and punctuation")
+        if (Settings.mode === "fix") // Main:545: always "fixes made: N"; nothing before there is a result (D-030)
+        if (Settings.mode === "fix") return result && params.mode === "fix" ? qsTr("Fixes made: %1").arg(fixCount()) : ""
         if (Settings.mode !== "paraphrase") return ""
         const s = { light: qsTr("slightly"), notable: qsTr("noticeably"), retell: qsTr("retold") }[Settings.paraStrength] || ""
         return (Settings.paraAuto ? qsTr("Length auto") : qsTr("Length %1%").arg(Settings.paraLength)) + ", " + s
@@ -52,8 +53,8 @@ Rectangle {
 
     radius: 18
     color: Theme.surface2
-    border.color: out.activeFocus ? Theme.accentText : Theme.border
-    Behavior on border.color { enabled: !Theme.changing; ColorAnimation { duration: 200 } }
+    // Main:285: the pane keeps its border; focus is a 1.5 px inner ring around the text only (D-020)
+    border.color: Theme.border
 
     ColumnLayout {
         anchors.fill: parent
@@ -98,8 +99,9 @@ Rectangle {
             Seg {
                 visible: opacity > 0.01
                 opacity: Settings.mode === "translate" ? 1 : 0
-                Behavior on opacity { NumberAnimation { duration: 350 } }
-                transform: Translate { y: Settings.mode === "translate" ? 0 : 8; Behavior on y { NumberAnimation { duration: 350; easing.type: Easing.OutCubic } } }
+                // Main:264 .fadeup: .35s ease, 6 px (D-031)
+                Behavior on opacity { NumberAnimation { duration: 350; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.25, 0.1, 0.25, 1, 1, 1] } }
+                transform: Translate { y: Settings.mode === "translate" ? 0 : 6; Behavior on y { NumberAnimation { duration: 350; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.25, 0.1, 0.25, 1, 1, 1] } } }
                 tabHeight: 26
                 readonly property bool compact: pane.width < (Settings.target === "uz" ? 640 : 460)
                 model: compact ? [{ label: "EN", value: "en" }, { label: "RU", value: "ru" }, { label: "TR", value: "tr" }, { label: "UZ", value: "uz" }]
@@ -154,7 +156,8 @@ Rectangle {
                     }
                 }
             }
-            Timer { id: burstT; interval: 750; onTriggered: body.bursting = false }
+            // Main:524-526 coreBurst .62s (D-037)
+            Timer { id: burstT; interval: 620; onTriggered: body.bursting = false }
             Sphere {
                 id: sphere
                 anchors.fill: parent
@@ -197,6 +200,17 @@ Rectangle {
                 }
             }
 
+            // .reswrap:focus-within{box-shadow:inset 0 0 0 1.5px var(--ring)}, radius 12, .2s
+            Rectangle {
+                anchors.fill: outView
+                anchors.leftMargin: -16; anchors.rightMargin: -8; anchors.bottomMargin: -2
+                radius: 12
+                color: "transparent"
+                border.width: 1.5
+                border.color: Theme.accentText
+                opacity: out.activeFocus && outView.visible ? 1 : 0
+                Behavior on opacity { NumberAnimation { duration: 200 } }
+            }
             // result, editable
             ScrollView {
                 id: outView
@@ -227,6 +241,7 @@ Rectangle {
                     onTextChanged: if (!pane.busy && text !== pane.result) pane.result = text
                 }
             }
+            EdgeFade { anchors.fill: outView; tone: pane.color; visible: outView.visible; opacity: outView.opacity }   // .vt-fade (D-019)
         }
 
         // ---- footer
@@ -249,10 +264,13 @@ Rectangle {
                 ToolTip.visible: hovered; ToolTip.delay: 500; ToolTip.text: qsTr("Copy (Ctrl+Shift+C)")
                 onClicked: { pane.copyRequested(); copied = true; copiedTimer.restart() }
                 Timer { id: copiedTimer; interval: 2000; onTriggered: copyBtn.copied = false }
-                background: Rectangle { radius: 12; color: copyBtn.hovered ? Theme.surface3 : Theme.surface; border.color: Theme.border }
+                scale: pressed ? 0.96 : 1
+                PressBehavior on scale {}
+                // Main:292: no hover fill, the glyph animates; 18 px (D-032)
+                background: Rectangle { radius: 12; color: Theme.surface; border.color: Theme.border }
                 contentItem: Item {
                     opacity: copyBtn.enabled ? 1 : 0.4
-                    CopyGlyph { anchors.centerIn: parent; size: 19; on: copyBtn.copied; color: Theme.text }
+                    CopyGlyph { anchors.centerIn: parent; size: 18; on: copyBtn.copied; color: Theme.text }
                 }
             }
             // Canvas .savebtn: 136×44; a 32 px gradient square with the bookmark and the label;
@@ -278,7 +296,8 @@ Rectangle {
                         width: saveBtn.open ? 124 : 32
                         height: 32
                         radius: 9
-                        Behavior on width { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
+                        // .savebtn: width .3s ease (D-033)
+                        Behavior on width { enabled: Motion.level > 0; NumberAnimation { duration: 300; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.25, 0.1, 0.25, 1, 1, 1] } }
                         gradient: Gradient {
                             GradientStop { position: 0; color: Theme.accentText }
                             GradientStop { position: 1; color: Theme.accent }
@@ -293,9 +312,12 @@ Rectangle {
                         color: Theme.text
                         font.pixelSize: 14; font.weight: Font.DemiBold
                         horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
+                        // the label shrinks away (font-size 0, translate 10px), it does not just fade
                         opacity: saveBtn.open ? 0 : 1
-                        transform: Translate { x: saveBtn.open ? 10 : 0; Behavior on x { NumberAnimation { duration: 300 } } }
-                        Behavior on opacity { NumberAnimation { duration: 200 } }
+                        scale: saveBtn.open ? 0 : 1
+                        transform: Translate { x: saveBtn.open ? 10 : 0; Behavior on x { NumberAnimation { duration: 300; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.25, 0.1, 0.25, 1, 1, 1] } } }
+                        Behavior on opacity { NumberAnimation { duration: 300 } }
+                        Behavior on scale { enabled: Motion.level > 0; NumberAnimation { duration: 300; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.25, 0.1, 0.25, 1, 1, 1] } }
                     }
                 }
             }

@@ -13,6 +13,10 @@ Rectangle {
     property string current
     property int openWidth: 250
     property bool open: true
+    property int bottomPad: 20               // History:69 uses 16 (D-056)
+    // History:108-110: when folded, a "Filters" button opens the panel; a dot while filters are on (D-055)
+    property bool filtersButton: false
+    property bool filtersOn: false
     default property alias extra: extraBox.data
     signal picked(string id)
     signal back()
@@ -36,7 +40,7 @@ Rectangle {
         anchors.leftMargin: 12
         anchors.rightMargin: 12
         anchors.topMargin: 14
-        anchors.bottomMargin: 20
+        anchors.bottomMargin: nav.bottomPad
         spacing: 4
 
         RowLayout {
@@ -132,6 +136,23 @@ Rectangle {
             opacity: nav.open ? 1 : 0
             Behavior on opacity { NumberAnimation { duration: 250 } }
         }
+        AbstractButton {
+            id: filtersBtn
+            visible: !nav.open && nav.filtersButton
+            Layout.fillWidth: true
+            implicitHeight: 42
+            hoverEnabled: nav.hoverOk
+            onClicked: nav.open = true
+            Accessible.name: qsTr("Filters")
+            ToolTip.visible: hovered; ToolTip.text: Accessible.name
+            scale: pressed ? 0.96 : 1
+            PressBehavior on scale {}
+            background: Rectangle { radius: 11; color: filtersBtn.hovered ? Qt.alpha(Theme.surface3, 0.6) : "transparent" }
+            contentItem: Item {
+                Icon { x: 13; anchors.verticalCenter: parent.verticalCenter; name: "sliders-horizontal"; size: 18; color: Theme.muted }
+                Rectangle { visible: nav.filtersOn; x: 28; y: 8; width: 7; height: 7; radius: 3.5; color: Theme.acc.soft; border.width: 1.5; border.color: Theme.side }
+            }
+        }
         Item { Layout.fillHeight: true; visible: !nav.open }
 
         AbstractButton {
@@ -164,7 +185,9 @@ Rectangle {
         id: lf
         property int order: 0
         readonly property real o: Math.max(0, Math.min(1, sp.value))
-        property Spring sp: Spring { stiffness: 300; damping: 26; to: nav.open ? 1 : 0 }
+        // the target is set by hand only (D-094): first here, then on every open / fold
+        property Spring sp: Spring { stiffness: 300; damping: 26 }
+        Component.onCompleted: sp.to = nav.open ? 1 : 0
         property Timer t: Timer { interval: 60 + lf.order * 40; onTriggered: lf.sp.to = 1 }
         property Connections c: Connections {
             target: nav

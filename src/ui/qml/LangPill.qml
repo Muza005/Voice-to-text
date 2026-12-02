@@ -68,7 +68,7 @@ AbstractButton {
                 opacity: Math.max(0, Math.min(1, r))
                 y: pill.front === 0 ? (1 - roll.value) * 20 : -roll.value * 20
                 height: 20; verticalAlignment: Text.AlignVCenter
-                color: pill.tone; font.pixelSize: pill.compact ? 11.5 : 12; font.weight: Font.DemiBold
+                color: pill.tone; font.pixelSize: 12; font.weight: Font.DemiBold
             }
             Text {
                 id: slotB
@@ -76,7 +76,7 @@ AbstractButton {
                 opacity: Math.max(0, Math.min(1, r))
                 y: pill.front === 1 ? (1 - roll.value) * 20 : -roll.value * 20
                 height: 20; verticalAlignment: Text.AlignVCenter
-                color: pill.tone; font.pixelSize: pill.compact ? 11.5 : 12; font.weight: Font.DemiBold
+                color: pill.tone; font.pixelSize: 12; font.weight: Font.DemiBold
             }
         }
         Icon { name: "chevron-down"; size: pill.compact ? 11 : 13; color: pill.tone; rotation: 180 * chev.value }

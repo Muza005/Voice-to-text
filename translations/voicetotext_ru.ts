@@ -878,6 +878,10 @@
         <source>Hold to move to the archive</source>
         <translation>Удерживайте, чтобы убрать в архив</translation>
     </message>
+    <message>
+        <source>No records for this period</source>
+        <translation>За этот период записей нет</translation>
+    </message>
 </context>
 <context>
     <name>HoldButton</name>
@@ -2306,6 +2310,10 @@
         <location filename="../src/ui/qml/SideNav.qml" line="143"/>
         <source>Expand the panel</source>
         <translation>Развернуть панель</translation>
+    </message>
+    <message>
+        <source>Filters</source>
+        <translation>Фильтры</translation>
     </message>
 </context>
 <context>

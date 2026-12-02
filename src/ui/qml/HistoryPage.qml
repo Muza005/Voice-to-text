@@ -98,6 +98,9 @@ Item {
         SideNav {
             Layout.fillHeight: true
             openWidth: 268
+            bottomPad: 16
+            filtersButton: true
+            filtersOn: HistoryList.filtered
             open: hp.sideOpen
             onOpenChanged: hp.sideOpen = open
             title: qsTr("History")
@@ -418,7 +421,9 @@ Item {
                     visible: list.count === 0
                     Text {
                         anchors.horizontalCenter: parent.horizontalCenter
-                        text: HistoryList.filtered ? qsTr("Nothing found") : HistoryList.tab === "archive" ? qsTr("The archive is empty")
+                        // History:178-182: only a period chosen — "no records for this period" (D-054)
+                        text: HistoryList.filtered && !HistoryList.search && periodBtn.has ? qsTr("No records for this period")
+                            : HistoryList.filtered ? qsTr("Nothing found") : HistoryList.tab === "archive" ? qsTr("The archive is empty")
                             : HistoryList.tab === "fav" ? qsTr("No favourites yet. Press the heart on a record.") : qsTr("No records yet. Dictate or process a text.")
                         color: Theme.text; font.pixelSize: 16; font.weight: Font.DemiBold
                     }
@@ -576,7 +581,8 @@ Item {
                                 implicitHeight: vcol.implicitHeight + 24
                                 hoverEnabled: true
                                 onClicked: hp.detailVersion = v
-                                background: Rectangle { radius: 12; color: vb.cur ? Theme.tint : vb.hovered ? Qt.alpha(Theme.tint, 0.5) : "transparent"; border.color: vb.cur ? Theme.accentText : Theme.border }
+                                // History:278-280, :436: the others on the surface, text #c9ced6, line-height 1.45 (D-052)
+                                background: Rectangle { radius: 12; color: vb.cur ? Theme.tint : Theme.surface; border.color: vb.cur ? Theme.accentText : vb.hovered ? Theme.border2 : Theme.border }
                                 contentItem: ColumnLayout {
                                     id: vcol
                                     spacing: 6
@@ -589,7 +595,7 @@ Item {
                                     Text {
                                         Layout.fillWidth: true; Layout.leftMargin: 12; Layout.rightMargin: 12; Layout.bottomMargin: 12
                                         text: (vb.v ? vb.v.text : hp.detail.text) || ""
-                                        color: Theme.muted; font.pixelSize: 13
+                                        color: Theme.text2; font.pixelSize: 13; lineHeight: 1.45
                                         wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight
                                     }
                                 }

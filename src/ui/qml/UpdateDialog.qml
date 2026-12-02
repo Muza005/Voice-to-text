@@ -33,9 +33,10 @@ Popup {
     // canvas modalIn: rises 16 px from 0.96 with a light overshoot, 0.34 s
     enter: Transition {
         ParallelAnimation {
-            NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Motion.level === 0 ? 0 : 200 }
-            NumberAnimation { property: "scale"; from: 0.96; to: 1; duration: Motion.level === 0 ? 0 : 340; easing.type: Easing.OutBack; easing.overshoot: 1.2 }
-            NumberAnimation { target: body; property: "y"; from: 16; to: 0; duration: Motion.level === 0 ? 0 : 340; easing.type: Easing.OutBack; easing.overshoot: 1.2 }
+            // modalIn .34s cubic-bezier(.2,.9,.3,1.2): opacity, rise and scale together (D-085)
+            NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Motion.level === 0 ? 0 : 340; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.2, 0.9, 0.3, 1.2, 1, 1] }
+            NumberAnimation { property: "scale"; from: 0.96; to: 1; duration: Motion.level === 0 ? 0 : 340; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.2, 0.9, 0.3, 1.2, 1, 1] }
+            NumberAnimation { target: body; property: "y"; from: 16; to: 0; duration: Motion.level === 0 ? 0 : 340; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.2, 0.9, 0.3, 1.2, 1, 1] }
         }
     }
     exit: Transition { NumberAnimation { property: "opacity"; to: 0; duration: Motion.level === 0 ? 0 : 160 } }

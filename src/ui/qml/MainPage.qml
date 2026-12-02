@@ -342,8 +342,8 @@ Item {
                 Layout.fillHeight: true
                 radius: 18
                 color: Theme.surface
-                border.color: input.activeFocus || drop.containsDrag ? Theme.accentText : Theme.border
-                Behavior on border.color { enabled: !Theme.changing; ColorAnimation { duration: 200 } }
+                // Main:177: always c.border; focus and a dragged file do not recolour it (D-020)
+                border.color: Theme.border
 
                 DropArea {
                     id: drop
@@ -537,6 +537,8 @@ Item {
                                 bottomPadding: 10
                             }
                         }
+                        // .vt-fade: the text fades out over 10 px at the top and the bottom (D-019)
+                        EdgeFade { anchors.fill: parent; tone: Theme.surface }
                         // Empty field: a live wave and the hint, as on the canvas.
                         Column {
                             id: emptyHint

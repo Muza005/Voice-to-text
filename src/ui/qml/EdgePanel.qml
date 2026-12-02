@@ -35,12 +35,22 @@ Window {
     readonly property bool busy: editing || popFor !== "" || menusOpen || dragId !== ""
 
     // ---------- show and hide (canvas: in 0.62 s with a little overshoot, out 0.34 s)
+    // EdgePanels:22-23 (D-072): in — transform .62s cubic-bezier(.2,1.18,.34,1), opacity .2s ease;
+    // out — .34s cubic-bezier(.4,0,1,1) for both
     property real slideT: Edge.shown ? 1 : 0
     Behavior on slideT {
         NumberAnimation {
             duration: Motion.level === 0 ? 0 : (Edge.shown ? 620 : 340)
-            easing.type: Edge.shown ? Easing.OutBack : Easing.InCubic
-            easing.overshoot: 0.9
+            easing.type: Easing.BezierSpline
+            easing.bezierCurve: Edge.shown ? [0.2, 1.18, 0.34, 1, 1, 1] : [0.4, 0, 1, 1, 1, 1]
+        }
+    }
+    property real fadeT: Edge.shown ? 1 : 0
+    Behavior on fadeT {
+        NumberAnimation {
+            duration: Motion.level === 0 ? 0 : (Edge.shown ? 200 : 340)
+            easing.type: Easing.BezierSpline
+            easing.bezierCurve: Edge.shown ? [0.25, 0.1, 0.25, 1, 1, 1] : [0.4, 0, 1, 1, 1, 1]
         }
     }
     Connections {
@@ -70,7 +80,7 @@ Window {
         radius: 16
         color: Theme.bg
         border.color: Theme.border
-        opacity: Math.min(1, pw.slideT * 1.6)
+        opacity: pw.fadeT
         transform: Translate {
             x: side === "right" ? (1 - pw.slideT) * (pw.width + 30) : side === "left" ? -(1 - pw.slideT) * (pw.width + 30) : 0
             y: side === "bottom" ? (1 - pw.slideT) * (pw.height + 30) : side === "top" ? -(1 - pw.slideT) * (pw.height + 30) : 0
@@ -584,11 +594,37 @@ Window {
         enabled: !TextJob.busy && pw.text.trim().length > 0
         hoverEnabled: true
         onClicked: pw.run()
+        // EdgePanels:47-51 .runbtn (D-073): up 1 px in .35s cubic-bezier(.16,1,.3,1), the shine in .9s,
+        // brightness 1.06 on hover, scale(.98) in .12s on press
+        readonly property bool lift: hovered && enabled && Motion.level > 0
+        scale: pressed ? 0.98 : 1
+        Behavior on scale { enabled: Motion.level > 0; NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
         background: Rectangle {
             radius: 11
             color: Theme.accent
             opacity: act.enabled || act.mine ? 1 : 0.45
-            transform: Translate { y: act.hovered && act.enabled ? -1 : 0 }
+            clip: true
+            transform: Translate { y: act.lift && !act.pressed ? -1 : 0; Behavior on y { NumberAnimation { duration: 350; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.16, 1, 0.3, 1, 1, 1] } } }
+            Rectangle {
+                anchors.fill: parent; radius: parent.radius; color: "white"
+                opacity: act.lift ? 0.06 : 0
+                Behavior on opacity { NumberAnimation { duration: 350 } }
+            }
+            Rectangle {
+                width: parent.width * 0.4
+                height: parent.height * 2
+                y: -parent.height / 2
+                rotation: 20
+                x: act.lift ? parent.width * 1.2 : -width * 1.5
+                visible: Motion.level >= 2
+                Behavior on x { NumberAnimation { duration: 900; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.16, 1, 0.3, 1, 1, 1] } }
+                gradient: Gradient {
+                    orientation: Gradient.Horizontal
+                    GradientStop { position: 0; color: "transparent" }
+                    GradientStop { position: 0.5; color: Qt.rgba(1, 1, 1, 0.22) }
+                    GradientStop { position: 1; color: "transparent" }
+                }
+            }
         }
         contentItem: Item {
             RowLayout {
@@ -601,9 +637,9 @@ Window {
                     color: "white"; pixelSize: 13
                 }
                 Rectangle {
-                    radius: 5; implicitHeight: 18; implicitWidth: k.implicitWidth + 10
-                    color: Qt.rgba(1, 1, 1, 0.16)
-                    Text { id: k; anchors.centerIn: parent; text: "Ctrl Enter"; color: Qt.rgba(1, 1, 1, 0.85); font.pixelSize: 11; font.weight: Font.DemiBold }
+                    radius: 5; implicitHeight: k.implicitHeight + 2; implicitWidth: k.implicitWidth + 10
+                    color: Qt.rgba(1, 1, 1, 0.18)
+                    Text { id: k; anchors.centerIn: parent; text: "Ctrl Enter"; color: "white"; font.pixelSize: 11; font.weight: Font.DemiBold }
                 }
             }
         }
@@ -681,11 +717,42 @@ Window {
                     onClicked: { App.copy(pw.result); done = true; resCopyT.restart(); if (Settings.saveAfterCopy) res.save() }
                     Timer { id: resCopyT; interval: 2000; onTriggered: resCopy.done = false }
                 }
-                PanelIcon {
+                // EdgePanels:52-57 .savemini (D-074): on hover or once saved a gradient square grows
+                // .55 → 1 (cubic-bezier(.34,1.56,.64,1), .3s) and the bookmark shrinks to .6 and fades
+                AbstractButton {
+                    id: saveMini
                     visible: pw.result.length > 0
-                    iconName: "bookmark"; tip: qsTr("Save to history")
-                    active: res.saved
+                    implicitWidth: 28; implicitHeight: 28
+                    hoverEnabled: true
+                    Accessible.name: qsTr("Save to history")
+                    ToolTip.visible: hovered; ToolTip.delay: 600; ToolTip.text: Accessible.name
                     onClicked: res.save()
+                    readonly property bool on: hovered || res.saved
+                    scale: pressed ? 0.95 : 1
+                    PressBehavior on scale {}
+                    background: null
+                    contentItem: Item {
+                        Icon {
+                            anchors.centerIn: parent; name: "bookmark"; size: 15; color: Theme.muted
+                            opacity: saveMini.on ? 0 : 1
+                            scale: saveMini.on ? 0.6 : 1
+                            Behavior on opacity { NumberAnimation { duration: 180 } }
+                            Behavior on scale { enabled: Motion.level > 0; NumberAnimation { duration: 300; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.16, 1, 0.3, 1, 1, 1] } }
+                        }
+                        Rectangle {
+                            anchors.fill: parent
+                            radius: 8
+                            gradient: Gradient {
+                                GradientStop { position: 0; color: Theme.accentText }
+                                GradientStop { position: 1; color: Theme.accent }
+                            }
+                            opacity: saveMini.on ? 1 : 0
+                            scale: saveMini.on ? 1 : 0.55
+                            Behavior on opacity { NumberAnimation { duration: 180 } }
+                            Behavior on scale { enabled: Motion.level > 0; NumberAnimation { duration: 300; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.34, 1.56, 0.64, 1, 1, 1] } }
+                            Icon { anchors.centerIn: parent; name: "bookmark"; filled: true; size: 12; color: "white" }
+                        }
+                    }
                 }
                 PanelIcon { visible: pw.result.length > 0; iconName: "rotate-ccw"; tip: qsTr("Reset"); onClicked: { pw.result = ""; pw.text = "" } }
             }

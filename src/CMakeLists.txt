@@ -128,6 +128,7 @@ qt_add_qml_module(voicetotext
         ui/qml/PressBehavior.qml
         ui/qml/RecPulse.qml
         ui/qml/RollText.qml
+        ui/qml/EdgeFade.qml
 )
 
 qt_add_translations(voicetotext
