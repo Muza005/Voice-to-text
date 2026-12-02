@@ -121,6 +121,10 @@ jobs:
             mkdir -p "qmlstub/$m" && echo "module ${m//\//.}" > "qmlstub/$m/qmldir"
           done
           export QML_MODULES_PATHS="$PWD/qmlstub:$PWD/build/src"
+          # the app uses only SQLite; the other Qt SQL drivers need client libraries (Mimer, ODBC,
+          # PostgreSQL, MySQL) that are not on the runner and would make deployment fail
+          find "$QT_ROOT_DIR/plugins/sqldrivers" -name 'libqsql*.so' ! -name 'libqsqlite.so' -delete
+          ls "$QT_ROOT_DIR/plugins/sqldrivers"
           tools/linuxdeploy-x86_64.AppImage --appdir AppDir --plugin qt 2>&1 | tee -a ci.log
           rm -rf AppDir/usr/qml/VoiceToText/Core AppDir/usr/qml/QtQuick/Controls/iOS AppDir/usr/qml/QtQuick/Controls/macOS AppDir/usr/qml/QtQuick/Controls/Windows
           tools/linuxdeploy-x86_64.AppImage --appdir AppDir --output appimage 2>&1 | tee -a ci.log
