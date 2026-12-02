@@ -247,7 +247,16 @@ Item {
                             Icon { name: "cpu"; size: 18; color: Theme.accentText }   // Settings:153 (D-065, the icon)
                             Text {
                                 Layout.fillWidth: true; wrapMode: Text.Wrap
+                                // Settings:153, :514: the hardware it was chosen for (D-065)
+                                readonly property string hw: {
+                                    const parts = []
+                                    if (App.cpuThreads > 0) parts.push(qsTr("%1 processor threads").arg(App.cpuThreads))
+                                    if (App.memoryGiB > 0) parts.push(qsTr("%1 GB of memory").arg(Math.round(App.memoryGiB)))
+                                    if (App.gpuName.length > 0) parts.push(qsTr("graphics card %1").arg(App.gpuName))
+                                    return parts.join(", ")
+                                }
                                 text: (Settings.animationLevel < 0 ? qsTr("Chosen automatically: %1.") : qsTr("This computer suits: %1.")).arg(page.levelNames[App.recommendedAnimationLevel])
+                                      + (hw ? " " + hw.charAt(0).toUpperCase() + hw.slice(1) + "." : "")
                                 color: Theme.text2; font.pixelSize: 13
                             }
                             PrimaryButton {

@@ -2292,6 +2292,18 @@
         <source>Check now</source>
         <translation>Проверить сейчас</translation>
     </message>
+    <message>
+        <source>%1 processor threads</source>
+        <translation>потоков процессора: %1</translation>
+    </message>
+    <message>
+        <source>%1 GB of memory</source>
+        <translation>%1 ГБ памяти</translation>
+    </message>
+    <message>
+        <source>graphics card %1</source>
+        <translation>видеокарта %1</translation>
+    </message>
 </context>
 <context>
     <name>SideNav</name>

@@ -418,7 +418,7 @@
 - **QML:** `SettingsPage.qml:162-219` — подъёма нет; `:179` — альфа 0.16 / 0.08.
 - **Исправление:** `Translate y: hovered ? -2 : 0` (250 мс, OutBack); фон `Theme.tint` (и `tintStrong` из D-004).
 
-### D-065 · low · text — строка «Подобрано автоматически»
+### D-065 · low · text — строка «Подобрано автоматически» ✅ исправлено (motion)
 - **Макет:** Settings:153, :514, :520 — иконка `cpu` цвета `acc-soft`; к тексту добавлено железо: «8 потоков процессора, 16 ГБ памяти, видеокарта …».
 - **QML:** `SettingsPage.qml:232-236` — иконка `sparkles`, без сведений о железе.
 - **Исправление:** иконка `cpu`; в `App` отдать `cpuThreads()` и `memoryGiB()` из `SystemInfo` и дописать в строку.
@@ -437,7 +437,7 @@
 
 ## 6. Выдвижная панель (EdgePanels.dc.html)
 
-### D-070 · medium · function/animation — нет индикатора «взвода» у края
+### D-070 · medium · function/animation — нет индикатора «взвода» у края ✅ исправлено (motion)
 - **Макет:** EdgePanels:111-114, :554-555 — пока курсор ждёт у края (0.5 с), вдоль края растёт полоска цвета `accentText` (opacity .85): `scaleX/scaleY 0 → 1` за `.5s linear`, при уходе гаснет за `.15s`.
 - **QML:** в `app/EdgeWatch.cpp` и `ui/qml/EdgePanel.qml` такой индикации нет.
 - **Исправление:** в `EdgeController` отдавать `armProgress`; на время задержки показывать прозрачное окно-полоску (layer-shell / Tool) толщиной 3–4 px.
