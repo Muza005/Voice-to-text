@@ -943,17 +943,17 @@
 <context>
     <name>Hotkeys</name>
     <message>
-        <location filename="../src/platform/HotkeysLinux.cpp" line="20"/>
+        <location filename="../src/platform/HotkeysLinux.cpp" line="31"/>
         <source>Hold to record</source>
         <translation>Удерживать для записи</translation>
     </message>
     <message>
-        <location filename="../src/platform/HotkeysLinux.cpp" line="21"/>
+        <location filename="../src/platform/HotkeysLinux.cpp" line="32"/>
         <source>Press to start and stop recording</source>
         <translation>Нажать, чтобы начать и закончить запись</translation>
     </message>
     <message>
-        <location filename="../src/platform/HotkeysLinux.cpp" line="22"/>
+        <location filename="../src/platform/HotkeysLinux.cpp" line="33"/>
         <source>Show the window</source>
         <translation>Показать окно</translation>
     </message>
@@ -1048,12 +1048,22 @@
 <context>
     <name>KdeHotkeys</name>
     <message>
-        <location filename="../src/platform/HotkeysLinux.cpp" line="80"/>
+        <location filename="../src/platform/HotkeysLinux.cpp" line="263"/>
         <source>KDE did not accept the hotkeys.</source>
         <translation>KDE не принял горячие клавиши.</translation>
     </message>
     <message>
-        <location filename="../src/platform/HotkeysLinux.cpp" line="82"/>
+        <location filename="../src/platform/HotkeysLinux.cpp" line="265"/>
+        <source>This mouse button already has another action in the system settings (Mouse, Configure buttons). Clear it there or choose another key.</source>
+        <translation>У этой кнопки мыши уже есть другое действие в настройках системы (Мышь, Настроить кнопки). Уберите его там или выберите другую клавишу.</translation>
+    </message>
+    <message>
+        <location filename="../src/platform/HotkeysLinux.cpp" line="267"/>
+        <source>Mouse buttons work as hotkeys only in a Plasma Wayland session. Choose a keyboard key.</source>
+        <translation>Кнопки мыши работают как горячие клавиши только в сеансе Plasma Wayland. Выберите клавишу клавиатуры.</translation>
+    </message>
+    <message>
+        <location filename="../src/platform/HotkeysLinux.cpp" line="269"/>
         <source>Already used by another program: %1. Choose another key or free it in the system settings.</source>
         <translation>Уже заняты другой программой: %1. Выберите другую клавишу или освободите её в настройках системы.</translation>
     </message>
@@ -1528,7 +1538,7 @@
 <context>
     <name>NoHotkeys</name>
     <message>
-        <location filename="../src/platform/HotkeysLinux.cpp" line="294"/>
+        <location filename="../src/platform/HotkeysLinux.cpp" line="483"/>
         <source>This desktop has no global hotkeys. Use the button in the window.</source>
         <translation>В этой оболочке нет глобальных горячих клавиш. Пользуйтесь кнопкой в окне.</translation>
     </message>
@@ -1544,18 +1554,18 @@
 <context>
     <name>PortalHotkeys</name>
     <message>
-        <location filename="../src/platform/HotkeysLinux.cpp" line="187"/>
-        <location filename="../src/platform/HotkeysLinux.cpp" line="199"/>
+        <location filename="../src/platform/HotkeysLinux.cpp" line="376"/>
+        <location filename="../src/platform/HotkeysLinux.cpp" line="388"/>
         <source>The desktop did not allow global hotkeys.</source>
         <translation>Оболочка не разрешила глобальные горячие клавиши.</translation>
     </message>
     <message>
-        <location filename="../src/platform/HotkeysLinux.cpp" line="197"/>
+        <location filename="../src/platform/HotkeysLinux.cpp" line="386"/>
         <source>Global hotkeys were declined. You can allow them in the system settings.</source>
         <translation>Горячие клавиши отклонены. Их можно разрешить в настройках системы.</translation>
     </message>
     <message>
-        <location filename="../src/platform/HotkeysLinux.cpp" line="245"/>
+        <location filename="../src/platform/HotkeysLinux.cpp" line="434"/>
         <source>This desktop has no global hotkeys. Use the button in the window.</source>
         <translation>В этой оболочке нет глобальных горячих клавиш. Пользуйтесь кнопкой в окне.</translation>
     </message>
@@ -1570,7 +1580,7 @@
 %1</translation>
     </message>
     <message>
-        <location filename="../src/app/main.cpp" line="364"/>
+        <location filename="../src/app/main.cpp" line="365"/>
         <source>No OpenAI key</source>
         <translation>Нет ключа OpenAI</translation>
     </message>
@@ -1628,82 +1638,82 @@
         <translation>Длина %1%</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/ResultPane.qml" line="83"/>
+        <location filename="../src/ui/qml/ResultPane.qml" line="84"/>
         <source>TRANSLATION</source>
         <translation>ПЕРЕВОД</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/ResultPane.qml" line="83"/>
+        <location filename="../src/ui/qml/ResultPane.qml" line="84"/>
         <source>FIXED</source>
         <translation>ИСПРАВЛЕНО</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/ResultPane.qml" line="83"/>
+        <location filename="../src/ui/qml/ResultPane.qml" line="84"/>
         <source>PARAPHRASE</source>
         <translation>ПЕРЕФРАЗ</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/ResultPane.qml" line="199"/>
+        <location filename="../src/ui/qml/ResultPane.qml" line="200"/>
         <source>, please wait</source>
         <translation>, подождите</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/ResultPane.qml" line="199"/>
+        <location filename="../src/ui/qml/ResultPane.qml" line="200"/>
         <source>Waiting animation. Press to run</source>
         <translation>Анимация ожидания. Нажмите, чтобы запустить</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/ResultPane.qml" line="217"/>
+        <location filename="../src/ui/qml/ResultPane.qml" line="218"/>
         <source>The result will appear here.</source>
         <translation>Здесь появится результат.</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/ResultPane.qml" line="217"/>
+        <location filename="../src/ui/qml/ResultPane.qml" line="218"/>
         <source>Add your OpenAI key to start.</source>
         <translation>Чтобы начать, добавьте ключ OpenAI.</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/ResultPane.qml" line="222"/>
+        <location filename="../src/ui/qml/ResultPane.qml" line="223"/>
         <source>Open settings</source>
         <translation>Открыть настройки</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/ResultPane.qml" line="253"/>
+        <location filename="../src/ui/qml/ResultPane.qml" line="254"/>
         <source>Result, can be edited. Ctrl+Z undoes, Ctrl+Shift+Z redoes</source>
         <translation>Результат, можно править. Ctrl+Z отменяет правку, Ctrl+Shift+Z возвращает</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/ResultPane.qml" line="276"/>
+        <location filename="../src/ui/qml/ResultPane.qml" line="277"/>
         <source>Copied</source>
         <translation>Скопировано</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/ResultPane.qml" line="276"/>
+        <location filename="../src/ui/qml/ResultPane.qml" line="277"/>
         <source>Copy the result</source>
         <translation>Копировать результат</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/ResultPane.qml" line="277"/>
+        <location filename="../src/ui/qml/ResultPane.qml" line="278"/>
         <source>Copy (Ctrl+Shift+C)</source>
         <translation>Копировать (Ctrl+Shift+C)</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/ResultPane.qml" line="298"/>
+        <location filename="../src/ui/qml/ResultPane.qml" line="299"/>
         <source>Save to history</source>
         <translation>Сохранить в историю</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/ResultPane.qml" line="324"/>
+        <location filename="../src/ui/qml/ResultPane.qml" line="325"/>
         <source>Save</source>
         <translation>Сохранить</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/ResultPane.qml" line="345"/>
+        <location filename="../src/ui/qml/ResultPane.qml" line="346"/>
         <source>Reset</source>
         <translation>Сбросить</translation>
     </message>
     <message>
-        <location filename="../src/ui/qml/ResultPane.qml" line="361"/>
+        <location filename="../src/ui/qml/ResultPane.qml" line="362"/>
         <source>The text is already in %1, so %2 is chosen. You can pick any.</source>
         <translation>Текст уже на языке %1, поэтому выбран %2. Можно выбрать любой.</translation>
     </message>

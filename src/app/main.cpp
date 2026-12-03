@@ -230,7 +230,8 @@ int main(int argc, char *argv[])
             controller.showWindow();
     });
     // Screenshots for development must not grab keys on the developer's desktop.
-    if (!qEnvironmentVariableIsSet("VT_SCREENSHOT"))
+    // (VT_HOTKEY_APP binds them under another name, for testing the hotkeys themselves.)
+    if (!qEnvironmentVariableIsSet("VT_SCREENSHOT") || qEnvironmentVariableIsSet("VT_HOTKEY_APP"))
         rebind();
     // Development screenshots never read the user's real key from the system store.
     if (!qEnvironmentVariableIsSet("VT_SCREENSHOT"))

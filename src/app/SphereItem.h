@@ -2,8 +2,7 @@
 
 #include <QColor>
 #include <QElapsedTimer>
-#include <QImage>
-#include <QQuickPaintedItem>
+#include <QQuickItem>
 #include <QTimer>
 #include <QVector>
 
@@ -13,8 +12,10 @@
 // "idle", "thinking" (the same motion, the colour comes from outside), "burst" (the dots scatter
 // and fade before the result shows). Levels: 0 one still frame, 1 15 fps, 2 30 fps, 3 every frame;
 // fewer dots on the lighter levels. Drawn with soft round sprites (one per softness step) so it
-// looks the same with every graphics backend.
-class SphereItem : public QQuickPaintedItem
+// is drawn by the GPU: every dot is a small fan of triangles whose alpha falls off at the rim like
+// the canvas shader, all in one geometry node, so the CPU only moves the dots (a painted image of
+// 1600 sprites cost half a core at 60 fps).
+class SphereItem : public QQuickItem
 {
     Q_OBJECT
     Q_PROPERTY(QString phase READ phase WRITE setPhase NOTIFY phaseChanged)
@@ -47,7 +48,6 @@ public:
     Q_INVOKABLE void adopt(const QVariantMap &o);
     Q_INVOKABLE double restRadius() const;
 
-    void paint(QPainter *p) override;
 
 signals:
     void phaseChanged();
@@ -57,6 +57,7 @@ signals:
     void tapped();
 
 protected:
+    QSGNode *updatePaintNode(QSGNode *old, UpdatePaintNodeData *) override;
     void geometryChange(const QRectF &n, const QRectF &o) override;
     void mousePressEvent(QMouseEvent *e) override;
     void mouseMoveEvent(QMouseEvent *e) override;
@@ -66,17 +67,16 @@ private:
     struct S { double x = 0, v = 0, t = 0, k = 0, c = 0, on = 0; };
     static void st(S &s, double dt) { s.v += (-s.k * (s.x - s.t) - s.c * s.v) * dt; s.x += s.v * dt; }
     void tick();
+    void syncTimer();
     void step(double dt);
     void targets();
     void modeTo(int m);
-    void buildSprites();
 
     static constexpr int N = 1600;
     QVector<float> bx, by, bz, s, v, dl, tx, ty, jx, jy, sw, bd, nS;
     // per frame, for drawing
     struct Dot { float x, y, size, a, soft; };
     QVector<Dot> m_dots;
-    QRectF m_lastBounds;
 
     QString m_phase = QStringLiteral("idle");
     QColor m_color = Qt::white;
@@ -102,7 +102,4 @@ private:
     qint64 m_last = 0;
     bool m_drawnStill = false;
     bool m_targetsDirty = true;
-    // sprites: soft discs of the current colour, one per softness step
-    QVector<QImage> m_sprites;
-    QRgb m_spriteRgb = 0;
 };

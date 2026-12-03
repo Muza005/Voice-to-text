@@ -5,6 +5,8 @@
 #include <QFontMetricsF>
 #include <QGuiApplication>
 #include <QPainter>
+#include <QSGGeometryNode>
+#include <QSGVertexColorMaterial>
 #include <QQuickWindow>
 #include <QRandomGenerator>
 
@@ -16,15 +18,16 @@ namespace {
 double clampd(double v, double a, double b) { return std::max(a, std::min(b, v)); }
 double lerp(double a, double b, double t) { return a + (b - a) * t; }
 double rnd() { return QRandomGenerator::global()->generateDouble(); }
-constexpr int kSoftSteps = 12;
-constexpr int kSprite = 64;
+constexpr int kSeg = 12;                 // segments of one dot
+constexpr int kVerts = 1 + 2 * kSeg;      // centre, inner ring, rim
+constexpr int kIdx = kSeg * 3 + kSeg * 6; // centre fan + the soft band
 } // namespace
 
 SphereItem::SphereItem(QQuickItem *parent)
-    : QQuickPaintedItem(parent)
+    : QQuickItem(parent)
 {
+    setFlag(ItemHasContents);
     setAcceptedMouseButtons(Qt::LeftButton);
-    setAntialiasing(true);
     auto fill = [](QVector<float> &a) { a.resize(N); a.fill(0); };
     for (auto *a : {&bx, &by, &bz, &s, &v, &dl, &tx, &ty, &jx, &jy, &sw, &bd})
         fill(*a);
@@ -49,8 +52,15 @@ SphereItem::SphereItem(QQuickItem *parent)
     m_timer.setTimerType(Qt::PreciseTimer);
     m_timer.setInterval(16);
     connect(&m_timer, &QTimer::timeout, this, &SphereItem::tick);
-    connect(this, &QQuickItem::visibleChanged, this, [this] { if (isVisible()) { m_last = m_clock.elapsed(); m_timer.start(); } else m_timer.stop(); });
-    connect(MotionClock::instance(), &MotionClock::levelChanged, this, [this] { m_drawnStill = false; });
+    // The timer runs only while there is something to move: shown, in a shown window, and above
+    // level 0 (level 0 draws one still frame). A window in the tray wakes nothing.
+    connect(this, &QQuickItem::visibleChanged, this, &SphereItem::syncTimer);
+    connect(this, &QQuickItem::windowChanged, this, [this](QQuickWindow *w) {
+        if (w)
+            connect(w, &QWindow::visibilityChanged, this, &SphereItem::syncTimer, Qt::UniqueConnection);
+        syncTimer();
+    });
+    connect(MotionClock::instance(), &MotionClock::levelChanged, this, [this] { m_drawnStill = false; syncTimer(); });
     connect(this, &SphereItem::textChanged, this, [this] { m_targetsDirty = true; });
     // A sphere that is only a picture (the launch screen over the whole window) must not take
     // the pointer at all: an accepted hover would stop it from reaching everything under it.
@@ -58,7 +68,20 @@ SphereItem::SphereItem(QQuickItem *parent)
         setAcceptedMouseButtons(m_interactive ? Qt::LeftButton : Qt::NoButton);
         if (!m_interactive) { hoverOn = false; dragging = false; }
     });
-    m_timer.start();
+    syncTimer();
+}
+
+void SphereItem::syncTimer()
+{
+    const QWindow *w = window();
+    const bool run = isVisible() && w && w->isVisible() && w->visibility() != QWindow::Minimized
+        && !(MotionClock::instance()->level() == 0 && m_drawnStill);
+    if (run && !m_timer.isActive()) {
+        m_last = m_clock.elapsed();
+        m_timer.start();
+    } else if (!run && m_timer.isActive()) {
+        m_timer.stop();
+    }
 }
 
 void SphereItem::setPhase(const QString &p)
@@ -71,6 +94,7 @@ void SphereItem::setPhase(const QString &p)
     }
     m_phase = p;
     m_drawnStill = false;
+    syncTimer();
     emit phaseChanged();
 }
 
@@ -80,6 +104,7 @@ void SphereItem::setColor(const QColor &c)
         return;
     m_color = c;
     m_drawnStill = false;
+    syncTimer();
     emit colorChanged();
 }
 
@@ -130,10 +155,11 @@ void SphereItem::adopt(const QVariantMap &o)
 
 void SphereItem::geometryChange(const QRectF &n, const QRectF &o)
 {
-    QQuickPaintedItem::geometryChange(n, o);
+    QQuickItem::geometryChange(n, o);
     if (n.size() != o.size()) {
         m_targetsDirty = true;
         m_drawnStill = false;
+        syncTimer();
     }
 }
 
@@ -199,7 +225,8 @@ void SphereItem::modeTo(int m)
 
 void SphereItem::tick()
 {
-    if (!isVisible() || width() < 2) {
+    // nothing to move while the window is hidden in the tray or minimized
+    if (!isVisible() || width() < 2 || !window() || !window()->isExposed()) {
         m_last = m_clock.elapsed();
         return;
     }
@@ -210,28 +237,10 @@ void SphereItem::tick()
         return;
     double dt = std::min((now - m_last) / 1000.0, L == 1 ? .1 : L == 2 ? .05 : 1.0 / 30);
     m_last = now;
-    if (L == 0) { dt = 0; m_drawnStill = true; } else m_drawnStill = false;
+    if (L == 0) { dt = 0; m_drawnStill = true; QTimer::singleShot(0, this, &SphereItem::syncTimer); } else m_drawnStill = false;
     t += dt;
     step(dt);
-    // Partial repaints leave stripes of old frames at fractional scaling (125 %, 150 %: the dirty
-    // rect is rounded in logical pixels, the texture in device pixels). The small result-pane
-    // sphere is always repainted whole; only the window-sized launch sphere at whole scaling
-    // repaints just where the dots were and are (a full repaint was heavy at 200 %).
-    const qreal dpr = window() ? window()->effectiveDevicePixelRatio() : 1.0;
-    const bool partial = width() * height() > 900.0 * 600.0 && qFuzzyCompare(dpr, std::round(dpr));
-    if (!partial) {
-        m_lastBounds = QRectF();
-        update();
-        return;
-    }
-    QRectF area;
-    for (const Dot &d : m_dots)
-        area |= QRectF(d.x - d.size, d.y - d.size, d.size * 2, d.size * 2);
-    const QRectF dirty = (area | m_lastBounds).adjusted(-4, -4, 4, 4) & QRectF(0, 0, width(), height());
-    m_lastBounds = area;
-    if (!dirty.isEmpty())
-        update(dirty.toAlignedRect());
-
+    update();
 }
 
 void SphereItem::step(double dt)
@@ -342,51 +351,64 @@ void SphereItem::step(double dt)
         m_col[j] += (target[j] - m_col[j]) * (dt > 0 ? (1 - std::exp(-dt * 6)) : 1);
 }
 
-// Soft discs: alpha (1 − smoothstep(1 − e, 1, r)) like the canvas shader, one per softness step.
-void SphereItem::buildSprites()
+// Every dot: a fan from the centre to an inner ring at full alpha, then a band to the rim where the
+// alpha falls to 0, which is the canvas shader's 1 − smoothstep(1 − e, 1, r) with a straight ramp
+// (the same to the eye on discs of 2 to 10 px). The shader keeps at least a 1.8 px soft edge.
+QSGNode *SphereItem::updatePaintNode(QSGNode *old, UpdatePaintNodeData *)
 {
-    const QRgb rgb = qRgb(int(m_col[0] * 255), int(m_col[1] * 255), int(m_col[2] * 255));
-    if (rgb == m_spriteRgb && !m_sprites.isEmpty())
-        return;
-    m_spriteRgb = rgb;
-    m_sprites.clear();
-    for (int k = 0; k < kSoftSteps; ++k) {
-        QImage img(kSprite, kSprite, QImage::Format_ARGB32_Premultiplied);
-        const double edge = std::max(double(k) / (kSoftSteps - 1) * .85, 1.8 / kSprite * 2);
-        for (int y = 0; y < kSprite; ++y) {
-            QRgb *line = reinterpret_cast<QRgb *>(img.scanLine(y));
-            for (int x = 0; x < kSprite; ++x) {
-                const double dx = (x + .5) / kSprite - .5, dy = (y + .5) / kSprite - .5;
-                const double r = std::sqrt(dx * dx + dy * dy) * 2;
-                const double a0 = 1 - edge, tt = clampd((r - a0) / std::max(1e-6, 1 - a0), 0, 1);
-                const double e = 1 - tt * tt * (3 - 2 * tt);
-                const int a = int(clampd(e, 0, 1) * 255 + .5);
-                line[x] = qRgba(qRed(rgb) * a / 255, qGreen(rgb) * a / 255, qBlue(rgb) * a / 255, a);
-            }
-        }
-        m_sprites << img;
+    auto *node = static_cast<QSGGeometryNode *>(old);
+    if (!node) {
+        node = new QSGGeometryNode;
+        auto *g = new QSGGeometry(QSGGeometry::defaultAttributes_ColoredPoint2D(), 0, 0, QSGGeometry::UnsignedIntType);
+        g->setDrawingMode(QSGGeometry::DrawTriangles);
+        node->setGeometry(g);
+        node->setFlag(QSGNode::OwnsGeometry);
+        node->setMaterial(new QSGVertexColorMaterial);
+        node->setFlag(QSGNode::OwnsMaterial);
     }
-}
-
-void SphereItem::paint(QPainter *p)
-{
-    if (m_dots.isEmpty()) {
+    if (m_dots.isEmpty())
         step(0);
-        if (m_dots.isEmpty())
-            return;
+    static float cs[kSeg], sn[kSeg];
+    static bool table = false;
+    if (!table) {
+        for (int k = 0; k < kSeg; ++k) { cs[k] = float(std::cos(2 * M_PI * k / kSeg)); sn[k] = float(std::sin(2 * M_PI * k / kSeg)); }
+        table = true;
     }
-    buildSprites();
-    p->setRenderHint(QPainter::SmoothPixmapTransform);
+    int n = 0;
+    for (const Dot &d : m_dots)
+        if (d.a > 0.003f && d.size > 0.1f)
+            ++n;
+    QSGGeometry *g = node->geometry();
+    if (g->vertexCount() != n * kVerts)
+        g->allocate(n * kVerts, n * kIdx);
+    auto *vx = g->vertexDataAsColoredPoint2D();
+    quint32 *ix = g->indexDataAsUInt();
+    const float R = float(m_col[0]), G = float(m_col[1]), B = float(m_col[2]);
+    quint32 base = 0;
     for (const Dot &d : m_dots) {
-        if (d.a <= 0.003 || d.size <= 0.1)
+        if (d.a <= 0.003f || d.size <= 0.1f)
             continue;
-        // the shader keeps at least a 1.8 px soft edge on small dots
-        const double soft = std::max(double(d.soft), 1.8 / d.size);
-        const int idx = int(clampd(soft / .85 * (kSoftSteps - 1) + .5, 0, kSoftSteps - 1));
-        p->setOpacity(d.a);
-        p->drawImage(QRectF(d.x - d.size / 2, d.y - d.size / 2, d.size, d.size), m_sprites[idx]);
+        const float soft = std::max(d.soft, 1.8f / d.size);
+        const float ro = d.size / 2, ri = ro * (1 - std::min(1.f, soft));
+        const uchar a = uchar(std::clamp(d.a, 0.f, 1.f) * 255 + .5f);
+        const uchar r = uchar(R * a + .5f), gg = uchar(G * a + .5f), b = uchar(B * a + .5f);   // premultiplied
+        vx[0].set(d.x, d.y, r, gg, b, a);
+        for (int k = 0; k < kSeg; ++k) {
+            vx[1 + k].set(d.x + cs[k] * ri, d.y + sn[k] * ri, r, gg, b, a);
+            vx[1 + kSeg + k].set(d.x + cs[k] * ro, d.y + sn[k] * ro, 0, 0, 0, 0);
+        }
+        for (int k = 0; k < kSeg; ++k) {
+            const quint32 i0 = base + 1 + k, i1 = base + 1 + (k + 1) % kSeg;
+            const quint32 o0 = i0 + kSeg, o1 = i1 + kSeg;
+            *ix++ = base; *ix++ = i0; *ix++ = i1;
+            *ix++ = i0; *ix++ = o0; *ix++ = o1;
+            *ix++ = i0; *ix++ = o1; *ix++ = i1;
+        }
+        vx += kVerts;
+        base += kVerts;
     }
-    p->setOpacity(1);
+    node->markDirty(QSGNode::DirtyGeometry);
+    return node;
 }
 
 // ---- pointer: hover push, drag to spin, tap
