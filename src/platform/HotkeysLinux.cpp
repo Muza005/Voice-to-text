@@ -230,8 +230,11 @@ public:
             if (!p.valid)
                 continue;
             const MouseRemap::Button *mb = p.mouse ? MouseRemap::find(p.mouse) : nullptr;
-            if (p.mouse && (!mb || !MouseRemap::supported() || busy.contains(QString::fromLatin1(mb->name))))
+            // a button that cannot be ours now: drop the action's old key too, so it does not linger
+            if (p.mouse && (!mb || !MouseRemap::supported() || busy.contains(QString::fromLatin1(mb->name)))) {
+                call(QStringLiteral("unregister"), {kAppId, it.key()});
                 continue;
+            }
             const QStringList id{kAppId, it.key(), QStringLiteral("Voice to text"), actionTitle(it.key())};
             call(QStringLiteral("doRegister"), {id});
             int mods = 0;
