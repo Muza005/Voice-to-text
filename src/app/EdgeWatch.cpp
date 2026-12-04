@@ -200,6 +200,63 @@ private:
     bool m_hot = false;
 };
 
+// ---------------------------------------------------------------- X11 inside a Wayland session
+// The AppImage runs on xcb (XWayland) in GNOME and Plasma Wayland sessions. There the X server
+// knows the pointer only while it is over an X window: QCursor::pos() stops at the last X window
+// it left, so polling never sees the screen edge and the panel never came (the bug). A 1 px X
+// window along the edge (no window manager, always on top) gets Enter and Leave instead; X11
+// clients may place their windows, so it lands where it should under any compositor.
+class XStripWatch final : public EdgeWatch
+{
+public:
+    explicit XStripWatch(QObject *parent)
+        : EdgeWatch(parent)
+    {
+        m_win.setFlags(Qt::Tool | Qt::FramelessWindowHint | Qt::WindowStaysOnTopHint | Qt::WindowDoesNotAcceptFocus
+                       | Qt::X11BypassWindowManagerHint | Qt::NoDropShadowWindowHint);
+        m_win.onHover = [this](bool h) { if (h != m_hot) { m_hot = h; emit hotChanged(h); } };
+        // other "always on top" windows opened later would cover it: lift it now and then
+        m_raise.setInterval(2000);
+        connect(&m_raise, &QTimer::timeout, this, [this] { if (m_win.isVisible()) m_win.raise(); });
+    }
+    void setZone(const QString &, const QRect &zone) override
+    {
+        m_win.setGeometry(QRect(zone.topLeft(), zone.size().expandedTo(QSize(1, 1))));
+        if (m_enabled) {
+            m_win.show();
+            m_win.raise();
+        }
+    }
+    void setEnabled(bool on) override
+    {
+        m_enabled = on;
+        if (on) {
+            m_win.show();
+            m_win.raise();
+            m_raise.start();
+        } else {
+            m_raise.stop();
+            m_win.hide();
+            m_hot = false;
+        }
+    }
+
+private:
+    StripWindow m_win;
+    QTimer m_raise;
+    bool m_enabled = false;
+    bool m_hot = false;
+};
+
+#ifndef Q_OS_WIN
+// An X11 connection inside a Wayland session (XWayland).
+bool xwayland()
+{
+    return QGuiApplication::platformName() == QLatin1String("xcb")
+        && (qEnvironmentVariableIsSet("WAYLAND_DISPLAY") || qEnvironmentVariable("XDG_SESSION_TYPE") == QLatin1String("wayland"));
+}
+#endif
+
 } // namespace
 
 std::unique_ptr<EdgeWatch> EdgeWatch::create(QObject *parent)
@@ -209,6 +266,8 @@ std::unique_ptr<EdgeWatch> EdgeWatch::create(QObject *parent)
 #else
     if (QGuiApplication::platformName().startsWith(QLatin1String("wayland")))
         return std::make_unique<StripWatch>(parent);
+    if (xwayland())
+        return std::make_unique<XStripWatch>(parent);
     return std::make_unique<PollWatch>(parent);
 #endif
 }
