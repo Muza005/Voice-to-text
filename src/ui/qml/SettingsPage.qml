@@ -1,6 +1,5 @@
 import QtQuick
 import QtQuick.Controls.Basic
-import QtQuick.Dialogs
 import QtQuick.Layouts
 import VoiceToText.Core
 
@@ -565,22 +564,33 @@ Item {
                         property bool bad: false
                         color: bad ? Theme.danger : Theme.accentText
                     }
-                    FileDialog {
+                    // Glass file dialogs: an error keeps the dialog open (it shakes and says why).
+                    GlassFileDialog {
                         id: exportDialog
-                        fileMode: FileDialog.SaveFile
-                        defaultSuffix: "json"
-                        nameFilters: [qsTr("Backup (*.json)")]
-                        selectedFile: "file:///voicetotext-history-" + Qt.formatDate(new Date(), "yyyy-MM-dd") + ".json"
-                        onAccepted: {
-                            const err = History.exportUrl(selectedFile)
+                        mode: "save"
+                        defaultName: "voicetotext-history-" + Qt.formatDate(new Date(), "yyyy-MM-dd") + ".json"
+                        action: (url) => {
+                            const err = History.exportUrl(url)
                             backupNote.bad = err.length > 0
                             backupNote.text = err || qsTr("Saved.")
+                            return err
                         }
                     }
-                    FileDialog {
+                    GlassFileDialog {
                         id: importDialog
-                        nameFilters: [qsTr("Backup (*.json)")]
-                        onAccepted: restoreBox.start(selectedFile)
+                        mode: "open"
+                        action: (url) => {
+                            const err = History.restoreUrl(url)
+                            backupNote.bad = err.length > 0
+                            backupNote.text = err || qsTr("Restored. The previous history was saved as a file next to the program data.")
+                            return err
+                        }
+                        // the drop zone shows the result once the dialog has closed
+                        onAccepted: {
+                            restoreBox.fileName = decodeURIComponent(selectedFile.toString().split("/").pop())
+                            restoreBox.phase = "done"
+                            doneT.restart()
+                        }
                     }
                 }
 
