@@ -5,6 +5,7 @@
 #include <QObject>
 #include <QPointer>
 #include <QTimer>
+#include <QJsonArray>
 #include <QVariantList>
 
 class AppSettings;
@@ -63,6 +64,11 @@ public:
     static QString detectKind();
     // Exposed for tests: the "last check" sentence for a check at `when` seen at `now`; "" if never.
     static QString checkedWhen(const QDateTime &when, const QDateTime &now);
+    // Exposed for tests: the releases feed (github.com/<repo>/releases.atom) in the shape of the
+    // API's release list. The feed is not counted against the API limit of 60 requests an hour per
+    // address, which a shared address (a provider's NAT) runs out of: the check falls back to it.
+    // Release files are named as release.yml names them.
+    static QJsonArray releasesFromFeed(const QByteArray &atom);
 
 signals:
     void stateChanged();
@@ -73,6 +79,8 @@ signals:
 private:
     void scheduleNext();
     void onReleases(QNetworkReply *r);
+    void onFeed(QNetworkReply *r);
+    void applyReleases(const QJsonArray &list);
     void download(const QString &url, const QString &name, const QString &sumsUrl);
     void verify();
     void runInstall();

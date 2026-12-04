@@ -16,6 +16,7 @@
 #include <QRegularExpression>
 #include <QStandardPaths>
 #include <QVersionNumber>
+#include <QXmlStreamReader>
 
 namespace {
 constexpr int kEvery = 3 * 60 * 60 * 1000;
@@ -24,6 +25,30 @@ QString releasesUrl()
 {
     const QString env = qEnvironmentVariable("VT_RELEASES_URL");
     return env.isEmpty() ? QStringLiteral("https://api.github.com/repos/Muza005/Voice-to-text/releases?per_page=30") : env;
+}
+
+QString feedUrl()
+{
+    const QString env = qEnvironmentVariable("VT_RELEASES_FEED");
+    return env.isEmpty() ? QStringLiteral("https://github.com/Muza005/Voice-to-text/releases.atom") : env;
+}
+
+// Release notes in the feed are HTML: paragraphs and list items become lines, tags go, entities decode.
+QString htmlToText(QString h)
+{
+    h.replace(QRegularExpression(QStringLiteral(">\\s+<")), QStringLiteral("><"));
+    h.replace(QRegularExpression(QStringLiteral("</h[1-6]>"), QRegularExpression::CaseInsensitiveOption), QStringLiteral("\u0001"));
+    h.replace(QRegularExpression(QStringLiteral("</(p|ul|ol|div)>"), QRegularExpression::CaseInsensitiveOption), QStringLiteral("\n\n"));
+    h.replace(QRegularExpression(QStringLiteral("<li[^>]*>"), QRegularExpression::CaseInsensitiveOption), QStringLiteral("\n- "));
+    h.replace(QRegularExpression(QStringLiteral("<br\\s*/?>"), QRegularExpression::CaseInsensitiveOption), QStringLiteral("\n"));
+    h.remove(QRegularExpression(QStringLiteral("<[^>]*>")));
+    h.replace(QLatin1String("&lt;"), QLatin1String("<")).replace(QLatin1String("&gt;"), QLatin1String(">"))
+        .replace(QLatin1String("&quot;"), QLatin1String("\"")).replace(QLatin1String("&#39;"), QLatin1String("'"))
+        .replace(QLatin1String("&nbsp;"), QLatin1String(" ")).replace(QLatin1String("&amp;"), QLatin1String("&"));
+    // a heading and the list under it stay one paragraph, as in the Markdown of the API
+    h.replace(QStringLiteral("\u0001\n- "), QStringLiteral("\n- ")).replace(QChar(1), QLatin1Char('\n'));
+    h.replace(QRegularExpression(QStringLiteral("\n{3,}")), QStringLiteral("\n\n"));
+    return h.trimmed();
 }
 
 QString bare(QString v)
@@ -181,12 +206,82 @@ void Updater::onReleases(QNetworkReply *r)
         m_timer.start(kEvery);
     const int status = r->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
     if (r->error() != QNetworkReply::NoError && status != 404) {
+        if (status == 403 || status == 429) {
+            // The API limit for this address is used up: read the releases page feed instead.
+            m_checking = true;
+            m_timer.stop();
+            QNetworkRequest req{QUrl(feedUrl())};
+            req.setHeader(QNetworkRequest::UserAgentHeader, QByteArrayLiteral("VoiceToText-updater"));
+            req.setTransferTimeout(20000);
+            QNetworkReply *f = m_net.get(req);
+            connect(f, &QNetworkReply::finished, this, [this, f] { onFeed(f); });
+            return;
+        }
+        m_error = tr("No connection to GitHub.");
+        emit stateChanged();
+        return;
+    }
+    applyReleases(QJsonDocument::fromJson(r->readAll()).array());
+}
+
+void Updater::onFeed(QNetworkReply *r)
+{
+    r->deleteLater();
+    m_checking = false;
+    if (m_settings->autoUpdate())
+        m_timer.start(kEvery);
+    const int status = r->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+    if (r->error() != QNetworkReply::NoError) {
         m_error = status == 403 || status == 429 ? tr("GitHub asked to wait. The next check is in 3 hours.")
                                                  : tr("No connection to GitHub.");
         emit stateChanged();
         return;
     }
-    const QJsonArray list = QJsonDocument::fromJson(r->readAll()).array();
+    applyReleases(releasesFromFeed(r->readAll()));
+}
+
+QJsonArray Updater::releasesFromFeed(const QByteArray &atom)
+{
+    QJsonArray out;
+    QXmlStreamReader x(atom);
+    QString href, updated, content;
+    bool inEntry = false;
+    while (!x.atEnd()) {
+        x.readNext();
+        if (x.isStartElement()) {
+            const auto n = x.name();
+            if (n == QLatin1String("entry")) {
+                inEntry = true;
+                href.clear(); updated.clear(); content.clear();
+            } else if (inEntry && n == QLatin1String("link") && x.attributes().value(QLatin1String("rel")) != QLatin1String("enclosure")) {
+                href = x.attributes().value(QLatin1String("href")).toString();
+            } else if (inEntry && n == QLatin1String("updated")) {
+                updated = x.readElementText();
+            } else if (inEntry && n == QLatin1String("content")) {
+                content = x.readElementText();
+            }
+        } else if (x.isEndElement() && x.name() == QLatin1String("entry")) {
+            inEntry = false;
+            const int at = href.lastIndexOf(QLatin1String("/releases/tag/"));
+            if (at < 0)
+                continue;
+            const QString tag = QUrl::fromPercentEncoding(href.mid(at + 14).toUtf8());
+            const QString base = href.left(at) + QStringLiteral("/releases/download/") + href.mid(at + 14) + QLatin1Char('/');
+            const QString ver = bare(tag);
+            QJsonArray assets;
+            for (const QString &name : {QStringLiteral("voicetotext-%1-windows-x64-setup.exe").arg(ver),
+                                        QStringLiteral("voicetotext-%1-x86_64.AppImage").arg(ver), QStringLiteral("SHA256SUMS")})
+                assets.append(QJsonObject{{QStringLiteral("name"), name}, {QStringLiteral("browser_download_url"), base + name}});
+            out.append(QJsonObject{{QStringLiteral("tag_name"), tag}, {QStringLiteral("published_at"), updated},
+                                   {QStringLiteral("body"), htmlToText(content)}, {QStringLiteral("draft"), false},
+                                   {QStringLiteral("prerelease"), false}, {QStringLiteral("assets"), assets}});
+        }
+    }
+    return out;
+}
+
+void Updater::applyReleases(const QJsonArray &list)
+{
     const QString mine = QCoreApplication::applicationVersion();
     QVariantList newer, older;
     QVariantMap assets;
