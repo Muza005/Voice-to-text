@@ -19,6 +19,7 @@
 #include "infra/Store.h"
 #include "history/History.h"
 #include "history/HistoryModel.h"
+#include "files/FileBrowser.h"
 #include "text/TextJob.h"
 #include "text/TextTools.h"
 #include "motion/MotionClock.h"
@@ -203,6 +204,9 @@ int main(int argc, char *argv[])
     Updater updater(&settings);
     registerShared("Updates", &updater);
     registerShared("HistoryList", &historyModel);
+    // The glass file dialog (GlassFileDialog.qml): folders, places, path completion, recent files.
+    FileBrowser fileBrowser;
+    registerShared("Files", &fileBrowser);
     QObject::connect(&audioFiles, &AudioFileReader::done, &dictation,
                      [&dictation, &audioFiles](const QVector<float> &s, const QString &) { dictation.transcribeSamples(s, audioFiles.source()); });
     registerShared("Motion", MotionClock::instance());

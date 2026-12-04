@@ -1,6 +1,5 @@
 import QtQuick
 import QtQuick.Controls.Basic
-import QtQuick.Dialogs
 import QtQuick.Layouts
 import QtQuick.Effects
 import VoiceToText.Core
@@ -303,11 +302,12 @@ Item {
         function onVisibilityChanged() { Qt.callLater(page.tellProblems) }
     }
 
-    FileDialog {
+    // Glass file dialog (canvas "Стекло для Voice to text"): the file goes to recognition as soon
+    // as it is chosen; the dialog then says so and closes.
+    GlassFileDialog {
         id: fileDialog
-        title: qsTr("Choose an audio file")
-        nameFilters: [qsTr("Audio (*.mp3 *.wav *.m4a *.ogg *.opus *.flac *.webm *.aac)"), qsTr("All files (*)")]
-        onAccepted: AudioFiles.read(selectedFile)
+        mode: "audio"
+        action: (url) => { AudioFiles.read(url); return "" }
     }
 
     // Canvas main: padding 20 28 28, 16 px between blocks.

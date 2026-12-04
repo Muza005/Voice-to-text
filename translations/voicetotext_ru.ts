@@ -488,6 +488,304 @@
     </message>
 </context>
 <context>
+    <name>GlassFileDialog</name>
+    <message>
+        <location filename="../src/ui/qml/GlassFileDialog.qml"/>
+        <source>%1 GB</source>
+        <translation>%1 ГБ</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/qml/GlassFileDialog.qml"/>
+        <source>%1 KB</source>
+        <translation>%1 КБ</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/qml/GlassFileDialog.qml"/>
+        <source>%1 MB</source>
+        <translation>%1 МБ</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/qml/GlassFileDialog.qml"/>
+        <source>A .json file is needed</source>
+        <translation>Нужен файл .json</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/qml/GlassFileDialog.qml"/>
+        <source>All files</source>
+        <translation>Все файлы</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/qml/GlassFileDialog.qml"/>
+        <source>Audio</source>
+        <translation>Аудио</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/qml/GlassFileDialog.qml"/>
+        <source>Back</source>
+        <translation>Назад</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/qml/GlassFileDialog.qml"/>
+        <source>Backup (.json)</source>
+        <translation>Резервная копия (.json)</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/qml/GlassFileDialog.qml"/>
+        <source>Cancel</source>
+        <translation>Отмена</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/qml/GlassFileDialog.qml"/>
+        <source>Choose a file first</source>
+        <translation>Сначала выберите файл</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/qml/GlassFileDialog.qml"/>
+        <source>Choose an audio file</source>
+        <translation>Выберите аудиофайл</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/qml/GlassFileDialog.qml"/>
+        <source>Close</source>
+        <translation>Закрыть</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/qml/GlassFileDialog.qml"/>
+        <source>Copy saved</source>
+        <translation>Копия сохранена</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/qml/GlassFileDialog.qml"/>
+        <source>Desktop</source>
+        <translation>Рабочий стол</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/qml/GlassFileDialog.qml"/>
+        <source>Documents</source>
+        <translation>Документы</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/qml/GlassFileDialog.qml"/>
+        <source>Done</source>
+        <translation>Готово</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/qml/GlassFileDialog.qml"/>
+        <source>Downloads</source>
+        <translation>Загрузки</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/qml/GlassFileDialog.qml"/>
+        <source>File name</source>
+        <translation>Имя файла</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/qml/GlassFileDialog.qml"/>
+        <source>File sent for recognition</source>
+        <translation>Файл отправлен на распознавание</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/qml/GlassFileDialog.qml"/>
+        <source>File types</source>
+        <translation>Тип файлов</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/qml/GlassFileDialog.qml"/>
+        <source>Files</source>
+        <translation>Файлы</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/qml/GlassFileDialog.qml"/>
+        <source>Folder</source>
+        <translation>Папка</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/qml/GlassFileDialog.qml"/>
+        <source>History restored</source>
+        <translation>История восстановлена</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/qml/GlassFileDialog.qml"/>
+        <source>Matching folders</source>
+        <translation>Подходящие папки</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/qml/GlassFileDialog.qml"/>
+        <source>Modified</source>
+        <translation>Изменено</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/qml/GlassFileDialog.qml"/>
+        <source>Music</source>
+        <translation>Музыка</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/qml/GlassFileDialog.qml"/>
+        <source>Name</source>
+        <translation>Имя</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/qml/GlassFileDialog.qml"/>
+        <source>No file chosen</source>
+        <translation>Файл не выбран</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/qml/GlassFileDialog.qml"/>
+        <source>No such folder</source>
+        <translation>Такой папки нет</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/qml/GlassFileDialog.qml"/>
+        <source>No suitable files here</source>
+        <translation>Здесь нет подходящих файлов</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/qml/GlassFileDialog.qml"/>
+        <source>Nothing found</source>
+        <translation>Ничего не нашлось</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/qml/GlassFileDialog.qml"/>
+        <source>Open folder</source>
+        <translation>Открыть папку</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/qml/GlassFileDialog.qml"/>
+        <source>Path to a folder</source>
+        <translation>Путь к папке</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/qml/GlassFileDialog.qml"/>
+        <source>Places</source>
+        <translation>Места</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/qml/GlassFileDialog.qml"/>
+        <source>Recent</source>
+        <translation>Недавние</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/qml/GlassFileDialog.qml"/>
+        <source>Recognize</source>
+        <translation>Распознать</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/qml/GlassFileDialog.qml"/>
+        <source>Recognizing…</source>
+        <translation>Распознаю…</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/qml/GlassFileDialog.qml"/>
+        <source>Release to recognize</source>
+        <translation>Отпустите, чтобы распознать</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/qml/GlassFileDialog.qml"/>
+        <source>Release to restore</source>
+        <translation>Отпустите, чтобы восстановить</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/qml/GlassFileDialog.qml"/>
+        <source>Release to take the file name</source>
+        <translation>Отпустите, чтобы взять имя файла</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/qml/GlassFileDialog.qml"/>
+        <source>Replace</source>
+        <translation>Заменить</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/qml/GlassFileDialog.qml"/>
+        <source>Restore</source>
+        <translation>Восстановить</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/qml/GlassFileDialog.qml"/>
+        <source>Restore history from a copy</source>
+        <translation>Восстановить историю из копии</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/qml/GlassFileDialog.qml"/>
+        <source>Restoring…</source>
+        <translation>Восстанавливаю…</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/qml/GlassFileDialog.qml"/>
+        <source>Save</source>
+        <translation>Сохранить</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/qml/GlassFileDialog.qml"/>
+        <source>Save a copy of the history</source>
+        <translation>Сохранить копию истории</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/qml/GlassFileDialog.qml"/>
+        <source>Saving…</source>
+        <translation>Сохраняю…</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/qml/GlassFileDialog.qml"/>
+        <source>Search in the folder</source>
+        <translation>Поиск в папке</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/qml/GlassFileDialog.qml"/>
+        <source>Show other files</source>
+        <translation>Показать другие файлы</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/qml/GlassFileDialog.qml"/>
+        <source>Size</source>
+        <translation>Размер</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/qml/GlassFileDialog.qml"/>
+        <source>That is not a backup</source>
+        <translation>Это не резервная копия</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/qml/GlassFileDialog.qml"/>
+        <source>That is not an audio file</source>
+        <translation>Это не аудиофайл</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/qml/GlassFileDialog.qml"/>
+        <source>The file will be replaced</source>
+        <translation>Файл будет заменён</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/qml/GlassFileDialog.qml"/>
+        <source>The folder is empty</source>
+        <translation>Папка пуста</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/qml/GlassFileDialog.qml"/>
+        <source>The previous history is saved separately</source>
+        <translation>Прежняя история сохранена отдельно</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/qml/GlassFileDialog.qml"/>
+        <source>This is a folder, a file is needed</source>
+        <translation>Это папка, нужен файл</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/qml/GlassFileDialog.qml"/>
+        <source>Type a path</source>
+        <translation>Ввести путь</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/qml/GlassFileDialog.qml"/>
+        <source>today</source>
+        <translation>сегодня</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/qml/GlassFileDialog.qml"/>
+        <source>yesterday</source>
+        <translation>вчера</translation>
+    </message>
+</context>
+<context>
     <name>History</name>
     <message>
         <location filename="../src/history/History.cpp" line="257"/>

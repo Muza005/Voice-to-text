@@ -24,6 +24,7 @@ add_library(vtcore STATIC
     history/History.cpp history/History.h
     history/HistoryModel.cpp history/HistoryModel.h
     update/Updater.cpp update/Updater.h
+    files/FileBrowser.cpp files/FileBrowser.h
 )
 if(WIN32)
     target_sources(vtcore PRIVATE platform/HotkeysWin.cpp)
@@ -123,6 +124,7 @@ qt_add_qml_module(voicetotext
         ui/qml/WaveText.qml
         ui/qml/JellySlider.qml
         ui/qml/FileDrop.qml
+        ui/qml/GlassFileDialog.qml
         ui/qml/Toasts.qml
         ui/qml/SpringMenu.qml
         ui/qml/PressBehavior.qml
