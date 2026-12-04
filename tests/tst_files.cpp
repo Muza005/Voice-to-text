@@ -26,7 +26,9 @@ private slots:
         QDir(r).mkpath("A-empty");
         touch(r + "/z.json", 24);
         touch(r + "/c.m4a", 10);
-        touch(r + "/.hidden");
+#ifndef Q_OS_WIN
+        touch(r + "/.hidden");   // a dot file is hidden on Linux only (Windows uses an attribute)
+#endif
         FileBrowser fb(tmp.filePath("state.ini"));
         // state.ini does not exist yet, so the listing is just these
         const QVariantList e = fb.entries(r);
